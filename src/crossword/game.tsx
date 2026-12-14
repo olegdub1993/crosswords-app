@@ -4,9 +4,9 @@ import { Platform, Pressable, ScrollView, StyleSheet, Text, useWindowDimensions,
 
 import { colors, common, Frame, IconButton, tones } from './design';
 import { useProgress } from './progress';
-import { cellKey, emptyProgress, isLetter, keyboard, type Cell, type Puzzle, puzzles, solvedWords, type Word } from './puzzles';
+import { cellKey, emptyProgress, isLetter, keyboard, type Cell, type Collection, type Puzzle, puzzles, solvedWords, type Word } from './puzzles';
 
-export function PuzzleGame({ puzzle }: { puzzle: Puzzle }) {
+export function PuzzleGame({ puzzle, collection }: { puzzle: Puzzle; collection?: Collection }) {
   const { progress, update, error } = useProgress();
   const { width, height } = useWindowDimensions();
   const saved = progress[puzzle.id] ?? emptyProgress;
@@ -113,8 +113,14 @@ export function PuzzleGame({ puzzle }: { puzzle: Puzzle }) {
     return () => window.removeEventListener('keydown', onKey);
   });
 
-  const goBack = () => router.canGoBack() ? router.back() : router.replace('/');
-  const nextPuzzle = puzzles.slice(puzzles.indexOf(puzzle) + 1).concat(puzzles).find(next =>
+  function goBack() {
+    if (router.canGoBack()) router.back();
+    else if (collection) router.replace({ pathname: '/collection/[id]', params: { id: collection.id } });
+    else router.replace('/');
+  }
+
+  const candidates = collection?.puzzles ?? puzzles;
+  const nextPuzzle = candidates.slice(candidates.indexOf(puzzle) + 1).concat(candidates).find(next =>
     next.id !== puzzle.id && solvedWords(next, progress[next.id] ?? emptyProgress) < next.words.length,
   );
 
@@ -164,9 +170,12 @@ export function PuzzleGame({ puzzle }: { puzzle: Puzzle }) {
         <Text accessibilityRole="header" style={styles.winTitle}>Розгадано!</Text>
         <Text style={styles.winText}>Усі {puzzle.words.length} слів на своїх місцях.</Text>
         <Pressable accessibilityRole="button"
-          onPress={() => nextPuzzle ? router.replace({ pathname: '/puzzle/[id]', params: { id: nextPuzzle.id } }) : goBack()}
+          onPress={() => nextPuzzle ? router.replace({
+            pathname: '/puzzle/[id]',
+            params: { id: nextPuzzle.id, ...(collection && { fromCollection: collection.id }) },
+          }) : goBack()}
           style={({ pressed }) => [common.button, pressed && common.pressed]}>
-          <Text style={common.buttonText}>{nextPuzzle ? 'Наступний кросворд →' : 'До кросвордів →'}</Text>
+          <Text style={common.buttonText}>{nextPuzzle ? 'Наступний кросворд →' : collection ? 'До колекції →' : 'До кросвордів →'}</Text>
         </Pressable>
       </View> : <>
         <View style={styles.clue}>

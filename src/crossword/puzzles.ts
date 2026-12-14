@@ -11,9 +11,27 @@ export type Word = Entry & { id: string; number: number; direction: Direction; c
 export type Color = 'mint' | 'peach' | 'sky' | 'yellow' | 'lilac';
 export type Cell = { key: string; letter: string; number?: number; words: Word[] };
 
+const themes = [
+  { id: 'nature', title: 'Природа', color: 'mint', glyph: 'Л' },
+  { id: 'food', title: 'Смаки', color: 'peach', glyph: 'Ї' },
+  { id: 'travel', title: 'Подорожі', color: 'sky', glyph: 'М' },
+  { id: 'home', title: 'Затишок', color: 'yellow', glyph: 'Ґ' },
+  { id: 'weather', title: 'Погода', color: 'lilac', glyph: 'Д' },
+  { id: 'science', title: 'Наука', color: 'sky', glyph: 'Н' },
+  { id: 'sport', title: 'Спорт', color: 'mint', glyph: 'С' },
+  { id: 'history', title: 'Історія України', color: 'yellow', glyph: 'І' },
+  { id: 'music', title: 'Музика', color: 'lilac', glyph: '♫' },
+  { id: 'cinema', title: 'Кіно', color: 'peach', glyph: 'К' },
+] as const satisfies readonly { id: string; title: string; color: Color; glyph: string }[];
+
+export type CollectionId = (typeof themes)[number]['id'];
+
 export const cellKey = (row: number, col: number) => row + '-' + col;
 
 function makePuzzle(data: (typeof source)[number]) {
+  const theme = themes.find(item => item.id === data.collectionId);
+  if (!theme) throw new Error('Unknown collection for puzzle ' + data.id);
+
   const cells: Record<string, Cell> = {};
   const numbers = new Map<string, number>();
   const words: Word[] = [];
@@ -35,13 +53,20 @@ function makePuzzle(data: (typeof source)[number]) {
     });
   }
   return {
-    id: data.id, title: data.title, category: data.category, color: data.color as Color,
+    id: data.id, title: data.title, collectionId: theme.id, category: theme.title, color: theme.color,
     cells, rows, cols, words: [...words.filter(word => word.direction === 'across'), ...words.filter(word => word.direction === 'down')],
   };
 }
 
 export const puzzles = source.map(makePuzzle);
 export type Puzzle = (typeof puzzles)[number];
+
+export const collections = themes.map(theme => ({
+  ...theme,
+  puzzles: puzzles.filter(puzzle => puzzle.collectionId === theme.id),
+}));
+
+export type Collection = (typeof collections)[number];
 
 export function dailyPuzzle(date: Date) {
   const day = Date.UTC(date.getFullYear(), date.getMonth(), date.getDate()) / 86_400_000;

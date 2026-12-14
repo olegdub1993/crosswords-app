@@ -4,11 +4,7 @@ import { Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View } fr
 
 import { colors, common, Frame, IconButton, Mark, tones } from './design';
 import { useProgress } from './progress';
-import { dailyPuzzle, emptyProgress, type Puzzle, puzzles, solvedWords } from './puzzles';
-
-function openPuzzle(id: string) {
-  router.push({ pathname: '/puzzle/[id]', params: { id } });
-}
+import { collections, dailyPuzzle, emptyProgress, type Collection, puzzles, solvedWords } from './puzzles';
 
 export function Library({ archive = false }: { archive?: boolean }) {
   const [date, setDate] = useState(() => new Date());
@@ -19,7 +15,11 @@ export function Library({ archive = false }: { archive?: boolean }) {
   const dailyProgress = progress[daily.id] ?? emptyProgress;
   const won = solvedWords(daily, dailyProgress) === daily.words.length;
   const played = Object.keys(dailyProgress.letters).length > 0;
-  const done = puzzles.filter(puzzle => solvedWords(puzzle, progress[puzzle.id] ?? emptyProgress) === puzzle.words.length).length;
+  const collectionProgress = collections.map(collection => ({
+    collection,
+    done: collection.puzzles.filter(puzzle => solvedWords(puzzle, progress[puzzle.id] ?? emptyProgress) === puzzle.words.length).length,
+  }));
+  const done = collectionProgress.reduce((total, item) => total + item.done, 0);
   const dateLabel = new Intl.DateTimeFormat('uk-UA', { day: 'numeric', month: 'long' }).format(date);
 
   return <Frame>
@@ -35,7 +35,7 @@ export function Library({ archive = false }: { archive?: boolean }) {
       </View>
       <View style={styles.intro}>
         <Text accessibilityRole="header" style={[styles.heading, width < 370 && { fontSize: 37 }]}>
-          {archive ? 'Усі кросворди' : <>Міні<Text style={styles.accent}>кросворди</Text></>}
+          {archive ? 'Усі колекції' : <>Міні<Text style={styles.accent}>кросворди</Text></>}
         </Text>
         <Text style={styles.subtitle}>{archive ? 'Обирай тему й розгадуй у своєму темпі.' : 'Кілька хвилин гри українською.'}</Text>
       </View>
@@ -45,7 +45,7 @@ export function Library({ archive = false }: { archive?: boolean }) {
           <View style={styles.date}><Text style={styles.dateText}>{dateLabel}</Text></View>
           <Text style={styles.heroTitle}>Кросворд{'\n'}дня</Text>
           <Text style={styles.heroSubtitle}>{daily.title} · {daily.words.length} слів</Text>
-          <Pressable accessibilityRole="button" onPress={() => openPuzzle(daily.id)}
+          <Pressable accessibilityRole="button" onPress={() => router.push({ pathname: '/puzzle/[id]', params: { id: daily.id } })}
             style={({ pressed }) => [common.button, styles.heroButton, pressed && common.pressed]}>
             <Text style={styles.heroButtonText}>{won ? 'Переглянути' : played ? 'Продовжити' : 'Грати'}</Text>
             <Text style={styles.heroButtonText}>→</Text>
@@ -53,17 +53,9 @@ export function Library({ archive = false }: { archive?: boolean }) {
         </View>
       </View>}
       {error && <Text accessibilityRole="alert" style={styles.error}>На цьому пристрої не вдалося зберегти або відновити прогрес.</Text>}
-      {!archive && <View style={styles.section}>
-        <Text accessibilityRole="header" style={styles.sectionTitle}>Обери тему</Text>
-        <Pressable accessibilityRole="button" onPress={() => router.push('/explore')} hitSlop={8}>
-          <Text style={styles.all}>Усі теми →</Text>
-        </Pressable>
-      </View>}
+      {!archive && <Text accessibilityRole="header" style={styles.sectionTitle}>Обери тему</Text>}
       <View style={styles.cards}>
-        {(archive ? puzzles : puzzles.slice(0, 4)).map(puzzle => {
-          const saved = progress[puzzle.id] ?? emptyProgress;
-          return <ThemeCard key={puzzle.id} puzzle={puzzle} played={Object.keys(saved.letters).length > 0} solved={solvedWords(puzzle, saved) === puzzle.words.length} />;
-        })}
+        {collectionProgress.map(({ collection, done }) => <ThemeCard key={collection.id} collection={collection} done={done} />)}
       </View>
     </ScrollView>
   </Frame>;
@@ -89,21 +81,24 @@ function HeroArt() {
   </View>;
 }
 
-function ThemeCard({ puzzle, played, solved }: { puzzle: Puzzle; played: boolean; solved: boolean }) {
-  const tone = tones[puzzle.color];
-  return <Pressable accessibilityRole="button" onPress={() => openPuzzle(puzzle.id)}
-    accessibilityLabel={`${puzzle.category}. ${puzzle.title}. ${solved ? 'Розгадано' : played ? 'Продовжити' : 'Грати'}`}
+function ThemeCard({ collection, done }: { collection: Collection; done: number }) {
+  const tone = tones[collection.color];
+  const count = collection.puzzles.length;
+  const status = done ? `${done}/${count} розгадано` : `${count} кросвордів`;
+  return <Pressable accessibilityRole="button"
+    onPress={() => router.push({ pathname: '/collection/[id]', params: { id: collection.id } })}
+    accessibilityLabel={`${collection.title}. ${status}`}
     style={({ pressed }) => [styles.card, { backgroundColor: tone.paper }, pressed && common.pressed]}>
     <View pointerEvents="none" style={styles.cardArt}>
       <View style={[styles.cardShape, { backgroundColor: tone.art }]} />
       <View style={[styles.cardTile, { backgroundColor: tone.detail }]}>
-        <Text style={[styles.cardLetter, { color: tone.dark }]}>{tone.glyph}</Text>
+        <Text style={[styles.cardLetter, { color: tone.dark }]}>{collection.glyph}</Text>
       </View>
       <Text style={[styles.cardSpark, { color: tone.dark }]}>✦</Text>
     </View>
     <View style={styles.cardCopy}>
-      <Text style={[styles.cardTitle, { color: tone.dark }]}>{puzzle.category}</Text>
-      <Text style={[styles.cardMeta, { color: tone.dark }]}>{solved ? '✓ Розгадано' : played ? 'Продовжити' : puzzle.title}</Text>
+      <Text style={[styles.cardTitle, { color: tone.dark }]}>{collection.title}</Text>
+      <Text style={[styles.cardMeta, { color: tone.dark }]}>{status}</Text>
     </View>
   </Pressable>;
 }
@@ -136,9 +131,7 @@ const styles = StyleSheet.create({
   tileLetter: { color: colors.ink, fontSize: 25, fontWeight: '900', lineHeight: 30 },
   artStar: { position: 'absolute', bottom: 39, left: 21, fontSize: 32, color: colors.yellow },
   artStarSmall: { position: 'absolute', top: 18, right: 26, fontSize: 25, color: '#F5CDF8' },
-  section: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginTop: 3 },
-  sectionTitle: { color: colors.ink, fontSize: 24, fontWeight: '900', letterSpacing: -0.6 },
-  all: { color: colors.purple, fontSize: 14, fontWeight: '800' },
+  sectionTitle: { color: colors.ink, fontSize: 24, fontWeight: '900', letterSpacing: -0.6, marginTop: 3 },
   cards: { flexDirection: 'row', flexWrap: 'wrap', gap: 10 },
   card: { flexBasis: '47%', flexGrow: 1, maxWidth: '50%', minHeight: 113, borderRadius: 18, padding: 12, overflow: 'hidden', justifyContent: 'flex-end' },
   cardCopy: { gap: 2 },
