@@ -2,9 +2,9 @@ import { router, useFocusEffect } from 'expo-router';
 import { useCallback, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 
-import { colors, common, Frame, IconButton, Mark, tones } from './design';
+import { AwardBadge, colors, common, Frame, IconButton, Mark, tones } from './design';
 import { useProgress } from './progress';
-import { collections, dailyPuzzle, emptyProgress, type Collection, puzzles, solvedWords } from './puzzles';
+import { collections, dailyPuzzle, getCollectionProgress, isPuzzleComplete, type Collection, puzzles } from './puzzles';
 
 export function Library({ archive = false }: { archive?: boolean }) {
   const [date, setDate] = useState(() => new Date());
@@ -12,14 +12,14 @@ export function Library({ archive = false }: { archive?: boolean }) {
   const { progress, error } = useProgress();
   useFocusEffect(useCallback(() => { setDate(new Date()); }, []));
   const daily = dailyPuzzle(date);
-  const dailyProgress = progress[daily.id] ?? emptyProgress;
-  const won = solvedWords(daily, dailyProgress) === daily.words.length;
-  const played = Object.keys(dailyProgress.letters).length > 0;
+  const dailyProgress = progress[daily.id];
+  const won = isPuzzleComplete(daily, dailyProgress);
+  const played = !!dailyProgress?.lastPlayed;
   const collectionProgress = collections.map(collection => ({
     collection,
-    done: collection.puzzles.filter(puzzle => solvedWords(puzzle, progress[puzzle.id] ?? emptyProgress) === puzzle.words.length).length,
+    ...getCollectionProgress(collection, progress),
   }));
-  const done = collectionProgress.reduce((total, item) => total + item.done, 0);
+  const done = collectionProgress.reduce((total, item) => total + item.completed, 0);
   const dateLabel = new Intl.DateTimeFormat('uk-UA', { day: 'numeric', month: 'long' }).format(date);
 
   return <Frame>
@@ -55,7 +55,9 @@ export function Library({ archive = false }: { archive?: boolean }) {
       {error && <Text accessibilityRole="alert" style={styles.error}>На цьому пристрої не вдалося зберегти або відновити прогрес.</Text>}
       {!archive && <Text accessibilityRole="header" style={styles.sectionTitle}>Обери тему</Text>}
       <View style={styles.cards}>
-        {collectionProgress.map(({ collection, done }) => <ThemeCard key={collection.id} collection={collection} done={done} />)}
+        {collectionProgress.map(({ collection, completed, badge }) =>
+          <ThemeCard key={collection.id} collection={collection} completed={completed} badge={badge} />,
+        )}
       </View>
     </ScrollView>
   </Frame>;
@@ -81,13 +83,12 @@ function HeroArt() {
   </View>;
 }
 
-function ThemeCard({ collection, done }: { collection: Collection; done: number }) {
+function ThemeCard({ collection, completed, badge }: { collection: Collection; completed: number; badge?: string }) {
   const tone = tones[collection.color];
-  const count = collection.puzzles.length;
-  const status = done ? `${done}/${count} розгадано` : `${count} кросвордів`;
+  const status = `Розв’язано ${completed} з ${collection.puzzles.length}`;
   return <Pressable accessibilityRole="button"
     onPress={() => router.push({ pathname: '/collection/[id]', params: { id: collection.id } })}
-    accessibilityLabel={`${collection.title}. ${status}`}
+    accessibilityLabel={`${collection.title}. ${status}${badge ? '. Бейдж ' + badge : ''}`}
     style={({ pressed }) => [styles.card, { backgroundColor: tone.paper }, pressed && common.pressed]}>
     <View pointerEvents="none" style={styles.cardArt}>
       <View style={[styles.cardShape, { backgroundColor: tone.art }]} />
@@ -99,6 +100,7 @@ function ThemeCard({ collection, done }: { collection: Collection; done: number 
     <View style={styles.cardCopy}>
       <Text style={[styles.cardTitle, { color: tone.dark }]}>{collection.title}</Text>
       <Text style={[styles.cardMeta, { color: tone.dark }]}>{status}</Text>
+      {badge && <AwardBadge title={badge} />}
     </View>
   </Pressable>;
 }
@@ -133,7 +135,7 @@ const styles = StyleSheet.create({
   artStarSmall: { position: 'absolute', top: 18, right: 26, fontSize: 25, color: '#F5CDF8' },
   sectionTitle: { color: colors.ink, fontSize: 24, fontWeight: '900', letterSpacing: -0.6, marginTop: 3 },
   cards: { flexDirection: 'row', flexWrap: 'wrap', gap: 10 },
-  card: { flexBasis: '47%', flexGrow: 1, maxWidth: '50%', minHeight: 113, borderRadius: 18, padding: 12, overflow: 'hidden', justifyContent: 'flex-end' },
+  card: { flexBasis: '47%', flexGrow: 1, maxWidth: '50%', minHeight: 113, borderRadius: 18, padding: 12, paddingTop: 58, overflow: 'hidden', justifyContent: 'flex-end' },
   cardCopy: { gap: 2 },
   cardTitle: { fontSize: 18, fontWeight: '900', letterSpacing: -0.35 },
   cardMeta: { fontSize: 11, fontWeight: '700' },

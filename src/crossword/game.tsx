@@ -1,21 +1,25 @@
-import { router } from 'expo-router';
-import { useEffect, useState } from 'react';
+import { router, useFocusEffect } from 'expo-router';
+import { useCallback, useEffect, useState } from 'react';
 import { Platform, Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 
-import { colors, common, Frame, IconButton, tones } from './design';
+import { AwardBadge, colors, common, Frame, IconButton, tones } from './design';
 import { useProgress } from './progress';
-import { cellKey, emptyProgress, isLetter, keyboard, type Cell, type Collection, type Puzzle, puzzles, solvedWords, type Word } from './puzzles';
+import { cellKey, emptyProgress, findSolvedWords, isLetter, isPuzzleComplete, keyboard, type Cell, type Collection, type Puzzle, puzzles, type Word } from './puzzles';
 
 export function PuzzleGame({ puzzle, collection }: { puzzle: Puzzle; collection?: Collection }) {
-  const { progress, update, error } = useProgress();
+  const { progress, visit, update, error } = useProgress();
   const { width, height } = useWindowDimensions();
   const saved = progress[puzzle.id] ?? emptyProgress;
   const [activeWord, setActiveWord] = useState(puzzle.words[0]);
   const [selected, setSelected] = useState(() => firstBlank(puzzle.words[0]));
   const [checked, setChecked] = useState<string[]>([]);
   const [message, setMessage] = useState('');
-  const done = solvedWords(puzzle, saved);
-  const won = done === puzzle.words.length;
+  const [newBadge, setNewBadge] = useState<string>();
+  const solvedWords = findSolvedWords(puzzle, saved);
+  const done = solvedWords.length;
+  const solvedCells = new Set(solvedWords.flatMap(word => word.cells));
+  const won = isPuzzleComplete(puzzle, saved);
+  useFocusEffect(useCallback(() => { visit(puzzle); }, [puzzle, visit]));
   const compact = height < 740;
   const cellSize = Math.floor(Math.min(
     (Math.min(width, 520) - 46) / puzzle.cols,
@@ -58,7 +62,8 @@ export function PuzzleGame({ puzzle, collection }: { puzzle: Puzzle; collection?
     const updated = { ...saved.letters };
     if (!locked) {
       updated[key] = letter;
-      update(puzzle.id, { letters: updated, revealed: reveal ? [...saved.revealed, key] : saved.revealed });
+      const award = update(puzzle, { letters: updated, revealed: reveal ? [...saved.revealed, key] : saved.revealed });
+      if (award) setNewBadge(award);
     }
     const index = activeWord.cells.indexOf(key);
     const next = activeWord.cells.slice(index + 1).find(cell => !saved.revealed.includes(cell));
@@ -76,7 +81,7 @@ export function PuzzleGame({ puzzle, collection }: { puzzle: Puzzle; collection?
     if (!key) return;
     const letters = { ...saved.letters };
     delete letters[key];
-    update(puzzle.id, { ...saved, letters });
+    update(puzzle, { letters, revealed: saved.revealed });
     setSelected(key);
     setChecked([]);
     setMessage('');
@@ -121,7 +126,7 @@ export function PuzzleGame({ puzzle, collection }: { puzzle: Puzzle; collection?
 
   const candidates = collection?.puzzles ?? puzzles;
   const nextPuzzle = candidates.slice(candidates.indexOf(puzzle) + 1).concat(candidates).find(next =>
-    next.id !== puzzle.id && solvedWords(next, progress[next.id] ?? emptyProgress) < next.words.length,
+    next.id !== puzzle.id && !isPuzzleComplete(next, progress[next.id]),
   );
 
   return <Frame>
@@ -152,12 +157,14 @@ export function PuzzleGame({ puzzle, collection }: { puzzle: Puzzle; collection?
               const inWord = !won && activeWord.cells.includes(key);
               const wrong = checked.includes(key);
               const revealed = saved.revealed.includes(key);
+              const solved = won || solvedCells.has(key);
               const letter = saved.letters[key];
               return <Pressable key={key} accessibilityRole="button" accessibilityState={{ selected: active, disabled: won }}
                 accessibilityLabel={`Рядок ${row + 1}, клітинка ${col + 1}${cell.number ? ', слово ' + cell.number : ''}, ${letter || 'порожньо'}`}
+                accessibilityHint={solved ? 'Належить до розв’язаного слова' : undefined}
                 disabled={won} onPress={() => select(cell)}
-                style={[styles.cell, size, (won || revealed) && styles.revealed, inWord && styles.activeWord,
-                  active && styles.activeCell, wrong && styles.wrongCell]}>
+                style={[styles.cell, size, revealed && styles.revealed, inWord && styles.activeWord,
+                  active && styles.activeCell, solved && styles.solvedCell, wrong && styles.wrongCell]}>
                 {cell.number && <Text style={styles.number}>{cell.number}</Text>}
                 <Text style={[styles.letter, { fontSize: Math.max(14, cellSize * 0.56) }]}>{letter}</Text>
               </Pressable>;
@@ -169,6 +176,10 @@ export function PuzzleGame({ puzzle, collection }: { puzzle: Puzzle; collection?
         <Text style={styles.winStar}>✦</Text>
         <Text accessibilityRole="header" style={styles.winTitle}>Розгадано!</Text>
         <Text style={styles.winText}>Усі {puzzle.words.length} слів на своїх місцях.</Text>
+        {newBadge && <View style={styles.winAward}>
+          <Text accessibilityLiveRegion="polite" style={styles.winText}>Здобуто бейдж</Text>
+          <AwardBadge title={newBadge} />
+        </View>}
         <Pressable accessibilityRole="button"
           onPress={() => nextPuzzle ? router.replace({
             pathname: '/puzzle/[id]',
@@ -231,6 +242,7 @@ const styles = StyleSheet.create({
   cell: { backgroundColor: '#FFF9F0', borderRadius: 4, alignItems: 'center', justifyContent: 'center', borderWidth: 1.5, borderColor: 'transparent' },
   activeWord: { backgroundColor: '#E4D4FF' },
   activeCell: { backgroundColor: colors.yellow, borderColor: '#E5A923' },
+  solvedCell: { backgroundColor: '#AFE6BB' },
   wrongCell: { borderColor: '#AF3757', backgroundColor: '#FFD5DA' },
   revealed: { backgroundColor: '#BFF0D7' },
   number: { position: 'absolute', top: 0, left: 2, color: '#543965', fontSize: 9, fontWeight: '800', lineHeight: 11 },
@@ -255,4 +267,5 @@ const styles = StyleSheet.create({
   winStar: { color: colors.purple, fontSize: 29, lineHeight: 32 },
   winTitle: { color: colors.ink, fontSize: 30, fontWeight: '900', letterSpacing: -0.9 },
   winText: { color: '#315743', fontSize: 14, fontWeight: '700', marginBottom: 4 },
+  winAward: { alignItems: 'center', marginBottom: 5 },
 });

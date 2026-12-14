@@ -11,18 +11,36 @@ export type Word = Entry & { id: string; number: number; direction: Direction; c
 export type Color = 'mint' | 'peach' | 'sky' | 'yellow' | 'lilac';
 export type Cell = { key: string; letter: string; number?: number; words: Word[] };
 
+const difficulties = {
+  easy: { label: 'Легкий', order: 0 },
+  medium: { label: 'Середній', order: 1 },
+  hard: { label: 'Складний', order: 2 },
+};
+
+type ThemeBadge = { title: string; starterIds: readonly [string, string, string, string, string] };
+
 const themes = [
-  { id: 'nature', title: 'Природа', color: 'mint', glyph: 'Л' },
-  { id: 'food', title: 'Смаки', color: 'peach', glyph: 'Ї' },
-  { id: 'travel', title: 'Подорожі', color: 'sky', glyph: 'М' },
-  { id: 'home', title: 'Затишок', color: 'yellow', glyph: 'Ґ' },
-  { id: 'weather', title: 'Погода', color: 'lilac', glyph: 'Д' },
-  { id: 'science', title: 'Наука', color: 'sky', glyph: 'Н' },
-  { id: 'sport', title: 'Спорт', color: 'mint', glyph: 'С' },
-  { id: 'history', title: 'Історія України', color: 'yellow', glyph: 'І' },
-  { id: 'music', title: 'Музика', color: 'lilac', glyph: '♫' },
-  { id: 'cinema', title: 'Кіно', color: 'peach', glyph: 'К' },
-] as const satisfies readonly { id: string; title: string; color: Color; glyph: string }[];
+  { id: 'nature', title: 'Природа', color: 'mint', glyph: 'Л',
+    badge: { title: 'Натураліст', starterIds: ['forest', 'forest-animals', 'wildflowers', 'by-the-water', 'trees'] } },
+  { id: 'food', title: 'Смаки', color: 'peach', glyph: 'Ї',
+    badge: { title: 'Гурман', starterIds: ['table', 'morning', 'garden', 'dessert', 'ukrainian-table'] } },
+  { id: 'travel', title: 'Подорожі', color: 'sky', glyph: 'М',
+    badge: { title: 'Мандрівник', starterIds: ['road', 'station', 'city-walk', 'mountain-trip', 'sea-trip'] } },
+  { id: 'home', title: 'Затишок', color: 'yellow', glyph: 'Ґ',
+    badge: { title: 'Майстер затишку', starterIds: ['home', 'kitchen', 'living-room', 'handmade', 'houseplants'] } },
+  { id: 'weather', title: 'Погода', color: 'lilac', glyph: 'Д',
+    badge: { title: 'Метеоролог', starterIds: ['weather', 'forecast', 'winter-weather', 'rainstorm', 'seasons'] } },
+  { id: 'science', title: 'Наука', color: 'sky', glyph: 'Н',
+    badge: { title: 'Науковець', starterIds: ['space', 'chemistry', 'physics', 'biology', 'mathematics'] } },
+  { id: 'sport', title: 'Спорт', color: 'mint', glyph: 'С',
+    badge: { title: 'Спортсмен', starterIds: ['football', 'court', 'athletics', 'water-sport', 'winter-sport'] } },
+  { id: 'history', title: 'Історія України', color: 'yellow', glyph: 'І',
+    badge: { title: 'Знавець історії України', starterIds: ['princely-era', 'cossack-era', 'symbols', 'historic-places', 'historical-sources'] } },
+  { id: 'music', title: 'Музика', color: 'lilac', glyph: '♫',
+    badge: { title: 'Меломан', starterIds: ['instruments', 'notation', 'on-stage', 'voice', 'studio'] } },
+  { id: 'cinema', title: 'Кіно', color: 'peach', glyph: 'К',
+    badge: { title: 'Кінознавець', starterIds: ['on-set', 'genres', 'editing', 'theater', 'story'] } },
+] as const satisfies readonly { id: string; title: string; color: Color; glyph: string; badge: ThemeBadge }[];
 
 export type CollectionId = (typeof themes)[number]['id'];
 
@@ -31,6 +49,8 @@ export const cellKey = (row: number, col: number) => row + '-' + col;
 function makePuzzle(data: (typeof source)[number]) {
   const theme = themes.find(item => item.id === data.collectionId);
   if (!theme) throw new Error('Unknown collection for puzzle ' + data.id);
+  if (!Object.hasOwn(difficulties, data.difficulty)) throw new Error('Unknown difficulty for puzzle ' + data.id);
+  const difficulty = difficulties[data.difficulty as keyof typeof difficulties];
 
   const cells: Record<string, Cell> = {};
   const numbers = new Map<string, number>();
@@ -53,7 +73,7 @@ function makePuzzle(data: (typeof source)[number]) {
     });
   }
   return {
-    id: data.id, title: data.title, collectionId: theme.id, category: theme.title, color: theme.color,
+    id: data.id, title: data.title, collectionId: theme.id, category: theme.title, color: theme.color, difficulty,
     cells, rows, cols, words: [...words.filter(word => word.direction === 'across'), ...words.filter(word => word.direction === 'down')],
   };
 }
@@ -63,7 +83,7 @@ export type Puzzle = (typeof puzzles)[number];
 
 export const collections = themes.map(theme => ({
   ...theme,
-  puzzles: puzzles.filter(puzzle => puzzle.collectionId === theme.id),
+  puzzles: puzzles.filter(puzzle => puzzle.collectionId === theme.id).sort((a, b) => a.difficulty.order - b.difficulty.order),
 }));
 
 export type Collection = (typeof collections)[number];
@@ -76,19 +96,56 @@ export function dailyPuzzle(date: Date) {
 export type Progress = {
   letters: Record<string, string>;
   revealed: string[];
+  lastPlayed?: number;
+  complete?: boolean;
 };
+
+export type SavedProgress = Record<string, Progress>;
 
 export const emptyProgress: Progress = { letters: {}, revealed: [] };
 
-export function solvedWords(puzzle: Puzzle, progress: Progress) {
-  return puzzle.words.filter(word => word.cells.every(key => progress.letters[key] === puzzle.cells[key].letter)).length;
+export function findSolvedWords(puzzle: Puzzle, progress: Progress) {
+  return puzzle.words.filter(word => word.cells.every(key => progress.letters[key] === puzzle.cells[key].letter));
+}
+
+export function isPuzzleComplete(puzzle: Puzzle, progress?: Progress) {
+  return !!progress && (progress.complete === true || findSolvedWords(puzzle, progress).length === puzzle.words.length);
+}
+
+export function earnedBadge(collection: Collection, progress: SavedProgress) {
+  if (collection.badge.starterIds.every(id => progress[id]?.complete)) return collection.badge.title;
+}
+
+export function getCollectionProgress(collection: Collection, progress: SavedProgress) {
+  let completed = 0;
+  let firstUnsolved: Puzzle | undefined;
+  let mostRecent: Puzzle | undefined;
+  let lastPlayed = 0;
+
+  for (const puzzle of collection.puzzles) {
+    const saved = progress[puzzle.id];
+    if (isPuzzleComplete(puzzle, saved)) {
+      completed++;
+      continue;
+    }
+    firstUnsolved ??= puzzle;
+    const order = saved?.lastPlayed ?? 0;
+    if (order > lastPlayed) {
+      mostRecent = puzzle;
+      lastPlayed = order;
+    }
+  }
+
+  return { completed, resume: mostRecent ?? firstUnsolved, badge: earnedBadge(collection, progress) };
 }
 
 export function readProgress(raw: string | null) {
-  const result: Record<string, Progress> = {};
+  const result: SavedProgress = {};
   if (!raw) return result;
   const saved = JSON.parse(raw);
   if (!saved || typeof saved !== 'object') return result;
+  // Legacy saves inserted each puzzle on its first edit and kept that order.
+  const legacyOrder = new Map(Object.keys(saved).map((id, index) => [id, index + 1]));
   for (const puzzle of puzzles) {
     const entry = saved[puzzle.id];
     if (!entry || typeof entry !== 'object') continue;
@@ -100,7 +157,12 @@ export function readProgress(raw: string | null) {
     const revealed = Object.keys(letters).filter(key =>
       Array.isArray(entry.revealed) && entry.revealed.includes(key) && letters[key] === puzzle.cells[key].letter,
     );
-    result[puzzle.id] = { letters, revealed };
+    const lastPlayed = Number.isSafeInteger(entry.lastPlayed) && entry.lastPlayed > 0
+      ? entry.lastPlayed
+      : Object.keys(letters).length > 0 ? legacyOrder.get(puzzle.id) : undefined;
+    const progress: Progress = { letters, revealed, lastPlayed, complete: entry.complete === true };
+    progress.complete = isPuzzleComplete(puzzle, progress);
+    result[puzzle.id] = progress;
   }
   return result;
 }

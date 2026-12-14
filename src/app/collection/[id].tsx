@@ -1,14 +1,14 @@
 import { router, useLocalSearchParams } from 'expo-router';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
-import { colors, common, Frame, IconButton, tones } from '@/crossword/design';
+import { AwardBadge, colors, common, Frame, IconButton, tones } from '@/crossword/design';
 import { useProgress } from '@/crossword/progress';
-import { collections, emptyProgress, solvedWords } from '@/crossword/puzzles';
+import { collections, getCollectionProgress, isPuzzleComplete } from '@/crossword/puzzles';
 
 export default function CollectionScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const collection = collections.find(item => item.id === id);
-  const { progress } = useProgress();
+  const { progress, ready } = useProgress();
   const goBack = () => router.canGoBack() ? router.back() : router.replace('/');
 
   if (!collection) return <Frame>
@@ -21,15 +21,11 @@ export default function CollectionScreen() {
   </Frame>;
 
   const tone = tones[collection.color];
-  const levels = collection.puzzles.map(puzzle => {
-    const saved = progress[puzzle.id] ?? emptyProgress;
-    return {
-      puzzle,
-      complete: solvedWords(puzzle, saved) === puzzle.words.length,
-      started: Object.keys(saved.letters).length > 0,
-    };
+  const { completed, resume, badge } = getCollectionProgress(collection, progress);
+  const openPuzzle = (id: string) => router.push({
+    pathname: '/puzzle/[id]',
+    params: { id, fromCollection: collection.id },
   });
-  const completed = levels.filter(level => level.complete).length;
 
   return <Frame>
     <ScrollView contentContainerStyle={styles.content}>
@@ -37,24 +33,33 @@ export default function CollectionScreen() {
       <View style={[styles.hero, { backgroundColor: tone.paper }]}>
         <View style={styles.heroCopy}>
           <Text accessibilityRole="header" style={[styles.title, { color: tone.dark }]}>{collection.title}</Text>
-          <Text style={[styles.progress, { color: tone.dark }]}>{completed}/{levels.length} розгадано</Text>
+          <Text style={[styles.progress, { color: tone.dark }]}>Розв’язано {completed} з {collection.puzzles.length}</Text>
+          {badge && <AwardBadge title={badge} />}
         </View>
         <View aria-hidden style={[styles.heroTile, { backgroundColor: tone.detail, borderColor: tone.art }]}>
           <Text style={[styles.glyph, { color: tone.dark }]}>{collection.glyph}</Text>
         </View>
       </View>
+      {ready && resume && <Pressable accessibilityRole="button" onPress={() => openPuzzle(resume.id)}
+        style={({ pressed }) => [common.button, pressed && common.pressed]}>
+        <Text style={common.buttonText}>Продовжити</Text>
+        <Text aria-hidden style={common.buttonText}>→</Text>
+      </Pressable>}
       <View style={styles.list}>
-        {levels.map(({ puzzle, complete, started }, index) => {
-          const status = complete ? 'Розгадано' : started ? 'Продовжити' : `${puzzle.words.length} слів`;
-          return <Pressable key={puzzle.id} accessibilityRole="button" accessibilityLabel={`${puzzle.title}, ${status}`}
-            onPress={() => router.push({ pathname: '/puzzle/[id]', params: { id: puzzle.id, fromCollection: collection.id } })}
+        {collection.puzzles.map((puzzle, index) => {
+          const saved = progress[puzzle.id];
+          const complete = isPuzzleComplete(puzzle, saved);
+          const status = complete ? 'Розв’язано' : saved?.lastPlayed ? 'Розпочато' : `${puzzle.words.length} слів`;
+          const details = `${puzzle.difficulty.label} · ${status}`;
+          return <Pressable key={puzzle.id} accessibilityRole="button" accessibilityLabel={`${puzzle.title}, ${details}`}
+            onPress={() => openPuzzle(puzzle.id)}
             style={({ pressed }) => [styles.row, pressed && common.pressed]}>
             <View style={[styles.numberTile, { backgroundColor: tone.paper }]}>
               <Text style={[styles.number, { color: tone.dark }]}>{complete ? '✓' : index + 1}</Text>
             </View>
             <View style={styles.rowCopy}>
               <Text style={styles.puzzleName}>{puzzle.title}</Text>
-              <Text style={styles.status}>{status}</Text>
+              <Text style={styles.status}>{details}</Text>
             </View>
             <Text style={[styles.arrow, { color: tone.dark }]}>›</Text>
           </Pressable>;

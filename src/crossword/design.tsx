@@ -31,6 +31,13 @@ export function Mark() {
   </View>;
 }
 
+export function AwardBadge({ title }: { title: string }) {
+  return <View style={styles.award}>
+    <Text aria-hidden style={styles.awardIcon}>✦</Text>
+    <Text style={styles.awardText}>{title}</Text>
+  </View>;
+}
+
 export function IconButton({ label, icon, onPress, style, disabled = false }: {
   label: string;
   icon: string;
@@ -56,6 +63,9 @@ const styles = StyleSheet.create({
   frame: { width: '100%', maxWidth: 520, flex: 1, backgroundColor: colors.background },
   mark: { width: 38, height: 38, padding: 9, backgroundColor: colors.purple, borderRadius: 12, flexDirection: 'row', flexWrap: 'wrap', gap: 2 },
   dot: { width: 9, height: 9, borderRadius: 2 },
+  award: { alignSelf: 'flex-start', maxWidth: '100%', flexDirection: 'row', alignItems: 'center', gap: 5, paddingHorizontal: 7, paddingVertical: 4, borderRadius: 10, backgroundColor: '#FFE7A3' },
+  awardIcon: { color: '#573715', fontSize: 12, lineHeight: 15 },
+  awardText: { flexShrink: 1, color: '#573715', fontSize: 11, fontWeight: '800', lineHeight: 15 },
   iconButton: { width: 44, height: 44, borderRadius: 14, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.white, borderColor: colors.border, borderWidth: 1 },
   icon: { color: colors.ink, fontSize: 25, fontWeight: '700', lineHeight: 31 },
   dim: { opacity: 0.45 },

@@ -1,18 +1,19 @@
-import { createContext, type PropsWithChildren, useContext, useEffect, useRef, useState } from 'react';
+import { createContext, type PropsWithChildren, useCallback, useContext, useEffect, useRef, useState } from 'react';
 
-import { readProgress, type Progress } from './puzzles';
+import { collections, earnedBadge, emptyProgress, isPuzzleComplete, readProgress, type Progress, type Puzzle, type SavedProgress } from './puzzles';
 import { loadProgress, saveProgress } from './storage';
 
-type SavedProgress = Record<string, Progress>;
 const ProgressContext = createContext<{
   ready: boolean;
   error: boolean;
   progress: SavedProgress;
-  update: (id: string, value: Progress) => void;
+  visit: (puzzle: Puzzle) => void;
+  update: (puzzle: Puzzle, value: Pick<Progress, 'letters' | 'revealed'>) => string | undefined;
 } | null>(null);
 
 export function ProgressProvider({ children }: PropsWithChildren) {
   const current = useRef<SavedProgress>({});
+  const lastPlayed = useRef(0);
   const [progress, setProgress] = useState<SavedProgress>({});
   const [ready, setReady] = useState(false);
   const [error, setError] = useState(false);
@@ -22,6 +23,7 @@ export function ProgressProvider({ children }: PropsWithChildren) {
     loadProgress().then(readProgress).then(value => {
       if (!active) return;
       current.current = value;
+      lastPlayed.current = Object.values(value).reduce((latest, puzzle) => Math.max(latest, puzzle.lastPlayed ?? 0), 0);
       setProgress(value);
     }).catch(() => {
       if (active) setError(true);
@@ -31,8 +33,7 @@ export function ProgressProvider({ children }: PropsWithChildren) {
     return () => { active = false; };
   }, []);
 
-  function update(id: string, value: Progress) {
-    const next = { ...current.current, [id]: value };
+  const persist = useCallback((next: SavedProgress) => {
     current.current = next;
     setProgress(next);
     try {
@@ -41,9 +42,30 @@ export function ProgressProvider({ children }: PropsWithChildren) {
     } catch {
       setError(true);
     }
+  }, []);
+
+  const visit = useCallback((puzzle: Puzzle) => {
+    const saved = current.current[puzzle.id] ?? emptyProgress;
+    if (isPuzzleComplete(puzzle, saved)) return;
+    lastPlayed.current += 1;
+    persist({ ...current.current, [puzzle.id]: { ...saved, lastPlayed: lastPlayed.current } });
+  }, [persist]);
+
+  function update(puzzle: Puzzle, value: Pick<Progress, 'letters' | 'revealed'>) {
+    const previous = current.current;
+    const saved = previous[puzzle.id] ?? emptyProgress;
+    if (isPuzzleComplete(puzzle, saved)) return;
+    const complete = isPuzzleComplete(puzzle, value);
+    const next = { ...previous, [puzzle.id]: { ...saved, ...value, complete } };
+    persist(next);
+
+    if (complete) {
+      const collection = collections.find(item => item.id === puzzle.collectionId);
+      if (collection && !earnedBadge(collection, previous)) return earnedBadge(collection, next);
+    }
   }
 
-  return <ProgressContext.Provider value={{ ready, error, progress, update }}>{children}</ProgressContext.Provider>;
+  return <ProgressContext.Provider value={{ ready, error, progress, visit, update }}>{children}</ProgressContext.Provider>;
 }
 
 export function useProgress() {

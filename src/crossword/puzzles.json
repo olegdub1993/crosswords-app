@@ -3,6 +3,7 @@
     "id": "forest",
     "title": "Стежками лісу",
     "collectionId": "nature",
+    "difficulty": "easy",
     "entries": [
       {
         "answer": "ШИШКА",
@@ -59,6 +60,7 @@
     "id": "table",
     "title": "Смачного!",
     "collectionId": "food",
+    "difficulty": "easy",
     "entries": [
       {
         "answer": "ВАРЕНИК",
@@ -115,6 +117,7 @@
     "id": "road",
     "title": "Куди веде дорога",
     "collectionId": "travel",
+    "difficulty": "easy",
     "entries": [
       {
         "answer": "МІСТ",
@@ -171,6 +174,7 @@
     "id": "home",
     "title": "Затишні дрібниці",
     "collectionId": "home",
+    "difficulty": "easy",
     "entries": [
       {
         "answer": "СТІЛ",
@@ -227,6 +231,7 @@
     "id": "weather",
     "title": "Дощ і сонце",
     "collectionId": "weather",
+    "difficulty": "easy",
     "entries": [
       {
         "answer": "ГРІМ",
@@ -290,6 +295,7 @@
     "id": "kitchen",
     "title": "На кухні",
     "collectionId": "home",
+    "difficulty": "easy",
     "entries": [
       {
         "answer": "ВИДЕЛКА",
@@ -346,6 +352,7 @@
     "id": "living-room",
     "title": "У вітальні",
     "collectionId": "home",
+    "difficulty": "medium",
     "entries": [
       {
         "answer": "КРІСЛО",
@@ -402,6 +409,7 @@
     "id": "handmade",
     "title": "Майструємо вдома",
     "collectionId": "home",
+    "difficulty": "medium",
     "entries": [
       {
         "answer": "ЛІНІЙКА",
@@ -451,6 +459,7 @@
     "id": "houseplants",
     "title": "Сад на підвіконні",
     "collectionId": "home",
+    "difficulty": "hard",
     "entries": [
       {
         "answer": "НАСІННЯ",
@@ -500,6 +509,7 @@
     "id": "forecast",
     "title": "Прогноз на завтра",
     "collectionId": "weather",
+    "difficulty": "medium",
     "entries": [
       {
         "answer": "ЯСНО",
@@ -556,6 +566,7 @@
     "id": "winter-weather",
     "title": "Зима надворі",
     "collectionId": "weather",
+    "difficulty": "hard",
     "entries": [
       {
         "answer": "ЗАМЕТ",
@@ -605,6 +616,7 @@
     "id": "rainstorm",
     "title": "Перед зливою",
     "collectionId": "weather",
+    "difficulty": "medium",
     "entries": [
       {
         "answer": "МЖИЧКА",
@@ -661,6 +673,7 @@
     "id": "seasons",
     "title": "Рік за вікном",
     "collectionId": "weather",
+    "difficulty": "easy",
     "entries": [
       {
         "answer": "ВЕРЕСЕНЬ",
@@ -710,6 +723,7 @@
     "id": "space",
     "title": "Космос",
     "collectionId": "science",
+    "difficulty": "easy",
     "entries": [
       {
         "answer": "МЕТЕОР",
@@ -766,6 +780,7 @@
     "id": "chemistry",
     "title": "Речовини й суміші",
     "collectionId": "science",
+    "difficulty": "hard",
     "entries": [
       {
         "answer": "КРИСТАЛ",
@@ -815,6 +830,7 @@
     "id": "physics",
     "title": "Світло й рух",
     "collectionId": "science",
+    "difficulty": "medium",
     "entries": [
       {
         "answer": "ІМПУЛЬС",
@@ -871,6 +887,7 @@
     "id": "biology",
     "title": "Живий світ",
     "collectionId": "science",
+    "difficulty": "medium",
     "entries": [
       {
         "answer": "СТЕБЛО",
@@ -927,6 +944,7 @@
     "id": "mathematics",
     "title": "Рахуємо й вимірюємо",
     "collectionId": "science",
+    "difficulty": "easy",
     "entries": [
       {
         "answer": "ДОБУТОК",
@@ -983,6 +1001,7 @@
     "id": "instruments",
     "title": "Музичні інструменти",
     "collectionId": "music",
+    "difficulty": "easy",
     "entries": [
       {
         "answer": "АРФА",
@@ -1032,6 +1051,7 @@
     "id": "notation",
     "title": "Ноти й ритм",
     "collectionId": "music",
+    "difficulty": "medium",
     "entries": [
       {
         "answer": "РИТМ",
@@ -1095,6 +1115,7 @@
     "id": "on-stage",
     "title": "На сцені",
     "collectionId": "music",
+    "difficulty": "easy",
     "entries": [
       {
         "answer": "СОЛІСТ",
@@ -1151,6 +1172,7 @@
     "id": "voice",
     "title": "Голоси й пісні",
     "collectionId": "music",
+    "difficulty": "medium",
     "entries": [
       {
         "answer": "ПРИСПІВ",
@@ -1207,6 +1229,7 @@
     "id": "studio",
     "title": "У студії",
     "collectionId": "music",
+    "difficulty": "hard",
     "entries": [
       {
         "answer": "ТРЕК",
@@ -1263,6 +1286,7 @@
     "id": "on-set",
     "title": "На знімальному майданчику",
     "collectionId": "cinema",
+    "difficulty": "easy",
     "entries": [
       {
         "answer": "АКТОР",
@@ -1319,6 +1343,7 @@
     "id": "genres",
     "title": "Кіножанри",
     "collectionId": "cinema",
+    "difficulty": "medium",
     "entries": [
       {
         "answer": "ВЕСТЕРН",
@@ -1375,6 +1400,7 @@
     "id": "editing",
     "title": "Після знімання",
     "collectionId": "cinema",
+    "difficulty": "hard",
     "entries": [
       {
         "answer": "ДУБЛЯЖ",
@@ -1431,6 +1457,7 @@
     "id": "theater",
     "title": "Похід у кіно",
     "collectionId": "cinema",
+    "difficulty": "easy",
     "entries": [
       {
         "answer": "БІЛЕТ",
@@ -1480,6 +1507,7 @@
     "id": "story",
     "title": "Як розповідають історію",
     "collectionId": "cinema",
+    "difficulty": "medium",
     "entries": [
       {
         "answer": "РЕПЛІКА",
@@ -1529,6 +1557,7 @@
     "id": "forest-animals",
     "title": "Лісові мешканці",
     "collectionId": "nature",
+    "difficulty": "easy",
     "entries": [
       {
         "answer": "БОРСУК",
@@ -1585,6 +1614,7 @@
     "id": "wildflowers",
     "title": "Квіти й трави",
     "collectionId": "nature",
+    "difficulty": "medium",
     "entries": [
       {
         "answer": "ІРИС",
@@ -1634,6 +1664,7 @@
     "id": "by-the-water",
     "title": "Біля води",
     "collectionId": "nature",
+    "difficulty": "medium",
     "entries": [
       {
         "answer": "ТИНА",
@@ -1690,6 +1721,7 @@
     "id": "trees",
     "title": "Під кронами",
     "collectionId": "nature",
+    "difficulty": "hard",
     "entries": [
       {
         "answer": "ВЕРБА",
@@ -1753,6 +1785,7 @@
     "id": "morning",
     "title": "До сніданку",
     "collectionId": "food",
+    "difficulty": "medium",
     "entries": [
       {
         "answer": "КРОАСАН",
@@ -1816,6 +1849,7 @@
     "id": "garden",
     "title": "З городу",
     "collectionId": "food",
+    "difficulty": "easy",
     "entries": [
       {
         "answer": "ТОМАТ",
@@ -1865,6 +1899,7 @@
     "id": "dessert",
     "title": "Солодка полиця",
     "collectionId": "food",
+    "difficulty": "medium",
     "entries": [
       {
         "answer": "СОРБЕТ",
@@ -1914,6 +1949,7 @@
     "id": "ukrainian-table",
     "title": "З української кухні",
     "collectionId": "food",
+    "difficulty": "hard",
     "entries": [
       {
         "answer": "ГАЛУШКА",
@@ -1970,6 +2006,7 @@
     "id": "station",
     "title": "На вокзалі",
     "collectionId": "travel",
+    "difficulty": "easy",
     "entries": [
       {
         "answer": "РЕЙС",
@@ -2026,6 +2063,7 @@
     "id": "city-walk",
     "title": "Вулицями міста",
     "collectionId": "travel",
+    "difficulty": "medium",
     "entries": [
       {
         "answer": "ГІД",
@@ -2082,6 +2120,7 @@
     "id": "mountain-trip",
     "title": "У горах",
     "collectionId": "travel",
+    "difficulty": "hard",
     "entries": [
       {
         "answer": "ПРИВАЛ",
@@ -2131,6 +2170,7 @@
     "id": "sea-trip",
     "title": "На узбережжі",
     "collectionId": "travel",
+    "difficulty": "medium",
     "entries": [
       {
         "answer": "МАЯК",
@@ -2180,6 +2220,7 @@
     "id": "football",
     "title": "Футбольне поле",
     "collectionId": "sport",
+    "difficulty": "easy",
     "entries": [
       {
         "answer": "АРБІТР",
@@ -2229,6 +2270,7 @@
     "id": "court",
     "title": "Гра в залі",
     "collectionId": "sport",
+    "difficulty": "easy",
     "entries": [
       {
         "answer": "КОШИК",
@@ -2292,6 +2334,7 @@
     "id": "athletics",
     "title": "На стадіоні",
     "collectionId": "sport",
+    "difficulty": "medium",
     "entries": [
       {
         "answer": "ДОРІЖКА",
@@ -2348,6 +2391,7 @@
     "id": "water-sport",
     "title": "Водні види спорту",
     "collectionId": "sport",
+    "difficulty": "hard",
     "entries": [
       {
         "answer": "ЯХТА",
@@ -2404,6 +2448,7 @@
     "id": "winter-sport",
     "title": "Спорт узимку",
     "collectionId": "sport",
+    "difficulty": "medium",
     "entries": [
       {
         "answer": "ШАЙБА",
@@ -2453,6 +2498,7 @@
     "id": "princely-era",
     "title": "Княжі часи",
     "collectionId": "history",
+    "difficulty": "medium",
     "entries": [
       {
         "answer": "ЯРОСЛАВ",
@@ -2509,6 +2555,7 @@
     "id": "cossack-era",
     "title": "Козацька доба",
     "collectionId": "history",
+    "difficulty": "medium",
     "entries": [
       {
         "answer": "БУНЧУК",
@@ -2565,6 +2612,7 @@
     "id": "symbols",
     "title": "Державні символи",
     "collectionId": "history",
+    "difficulty": "easy",
     "entries": [
       {
         "answer": "КОПІЙКА",
@@ -2621,6 +2669,7 @@
     "id": "historic-places",
     "title": "Історичні місця",
     "collectionId": "history",
+    "difficulty": "easy",
     "entries": [
       {
         "answer": "РАТУША",
@@ -2670,6 +2719,7 @@
     "id": "historical-sources",
     "title": "Історичні джерела",
     "collectionId": "history",
+    "difficulty": "hard",
     "entries": [
       {
         "answer": "МОНЕТА",
