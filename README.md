@@ -1,56 +1,27 @@
-# Welcome to your Expo app 👋
+# Перетин
 
-This is an [Expo](https://expo.dev) project created with [`create-expo-app`](https://www.npmjs.com/package/create-expo-app).
+Українські мінікросворди для Android, iOS і вебу. Застосунок створено на Expo SDK 58, React Native і TypeScript.
 
-## Get started
+## Запуск
 
-1. Install dependencies
-
-   ```bash
-   npm install
-   ```
-
-2. Start the app
-
-   ```bash
-   npx expo start
-   ```
-
-In the output, you'll find options to open the app in a
-
-- [development build](https://docs.expo.dev/develop/development-builds/introduction/)
-- [Android emulator](https://docs.expo.dev/workflow/android-studio-emulator/)
-- [iOS simulator](https://docs.expo.dev/workflow/ios-simulator/)
-- [Expo Go](https://expo.dev/go), a limited sandbox for trying out app development with Expo
-
-You can start developing by editing the files inside the **src/app** directory. This project uses [file-based routing](https://docs.expo.dev/router/introduction).
-
-## Get a fresh project
-
-When you're ready, run:
-
-```bash
-npm run reset-project
+```powershell
+npm install
+npm start
 ```
 
-This command will move the starter code to the **example** directory and create a blank **src/app** directory where you can start developing.
+Відскануй QR-код у Expo Go або натисни `w` у терміналі, щоб відкрити вебверсію. Для запуску одразу в браузері виконай `npm run web`.
 
-### Other setup steps
+### iPhone та Expo Go
 
-- To set up ESLint for linting, run `npx expo lint`, or follow our guide on ["Using ESLint and Prettier"](https://docs.expo.dev/guides/using-eslint/)
-- If you'd like to set up unit testing, follow our guide on ["Unit Testing with Jest"](https://docs.expo.dev/develop/unit-testing/)
-- Learn more about the TypeScript setup in this template in our guide on ["Using TypeScript"](https://docs.expo.dev/guides/typescript/)
+На ПК виконай `npx expo login`. Увійди в той самий акаунт у Expo Go на iPhone. Підключи обидва пристрої до однієї мережі Wi‑Fi та дозволь Expo Go доступ до локальної мережі в налаштуваннях iPhone.
 
-## Learn more
+Запусти `npm start -- --go --lan` і відскануй поточний QR-код камерою iPhone. Якщо Expo Go зависає на екрані «Opening project…», відкрий у Safari адресу Metro з термінала, замінивши `exp://` на `http://` та додавши `/status`. Якщо Safari показує `packager-status:running`, телефон бачить Metro. [Діагностика підключення в документації Expo](https://docs.expo.dev/troubleshooting/development-server-connection/)
 
-To learn more about developing your project with Expo, look at the following resources:
+## Гра
 
-- [Expo documentation](https://docs.expo.dev/): Learn fundamentals, or go into advanced topics with our [guides](https://docs.expo.dev/guides).
-- [Learn Expo tutorial](https://docs.expo.dev/tutorial/introduction/): Follow a step-by-step tutorial where you'll create a project that runs on Android, iOS, and the web.
+- Вибери кросворд дня або одну з п’яти тем. Кросворд дня змінюється за місцевою датою і бере завдання зі стартової добірки.
+- Натисни клітинку, щоб вибрати слово. Повторне натискання на перетині змінює напрямок. Стрілки біля підказки перемикають слова.
+- Вводь літери з української клавіатури. У браузері працює також фізична клавіатура з українською розкладкою.
+- Усі завдання входять до збірки. Прогрес зберігається локально, у файлі на телефоні або в сховищі браузера.
 
-## Join the community
-
-Join our community of developers creating universal apps.
-
-- [Expo on GitHub](https://github.com/expo/expo): View our open source platform and contribute.
-- [Discord community](https://chat.expo.dev): Chat with Expo users and ask questions.
+П’ять авторських сіток і підказки містяться в `src/crossword/puzzles.json`. Координати `row` і `col` починаються з нуля.
