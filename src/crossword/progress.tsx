@@ -1,38 +1,44 @@
 import { createContext, type PropsWithChildren, useCallback, useContext, useEffect, useRef, useState } from 'react';
 
-import { collections, earnedBadge, earnedMedal, emptyProgress, isPuzzleComplete, leagues, readProgress, type EarnedBadge, type EarnedMedal, type Progress, type Puzzle, type SavedProgress } from './puzzles';
+import { letterHintCost, newPlayerProgress, readPlayerProgress, type PlayerProgress } from './player-progress';
+import { collections, earnedBadge, earnedMedal, emptyProgress, getLeaguesProgress, isPuzzleComplete, leagues, type EarnedBadge, type EarnedMedal, type LeagueProgress, type Progress, type Puzzle, type SavedProgress } from './puzzles';
 import { loadProgress, saveProgress } from './storage';
 
-export type PuzzleAwards = { badge?: EarnedBadge; medal?: EarnedMedal };
+export type PuzzleAwards = { points: number; badge?: EarnedBadge; medal?: EarnedMedal };
 
-type ProgressSession = { progress: SavedProgress; lastPlayed: number };
+type ProgressSession = { player: PlayerProgress; lastPlayed: number };
 type Preview = { title: string; progress: SavedProgress };
+type RevealResult = { status: 'revealed'; awards?: PuzzleAwards } | { status: 'unchanged' | 'no-coins' | 'storage-error' };
 
 const ProgressContext = createContext<{
   ready: boolean;
   error: boolean;
   progress: SavedProgress;
+  leagueProgress: LeagueProgress[];
+  totalPoints: number;
+  coins: number;
   previewTitle: string | null;
   setPreview: (scenario: Preview | null) => void;
   visit: (puzzle: Puzzle) => void;
   update: (puzzle: Puzzle, value: Pick<Progress, 'letters' | 'revealed'>) => PuzzleAwards | undefined;
+  reveal: (puzzle: Puzzle, key: string) => RevealResult;
 } | null>(null);
 
 export function ProgressProvider({ children }: PropsWithChildren) {
-  const live = useRef<ProgressSession>({ progress: {}, lastPlayed: 0 });
+  const live = useRef<ProgressSession>({ player: newPlayerProgress(), lastPlayed: 0 });
   const preview = useRef<ProgressSession | null>(null);
   const [previewTitle, setPreviewTitle] = useState<string | null>(null);
-  const [progress, setProgress] = useState<SavedProgress>({});
+  const [player, setPlayer] = useState(newPlayerProgress);
   const [ready, setReady] = useState(false);
   const [error, setError] = useState(false);
 
   useEffect(() => {
     let active = true;
-    loadProgress().then(readProgress).then(value => {
+    loadProgress().then(readPlayerProgress).then(value => {
       if (!active) return;
-      const lastPlayed = Object.values(value).reduce((latest, puzzle) => Math.max(latest, puzzle.lastPlayed ?? 0), 0);
-      live.current = { progress: value, lastPlayed };
-      if (!preview.current) setProgress(value);
+      const lastPlayed = Object.values(value.progress).reduce((latest, puzzle) => Math.max(latest, puzzle.lastPlayed ?? 0), 0);
+      live.current = { player: value, lastPlayed };
+      if (!preview.current) setPlayer(value);
     }).catch(() => {
       if (active) setError(true);
     }).finally(() => {
@@ -43,52 +49,82 @@ export function ProgressProvider({ children }: PropsWithChildren) {
 
   const setPreview = useCallback((scenario: Preview | null) => {
     if (!__DEV__) return;
-    preview.current = scenario ? { progress: scenario.progress, lastPlayed: 0 } : null;
+    preview.current = scenario ? { player: newPlayerProgress(scenario.progress), lastPlayed: 0 } : null;
     setPreviewTitle(scenario?.title ?? null);
-    setProgress(preview.current?.progress ?? live.current.progress);
+    setPlayer(preview.current?.player ?? live.current.player);
   }, []);
 
-  const persist = useCallback((next: SavedProgress) => {
+  const persist = useCallback((next: PlayerProgress, requireSave = false) => {
     const session = preview.current ?? live.current;
-    session.progress = next;
-    setProgress(next);
-    if (preview.current) return;
-    try {
-      saveProgress(JSON.stringify(next));
-      setError(false);
-    } catch {
-      setError(true);
+    if (!preview.current) {
+      try {
+        saveProgress(JSON.stringify(next));
+        setError(false);
+      } catch {
+        setError(true);
+        if (requireSave) return false;
+      }
     }
+    session.player = next;
+    setPlayer(next);
+    return true;
   }, []);
 
   const visit = useCallback((puzzle: Puzzle) => {
     const session = preview.current ?? live.current;
-    const saved = session.progress[puzzle.id] ?? emptyProgress;
+    const { progress } = session.player;
+    const saved = progress[puzzle.id] ?? emptyProgress;
     if (isPuzzleComplete(puzzle, saved)) return;
     session.lastPlayed += 1;
-    persist({ ...session.progress, [puzzle.id]: { ...saved, lastPlayed: session.lastPlayed } });
+    persist({ ...session.player, progress: { ...progress, [puzzle.id]: { ...saved, lastPlayed: session.lastPlayed } } });
   }, [persist]);
 
-  function update(puzzle: Puzzle, value: Pick<Progress, 'letters' | 'revealed'>) {
-    const previous = (preview.current ?? live.current).progress;
+  function applyChange(puzzle: Puzzle, value: Pick<Progress, 'letters' | 'revealed'>, coinCost?: number) {
+    const current = (preview.current ?? live.current).player;
+    const previous = current.progress;
     const saved = previous[puzzle.id] ?? emptyProgress;
     if (isPuzzleComplete(puzzle, saved)) return;
     const complete = isPuzzleComplete(puzzle, value);
-    const next = { ...previous, [puzzle.id]: { ...saved, ...value, complete } };
-    persist(next);
+    const earnedPoints = complete ? puzzle.points : undefined;
+    const next = { ...previous, [puzzle.id]: { ...saved, ...value, complete, earnedPoints } };
+    if (!persist({ ...current, progress: next, coins: current.coins - (coinCost ?? 0) }, coinCost !== undefined)) return false;
 
     if (complete) {
       const collection = collections.find(item => item.id === puzzle.collectionId);
       const league = leagues.find(item => item.id === puzzle.leagueId);
       const badge = collection && !earnedBadge(collection, previous) ? earnedBadge(collection, next) : undefined;
       const medal = league && !earnedMedal(league, previous) ? earnedMedal(league, next) : undefined;
-      if (badge || medal) return { badge, medal };
+      return { badge, medal, points: puzzle.points };
     }
   }
 
-  return <ProgressContext.Provider value={{ ready, error: previewTitle === null && error, progress, previewTitle, setPreview, visit, update }}>
-    {children}
-  </ProgressContext.Provider>;
+  function update(puzzle: Puzzle, value: Pick<Progress, 'letters' | 'revealed'>) {
+    return applyChange(puzzle, value) || undefined;
+  }
+
+  function reveal(puzzle: Puzzle, key: string): RevealResult {
+    const current = (preview.current ?? live.current).player;
+    const saved = current.progress[puzzle.id] ?? emptyProgress;
+    const cell = puzzle.cells[key];
+    if (!cell || saved.letters[key] === cell.letter || saved.revealed.includes(key) || isPuzzleComplete(puzzle, saved)) {
+      return { status: 'unchanged' };
+    }
+    const cost = saved.revealed.length ? letterHintCost : 0;
+    if (current.coins < cost) return { status: 'no-coins' };
+    const awards = applyChange(puzzle, {
+      letters: { ...saved.letters, [key]: cell.letter },
+      revealed: [...saved.revealed, key],
+    }, cost);
+    return awards === false ? { status: 'storage-error' } : { status: 'revealed', awards };
+  }
+
+  const { progress, retainedAccess, coins } = player;
+  const leagueProgress = getLeaguesProgress(progress, retainedAccess);
+  const totalPoints = leagueProgress.reduce((total, standing) => total + standing.points, 0);
+  return <ProgressContext.Provider value={{
+    ready, error: previewTitle === null && error, progress, leagueProgress, totalPoints, coins,
+    previewTitle, setPreview, visit, update, reveal,
+  }}>{children}</ProgressContext.Provider>;
 }
 
 export function useProgress() {

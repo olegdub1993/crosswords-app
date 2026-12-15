@@ -49,15 +49,14 @@ export type CollectionId = (typeof themes)[number]['id'];
 export type EarnedBadge = { collectionId: CollectionId; title: string };
 
 const leagueDefinitions = [
-  { id: 'bronze', title: 'Бронзова ліга', goalLabel: '', size: 8, medal: 'Бронзова медаль' },
-  { id: 'silver', title: 'Срібна ліга', goalLabel: 'До Срібної ліги', size: 10, medal: 'Срібна медаль' },
-  { id: 'gold', title: 'Золота ліга', goalLabel: 'До Золотої ліги', size: 12, medal: 'Золота медаль' },
+  { id: 'bronze', title: 'Бронзова ліга', goalLabel: '', size: 8, medal: 'Бронзова медаль', basePoints: 10, pointsToUnlock: 0 },
+  { id: 'silver', title: 'Срібна ліга', goalLabel: 'До Срібної ліги', size: 10, medal: 'Срібна медаль', basePoints: 20, pointsToUnlock: 280 },
+  { id: 'gold', title: 'Золота ліга', goalLabel: 'До Золотої ліги', size: 12, medal: 'Золота медаль', basePoints: 30, pointsToUnlock: 540 },
 ] as const;
 
 type LeagueDefinition = (typeof leagueDefinitions)[number];
 export type LeagueId = LeagueDefinition['id'];
 export type EarnedMedal = { leagueId: LeagueId; title: string };
-export const leagueUnlockCount = 15;
 
 const catalogs: Record<LeagueId, typeof source> = { bronze: source, silver: silverSource, gold: goldSource };
 
@@ -93,6 +92,7 @@ function makePuzzle(data: (typeof source)[number], league: LeagueDefinition) {
   }
   return {
     id: data.id, title: data.title, collectionId: theme.id, category: theme.title, color: theme.color, difficulty, leagueId: league.id,
+    points: league.basePoints + 5 * difficulty.order,
     cells, rows: size, cols: size, words: [...words.filter(word => word.direction === 'across'), ...words.filter(word => word.direction === 'down')],
   };
 }
@@ -116,8 +116,8 @@ export const puzzles = leagues.flatMap(league => league.puzzles);
 export const collections = groupCollections(puzzles);
 export type Collection = (typeof collections)[number];
 
-export function dailyPuzzle(date: Date, progress: SavedProgress = {}) {
-  const available = new Set(getLeaguesProgress(progress).filter(standing => standing.unlocked).map(standing => standing.league.id));
+export function dailyPuzzle(date: Date, leagueProgress: LeagueProgress[]) {
+  const available = new Set(leagueProgress.filter(standing => standing.unlocked).map(standing => standing.league.id));
   const candidates = puzzles.filter(puzzle => available.has(puzzle.leagueId));
   const day = Date.UTC(date.getFullYear(), date.getMonth(), date.getDate()) / 86_400_000;
   return candidates[((day % candidates.length) + candidates.length) % candidates.length];
@@ -128,6 +128,7 @@ export type Progress = {
   revealed: string[];
   lastPlayed?: number;
   complete?: boolean;
+  earnedPoints?: number;
 };
 
 export type SavedProgress = Record<string, Progress>;
@@ -154,17 +155,19 @@ export function earnedMedal(league: League, progress: SavedProgress): EarnedMeda
   }
 }
 
-export function getLeaguesProgress(progress: SavedProgress) {
-  let previousCompleted = 0;
+export function getLeaguesProgress(progress: SavedProgress, retainedAccess: readonly LeagueId[] = []) {
+  let previousPoints = 0;
   let previousUnlocked = true;
-  return leagues.map((league, index) => {
-    const prerequisite = previousCompleted;
-    const completed = league.puzzles.filter(puzzle => isPuzzleComplete(puzzle, progress[puzzle.id])).length;
-    const unlocked = index === 0 || (previousUnlocked && prerequisite >= leagueUnlockCount);
-    previousCompleted = completed;
+  return leagues.map(league => {
+    const prerequisite = previousPoints;
+    const completedPuzzles = league.puzzles.filter(puzzle => isPuzzleComplete(puzzle, progress[puzzle.id]));
+    const completed = completedPuzzles.length;
+    const points = completedPuzzles.reduce((total, puzzle) => total + (progress[puzzle.id]?.earnedPoints ?? puzzle.points), 0);
+    const unlocked = retainedAccess.includes(league.id) || (previousUnlocked && prerequisite >= league.pointsToUnlock);
+    previousPoints = points;
     previousUnlocked = unlocked;
     const starterCompleted = league.starterIds.filter(id => progress[id]?.complete).length;
-    return { league, prerequisite, completed, starterCompleted, unlocked, medal: earnedMedal(league, progress) };
+    return { league, prerequisite, completed, points, starterCompleted, unlocked, medal: earnedMedal(league, progress) };
   });
 }
 
@@ -193,11 +196,10 @@ export function getCollectionProgress(collection: Collection, progress: SavedPro
   return { completed, resume: mostRecent ?? firstUnsolved, badge: earnedBadge(collection, progress) };
 }
 
-export function readProgress(raw: string | null) {
+export function readSavedPuzzles(value: unknown) {
   const result: SavedProgress = {};
-  if (!raw) return result;
-  const saved = JSON.parse(raw);
-  if (!saved || typeof saved !== 'object') return result;
+  if (!value || typeof value !== 'object') return result;
+  const saved = value as Record<string, Partial<Progress>>;
   // Legacy saves inserted each puzzle on its first edit and kept that order.
   const legacyOrder = new Map(Object.keys(saved).map((id, index) => [id, index + 1]));
   for (const puzzle of puzzles) {
@@ -211,11 +213,14 @@ export function readProgress(raw: string | null) {
     const revealed = Object.keys(letters).filter(key =>
       Array.isArray(entry.revealed) && entry.revealed.includes(key) && letters[key] === puzzle.cells[key].letter,
     );
-    const lastPlayed = Number.isSafeInteger(entry.lastPlayed) && entry.lastPlayed > 0
+    const lastPlayed = typeof entry.lastPlayed === 'number' && Number.isSafeInteger(entry.lastPlayed) && entry.lastPlayed > 0
       ? entry.lastPlayed
       : Object.keys(letters).length > 0 ? legacyOrder.get(puzzle.id) : undefined;
     const progress: Progress = { letters, revealed, lastPlayed, complete: entry.complete === true };
     progress.complete = isPuzzleComplete(puzzle, progress);
+    if (progress.complete && typeof entry.earnedPoints === 'number' && Number.isSafeInteger(entry.earnedPoints) && entry.earnedPoints > 0) {
+      progress.earnedPoints = entry.earnedPoints;
+    }
     result[puzzle.id] = progress;
   }
   return result;

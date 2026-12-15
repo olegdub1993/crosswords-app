@@ -4,12 +4,11 @@ import { ActivityIndicator, ScrollView, StyleSheet, Text, View } from 'react-nat
 import { AwardMedal, colors, Frame, IconButton } from '@/crossword/design';
 import { LeagueCollections, LockedLeague } from '@/crossword/league-ui';
 import { useProgress } from '@/crossword/progress';
-import { getLeaguesProgress } from '@/crossword/puzzles';
 
 export default function LeagueScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
-  const { progress, ready } = useProgress();
-  const standing = getLeaguesProgress(progress).find(item => item.league.id === id);
+  const { progress, ready, leagueProgress } = useProgress();
+  const standing = leagueProgress.find(item => item.league.id === id);
   const goBack = () => router.dismissTo('/');
 
   if (!ready) return <Frame><ActivityIndicator accessibilityLabel="Завантажуємо прогрес" color={colors.purple} style={styles.center} /></Frame>;
@@ -21,13 +20,14 @@ export default function LeagueScreen() {
   </Frame>;
   if (!standing.unlocked) return <LockedLeague standing={standing} />;
 
-  const { league, starterCompleted, medal } = standing;
+  const { league, starterCompleted, medal, points } = standing;
   return <Frame>
     <ScrollView contentContainerStyle={styles.content}>
       <IconButton label="Назад" icon="‹" onPress={goBack} />
       <View style={styles.summary}>
         <Text accessibilityRole="header" style={styles.title}>{league.title}</Text>
         <Text style={styles.status}>{league.size} × {league.size} · Розв’язано {starterCompleted} із {league.starterIds.length}</Text>
+        <Text style={styles.status}>Бали ліги · {points}</Text>
         {medal && <AwardMedal medal={medal} />}
       </View>
       <Text accessibilityRole="header" style={styles.section}>Обери тему</Text>

@@ -6,7 +6,7 @@ import { ProfileCard } from '@/crossword/profile-card';
 import { useProgress } from '@/crossword/progress';
 
 export default function ProfileScreen() {
-  const { error } = useProgress();
+  const { error, ready, coins, totalPoints } = useProgress();
 
   return <Frame>
     <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled" automaticallyAdjustKeyboardInsets>
@@ -15,6 +15,16 @@ export default function ProfileScreen() {
         <Text accessibilityRole="header" style={styles.title}>Профіль</Text>
       </View>
       <ProfileCard />
+      {ready && <View style={styles.totals}>
+        <View style={styles.total}>
+          <Text style={styles.totalLabel}>Бали ліг</Text>
+          <Text style={styles.totalValue}>{totalPoints}</Text>
+        </View>
+        <View style={styles.total}>
+          <Text style={styles.totalLabel}>Монети</Text>
+          <Text style={styles.totalValue}>{coins}</Text>
+        </View>
+      </View>}
       <Pressable accessibilityRole="button" onPress={() => router.push('/achievements')}
         style={({ pressed }) => [styles.achievements, pressed && common.pressed]}>
         <Text style={styles.achievementsTitle}>Досягнення</Text>
@@ -29,6 +39,10 @@ const styles = StyleSheet.create({
   content: { padding: 18, gap: 16 },
   header: { flexDirection: 'row', alignItems: 'center', gap: 12 },
   title: { color: colors.ink, fontSize: 30, fontWeight: '900', letterSpacing: -0.8 },
+  totals: { flexDirection: 'row', gap: 10 },
+  total: { flex: 1, padding: 12, gap: 4, backgroundColor: colors.white, borderColor: colors.border, borderWidth: 1, borderRadius: 14 },
+  totalLabel: { color: colors.muted, fontSize: 13, fontWeight: '700' },
+  totalValue: { color: colors.ink, fontSize: 22, fontWeight: '900' },
   achievements: {
     minHeight: 56, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between',
     gap: 12, paddingHorizontal: 15, paddingVertical: 10, borderRadius: 16, backgroundColor: colors.lavender,

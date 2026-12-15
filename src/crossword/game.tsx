@@ -3,6 +3,7 @@ import { type ComponentRef, useCallback, useEffect, useRef, useState } from 'rea
 import { Platform, Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 
 import { AwardBadge, AwardMedal, colors, common, Frame, IconButton, tones } from './design';
+import { letterHintCost } from './player-progress';
 import { type PuzzleAwards, useProgress } from './progress';
 import { cellKey, emptyProgress, findSolvedWords, isLetter, isPuzzleComplete, keyboard, type Cell, type Collection, type League, type Puzzle, type Word } from './puzzles';
 
@@ -13,7 +14,7 @@ const boardInset = 2 * boardPadding - cellGap;
 const minOverviewCellSize = 24;
 
 export function PuzzleGame({ puzzle, collection, league }: { puzzle: Puzzle; collection?: Collection; league: League }) {
-  const { progress, visit, update, error } = useProgress();
+  const { progress, visit, update, reveal, error } = useProgress();
   const { width, height } = useWindowDimensions();
   const saved = progress[puzzle.id] ?? emptyProgress;
   const [activeWord, setActiveWord] = useState(puzzle.words[0]);
@@ -70,21 +71,25 @@ export function PuzzleGame({ puzzle, collection, league }: { puzzle: Puzzle; col
     activate(puzzle.words[(index + step + puzzle.words.length) % puzzle.words.length]);
   }
 
-  function enter(key: string, letter: string, reveal = false) {
+  function enter(key: string, letter: string) {
     if (won) return;
     const locked = saved.revealed.includes(key);
     const updated = { ...saved.letters };
     if (!locked) {
       updated[key] = letter;
-      const completedAwards = update(puzzle, { letters: updated, revealed: reveal ? [...saved.revealed, key] : saved.revealed });
+      const completedAwards = update(puzzle, { letters: updated, revealed: saved.revealed });
       if (completedAwards) setAwards(completedAwards);
     }
+    advance(key, updated);
+    setMessage('');
+  }
+
+  function advance(key: string, letters: Record<string, string>) {
     const index = activeWord.cells.indexOf(key);
     const next = activeWord.cells.slice(index + 1).find(cell => !saved.revealed.includes(cell));
-    const blank = activeWord.cells.find(cell => !updated[cell]);
+    const blank = activeWord.cells.find(cell => !letters[cell]);
     setSelected(next ?? blank ?? key);
     setChecked([]);
-    setMessage(reveal ? 'Літеру відкрито.' : '');
   }
 
   function erase() {
@@ -111,8 +116,26 @@ export function PuzzleGame({ puzzle, collection, league }: { puzzle: Puzzle; col
   function revealLetter() {
     const incorrect = (key: string) => saved.letters[key] !== puzzle.cells[key].letter;
     const key = incorrect(selected) ? selected : activeWord.cells.find(incorrect);
-    if (key) enter(key, puzzle.cells[key].letter, true);
-    else setMessage('Це слово вже розгадано.');
+    if (!key) {
+      setMessage('Це слово вже розгадано.');
+      return;
+    }
+    const result = reveal(puzzle, key);
+    switch (result.status) {
+      case 'revealed':
+        if (result.awards) setAwards(result.awards);
+        advance(key, { ...saved.letters, [key]: puzzle.cells[key].letter });
+        setMessage('Літеру відкрито.');
+        break;
+      case 'no-coins':
+        setMessage('Бракує монет для підказки.');
+        break;
+      case 'storage-error':
+        setMessage('Не вдалося зберегти підказку.');
+        break;
+      case 'unchanged':
+        break;
+    }
   }
 
   useEffect(() => {
@@ -222,6 +245,7 @@ export function PuzzleGame({ puzzle, collection, league }: { puzzle: Puzzle; col
         <Text style={styles.winStar}>✦</Text>
         <Text accessibilityRole="header" style={styles.winTitle}>Розгадано!</Text>
         <Text style={styles.winText}>Усі {puzzle.words.length} слів на своїх місцях.</Text>
+        {awards && <Text accessibilityLiveRegion="polite" style={styles.winText}>+{awards.points} балів</Text>}
         {awards?.badge && <View style={styles.winAward}>
           <Text accessibilityLiveRegion="polite" style={styles.winText}>Здобуто бейдж</Text>
           <AwardBadge badge={awards.badge} large />
@@ -254,7 +278,7 @@ export function PuzzleGame({ puzzle, collection, league }: { puzzle: Puzzle; col
           <Text style={styles.toolText}>✓  Перевірити слово</Text>
         </Pressable>
         <Pressable accessibilityRole="button" onPress={revealLetter} style={({ pressed }) => [styles.tool, styles.hint, pressed && common.pressed]}>
-          <Text style={styles.toolText}>✦  Відкрити літеру</Text>
+          <Text style={styles.toolText}>Відкрити літеру · {saved.revealed.length ? `${letterHintCost} монета` : 'безкоштовно'}</Text>
         </Pressable>
       </View>
       <Text accessibilityLiveRegion="polite" style={styles.feedback}>{message}</Text>

@@ -4,12 +4,12 @@ import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from
 import { AwardBadge, colors, common, Frame, IconButton, tones } from '@/crossword/design';
 import { LockedLeague } from '@/crossword/league-ui';
 import { useProgress } from '@/crossword/progress';
-import { getCollectionProgress, getLeaguesProgress, isPuzzleComplete } from '@/crossword/puzzles';
+import { getCollectionProgress, isPuzzleComplete } from '@/crossword/puzzles';
 
 export default function CollectionScreen() {
   const { id, league: leagueId = 'bronze' } = useLocalSearchParams<{ id: string; league?: string }>();
-  const { progress, ready } = useProgress();
-  const standing = getLeaguesProgress(progress).find(item => item.league.id === leagueId);
+  const { progress, ready, leagueProgress } = useProgress();
+  const standing = leagueProgress.find(item => item.league.id === leagueId);
   const collection = standing?.league.collections.find(item => item.id === id);
 
   if (!standing || !collection) return <Frame>
@@ -60,19 +60,29 @@ export default function CollectionScreen() {
         {collection.puzzles.map((puzzle, index) => {
           const saved = progress[puzzle.id];
           const complete = isPuzzleComplete(puzzle, saved);
-          const status = complete ? 'Розв’язано' : saved?.lastPlayed ? 'Розпочато' : `${puzzle.words.length} слів`;
-          const details = `${puzzle.difficulty.label} · ${status}${!badge && badgeIds.has(puzzle.id) ? ' · Для бейджа' : ''}`;
-          return <Pressable key={puzzle.id} accessibilityRole="button" accessibilityLabel={`${puzzle.title}, ${details}`}
+          const status = saved?.lastPlayed ? 'Розпочато' : `${puzzle.words.length} слів`;
+          const points = complete ? saved?.earnedPoints ?? puzzle.points : puzzle.points;
+          const details = [
+            puzzle.difficulty.label,
+            `${points} балів`,
+            !complete && status,
+            !badge && badgeIds.has(puzzle.id) && 'Для бейджа',
+          ].filter(Boolean).join(' · ');
+          return <Pressable key={puzzle.id} accessibilityRole="button"
+            accessibilityLabel={`${puzzle.title}, ${complete ? 'Розв’язано, ' : ''}${details}`}
             onPress={() => openPuzzle(puzzle.id)}
-            style={({ pressed }) => [styles.row, pressed && common.pressed]}>
-            <View style={[styles.numberTile, { backgroundColor: tone.paper }]}>
-              <Text style={[styles.number, { color: tone.dark }]}>{complete ? '✓' : index + 1}</Text>
+            style={({ pressed }) => [styles.row, complete && styles.completedRow, pressed && common.pressed]}>
+            <View aria-hidden style={[styles.numberTile, { backgroundColor: complete ? tones.mint.dark : tone.paper }]}>
+              <Text style={[styles.number, { color: complete ? colors.white : tone.dark }]}>{complete ? '✓' : index + 1}</Text>
             </View>
             <View style={styles.rowCopy}>
               <Text style={styles.puzzleName}>{puzzle.title}</Text>
-              <Text style={styles.status}>{details}</Text>
+              <View style={styles.rowMeta}>
+                <Text style={styles.status}>{details}</Text>
+                {complete && <Text style={styles.completedLabel}>Розв’язано</Text>}
+              </View>
             </View>
-            <Text style={[styles.arrow, { color: tone.dark }]}>›</Text>
+            <Text aria-hidden style={[styles.arrow, { color: complete ? tones.mint.dark : tone.dark }]}>›</Text>
           </Pressable>;
         })}
       </View>
@@ -92,10 +102,13 @@ const styles = StyleSheet.create({
   glyph: { fontSize: 34, fontWeight: '900' },
   list: { gap: 9 },
   row: { minHeight: 67, flexDirection: 'row', alignItems: 'center', gap: 11, padding: 10, backgroundColor: colors.white, borderColor: colors.border, borderWidth: 1, borderRadius: 16 },
+  completedRow: { backgroundColor: tones.mint.detail, borderColor: tones.mint.art },
   numberTile: { minWidth: 37, minHeight: 37, borderRadius: 10, alignItems: 'center', justifyContent: 'center' },
   number: { fontSize: 16, fontWeight: '900' },
   rowCopy: { flex: 1, gap: 2 },
+  rowMeta: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', columnGap: 8, rowGap: 4 },
   puzzleName: { color: colors.ink, fontSize: 17, fontWeight: '800' },
-  status: { color: colors.muted, fontSize: 13, fontWeight: '600' },
+  status: { flexShrink: 1, color: colors.muted, fontSize: 13, fontWeight: '600' },
+  completedLabel: { paddingHorizontal: 7, paddingVertical: 3, borderRadius: 8, backgroundColor: tones.mint.paper, color: tones.mint.dark, fontSize: 12, fontWeight: '800' },
   arrow: { fontSize: 27, fontWeight: '700', marginHorizontal: 5 },
 });

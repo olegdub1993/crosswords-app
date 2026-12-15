@@ -5,19 +5,20 @@ import { Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View } fr
 import { colors, common, Frame, IconButton, Mark } from './design';
 import { LeagueRow } from './league-ui';
 import { useProgress } from './progress';
-import { dailyPuzzle, getLeaguesProgress, isPuzzleComplete, puzzles } from './puzzles';
+import { dailyPuzzle, isPuzzleComplete, puzzles } from './puzzles';
 
 export function Library({ archive = false }: { archive?: boolean }) {
   const [date, setDate] = useState(() => new Date());
   const { width } = useWindowDimensions();
-  const { progress, error, previewTitle } = useProgress();
+  const compactHeader = width < 360;
+  const { progress, error, ready, previewTitle, leagueProgress, totalPoints } = useProgress();
   useFocusEffect(useCallback(() => { setDate(new Date()); }, []));
-  const daily = dailyPuzzle(date, progress);
+  const daily = dailyPuzzle(date, leagueProgress);
   const dailyProgress = progress[daily.id];
   const won = isPuzzleComplete(daily, dailyProgress);
   const played = !!dailyProgress?.lastPlayed;
-  const leagueProgress = getLeaguesProgress(progress);
   const done = leagueProgress.reduce((total, item) => total + item.completed, 0);
+  const pointsLabel = `${totalPoints} балів`;
   const dateLabel = new Intl.DateTimeFormat('uk-UA', { day: 'numeric', month: 'long' }).format(date);
 
   return <Frame>
@@ -25,18 +26,17 @@ export function Library({ archive = false }: { archive?: boolean }) {
       <View style={styles.header}>
         {archive
           ? <IconButton label="На головну" icon="‹" onPress={() => router.canGoBack() ? router.back() : router.replace('/')} />
-          : <View style={styles.brand}><Mark /><Text style={styles.brandText}>перетин</Text></View>}
+          : <View style={styles.brand}><Mark /><Text style={[styles.brandText, compactHeader && styles.compactBrandText]}>перетин</Text></View>}
         {archive
           ? <View style={styles.progressChip} accessibilityLabel={`Розгадано ${done} із ${puzzles.length}`}>
               <Text style={styles.progressStar}>✦</Text>
               <Text style={styles.progressText}>{done}/{puzzles.length}</Text>
             </View>
-          : <Pressable accessibilityRole="button" accessibilityLabel="Профіль"
-              accessibilityHint={`Розв’язано ${done} із ${puzzles.length}`}
+          : <Pressable accessibilityRole="button" accessibilityLabel={ready ? `Профіль. ${pointsLabel}` : 'Профіль'}
               onPress={() => router.push('/profile')}
-              style={({ pressed }) => [styles.progressChip, styles.profileButton, pressed && common.pressed]}>
+              style={({ pressed }) => [styles.progressChip, styles.profileButton, compactHeader && styles.compactProfileButton, pressed && common.pressed]}>
               <Text style={styles.profileLabel}>Профіль</Text>
-              <Text style={[styles.progressText, styles.profileCount]}>{done}/{puzzles.length}</Text>
+              {ready && <Text style={[styles.progressText, styles.profileCount, compactHeader && styles.compactProfileCount]}>{pointsLabel}</Text>}
             </Pressable>}
       </View>
       {__DEV__ && !archive && <Pressable accessibilityRole="button"
@@ -104,15 +104,18 @@ function HeroArt() {
 
 const styles = StyleSheet.create({
   content: { paddingHorizontal: 18, paddingTop: 14, paddingBottom: 24, gap: 16 },
-  header: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', minHeight: 44 },
+  header: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', minHeight: 44 },
   brand: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   brandText: { color: colors.ink, fontWeight: '900', fontSize: 27, letterSpacing: -1.5 },
+  compactBrandText: { fontSize: 20 },
   progressChip: { flexDirection: 'row', alignItems: 'center', gap: 6, backgroundColor: '#F0E6FD', paddingHorizontal: 12, paddingVertical: 7, borderRadius: 20 },
   progressStar: { color: colors.purple, fontSize: 16 },
   progressText: { color: '#543489', fontWeight: '900', fontSize: 13 },
   profileButton: { minHeight: 44, borderRadius: 14, gap: 7, paddingHorizontal: 9 },
+  compactProfileButton: { gap: 3, paddingHorizontal: 5 },
   profileLabel: { color: colors.purple, fontWeight: '800', fontSize: 14 },
   profileCount: { borderRadius: 8, backgroundColor: colors.white, paddingHorizontal: 5, paddingVertical: 3, fontSize: 12 },
+  compactProfileCount: { fontSize: 11 },
   scenarioButton: { alignSelf: 'flex-start', minHeight: 44 },
   intro: { gap: 2, marginTop: 2, marginBottom: 1 },
   heading: { color: colors.ink, fontSize: 44, fontWeight: '900', letterSpacing: -2.5 },

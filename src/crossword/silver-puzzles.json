@@ -3,7 +3,7 @@
     "id": "winter-weather",
     "title": "Зима надворі",
     "collectionId": "weather",
-    "difficulty": "hard",
+    "difficulty": "medium",
     "entries": [
       {
         "answer": "ЗАМЕТ",
@@ -53,7 +53,7 @@
     "id": "genres",
     "title": "Кіножанри",
     "collectionId": "cinema",
-    "difficulty": "medium",
+    "difficulty": "easy",
     "entries": [
       {
         "answer": "ВЕСТЕРН",
@@ -245,7 +245,7 @@
     "id": "silver-nature-2",
     "title": "Від води до лісу",
     "collectionId": "nature",
-    "difficulty": "medium",
+    "difficulty": "hard",
     "entries": [
       {
         "answer": "БІОТОП",
@@ -479,7 +479,7 @@
     "id": "silver-nature-5",
     "title": "Непомітне життя",
     "collectionId": "nature",
-    "difficulty": "medium",
+    "difficulty": "easy",
     "entries": [
       {
         "answer": "ЛІЛІЯ",
@@ -635,7 +635,7 @@
     "id": "silver-food-2",
     "title": "Ситна обідня перерва",
     "collectionId": "food",
-    "difficulty": "medium",
+    "difficulty": "easy",
     "entries": [
       {
         "answer": "ОМЛЕТ",
@@ -869,7 +869,7 @@
     "id": "silver-food-5",
     "title": "Усе до столу",
     "collectionId": "food",
-    "difficulty": "medium",
+    "difficulty": "hard",
     "entries": [
       {
         "answer": "КАША",
@@ -1103,7 +1103,7 @@
     "id": "silver-travel-3",
     "title": "Маршрут вихідного дня",
     "collectionId": "travel",
-    "difficulty": "medium",
+    "difficulty": "hard",
     "entries": [
       {
         "answer": "ПЕРЕВАЛ",
@@ -1259,7 +1259,7 @@
     "id": "silver-travel-5",
     "title": "Зміна транспорту",
     "collectionId": "travel",
-    "difficulty": "medium",
+    "difficulty": "easy",
     "entries": [
       {
         "answer": "ВІЗА",
@@ -1415,7 +1415,7 @@
     "id": "silver-home-2",
     "title": "Порядок на полицях",
     "collectionId": "home",
-    "difficulty": "medium",
+    "difficulty": "hard",
     "entries": [
       {
         "answer": "ФАРТУХ",
@@ -1493,7 +1493,7 @@
     "id": "silver-home-3",
     "title": "Світло в кімнаті",
     "collectionId": "home",
-    "difficulty": "medium",
+    "difficulty": "easy",
     "entries": [
       {
         "answer": "ГАК",
@@ -1727,7 +1727,7 @@
     "id": "silver-weather-1",
     "title": "Коли змінюється небо",
     "collectionId": "weather",
-    "difficulty": "medium",
+    "difficulty": "hard",
     "entries": [
       {
         "answer": "ШКВАЛ",
@@ -1883,7 +1883,7 @@
     "id": "silver-weather-3",
     "title": "Від тиші до шквалу",
     "collectionId": "weather",
-    "difficulty": "medium",
+    "difficulty": "easy",
     "entries": [
       {
         "answer": "ЛІТО",
@@ -2025,7 +2025,7 @@
     "id": "silver-science-1",
     "title": "Під збільшенням",
     "collectionId": "science",
-    "difficulty": "medium",
+    "difficulty": "easy",
     "entries": [
       {
         "answer": "ЧИСЛО",
@@ -2337,7 +2337,7 @@
     "id": "silver-science-5",
     "title": "Від клітини до орбіти",
     "collectionId": "science",
-    "difficulty": "medium",
+    "difficulty": "hard",
     "entries": [
       {
         "answer": "ПЕРИГЕЙ",
@@ -2571,7 +2571,7 @@
     "id": "silver-sport-3",
     "title": "Рух і тактика",
     "collectionId": "sport",
-    "difficulty": "medium",
+    "difficulty": "hard",
     "entries": [
       {
         "answer": "ТАЙМ",
@@ -2727,7 +2727,7 @@
     "id": "silver-sport-5",
     "title": "Між стартом і голом",
     "collectionId": "sport",
-    "difficulty": "medium",
+    "difficulty": "easy",
     "entries": [
       {
         "answer": "ПЄДЕСТАЛ",
@@ -2805,7 +2805,7 @@
     "id": "silver-history-1",
     "title": "Від князя до громади",
     "collectionId": "history",
-    "difficulty": "medium",
+    "difficulty": "hard",
     "entries": [
       {
         "answer": "ЦЕХ",
@@ -3039,7 +3039,7 @@
     "id": "silver-history-4",
     "title": "Міста і ремесла",
     "collectionId": "history",
-    "difficulty": "medium",
+    "difficulty": "easy",
     "entries": [
       {
         "answer": "ПРАПОР",
@@ -3266,7 +3266,7 @@
     "id": "silver-music-2",
     "title": "Перед першим тактом",
     "collectionId": "music",
-    "difficulty": "medium",
+    "difficulty": "hard",
     "entries": [
       {
         "answer": "ОРКЕСТР",
@@ -3344,7 +3344,7 @@
     "id": "silver-music-3",
     "title": "Від голосу до запису",
     "collectionId": "music",
-    "difficulty": "medium",
+    "difficulty": "easy",
     "entries": [
       {
         "answer": "ТАКТ",

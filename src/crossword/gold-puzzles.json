@@ -201,7 +201,7 @@
     "id": "gold-nature-3",
     "title": "Довкола заплави",
     "collectionId": "nature",
-    "difficulty": "hard",
+    "difficulty": "easy",
     "entries": [
       {
         "answer": "ЗОЗУЛЯ",
@@ -399,7 +399,7 @@
     "id": "gold-nature-5",
     "title": "Таємниці живого",
     "collectionId": "nature",
-    "difficulty": "hard",
+    "difficulty": "medium",
     "entries": [
       {
         "answer": "МУРАШНИК",
@@ -696,7 +696,7 @@
     "id": "gold-food-3",
     "title": "Смак із характером",
     "collectionId": "food",
-    "difficulty": "hard",
+    "difficulty": "easy",
     "entries": [
       {
         "answer": "КАВА",
@@ -894,7 +894,7 @@
     "id": "gold-food-5",
     "title": "Дегустація наосліп",
     "collectionId": "food",
-    "difficulty": "hard",
+    "difficulty": "medium",
     "entries": [
       {
         "answer": "КУТЯ",
@@ -1092,7 +1092,7 @@
     "id": "gold-travel-2",
     "title": "За лінією горизонту",
     "collectionId": "travel",
-    "difficulty": "hard",
+    "difficulty": "medium",
     "entries": [
       {
         "answer": "БУКЛЕТ",
@@ -1389,7 +1389,7 @@
     "id": "gold-travel-5",
     "title": "Станції, брами й перевали",
     "collectionId": "travel",
-    "difficulty": "hard",
+    "difficulty": "easy",
     "entries": [
       {
         "answer": "ВОКЗАЛ",
@@ -1686,7 +1686,7 @@
     "id": "gold-home-3",
     "title": "Від вогню до води",
     "collectionId": "home",
-    "difficulty": "hard",
+    "difficulty": "medium",
     "entries": [
       {
         "answer": "КЛЮЧ",
@@ -1785,7 +1785,7 @@
     "id": "gold-home-4",
     "title": "Тканини й поверхні",
     "collectionId": "home",
-    "difficulty": "hard",
+    "difficulty": "easy",
     "entries": [
       {
         "answer": "ФІКУС",
@@ -2181,7 +2181,7 @@
     "id": "gold-weather-3",
     "title": "Ритм хмар",
     "collectionId": "weather",
-    "difficulty": "hard",
+    "difficulty": "easy",
     "entries": [
       {
         "answer": "ЦИКЛОН",
@@ -2273,7 +2273,7 @@
     "id": "gold-weather-4",
     "title": "Виміряти негоду",
     "collectionId": "weather",
-    "difficulty": "hard",
+    "difficulty": "medium",
     "entries": [
       {
         "answer": "НЕГОДА",
@@ -2662,7 +2662,7 @@
     "id": "gold-science-3",
     "title": "Мікросвіт і космос",
     "collectionId": "science",
-    "difficulty": "hard",
+    "difficulty": "medium",
     "entries": [
       {
         "answer": "ГЕНОМ",
@@ -2860,7 +2860,7 @@
     "id": "gold-science-5",
     "title": "Доведи на практиці",
     "collectionId": "science",
-    "difficulty": "hard",
+    "difficulty": "easy",
     "entries": [
       {
         "answer": "ІЗОТОП",
@@ -3249,7 +3249,7 @@
     "id": "gold-sport-4",
     "title": "Час судді",
     "collectionId": "sport",
-    "difficulty": "hard",
+    "difficulty": "easy",
     "entries": [
       {
         "answer": "ВІРАЖ",
@@ -3348,7 +3348,7 @@
     "id": "gold-sport-5",
     "title": "Усе вирішує рух",
     "collectionId": "sport",
-    "difficulty": "hard",
+    "difficulty": "medium",
     "entries": [
       {
         "answer": "ПРЕСИНГ",
@@ -3744,7 +3744,7 @@
     "id": "gold-history-4",
     "title": "Історія під рукою",
     "collectionId": "history",
-    "difficulty": "hard",
+    "difficulty": "easy",
     "entries": [
       {
         "answer": "РУНДУК",
@@ -3843,7 +3843,7 @@
     "id": "gold-history-5",
     "title": "Між актом і артефактом",
     "collectionId": "history",
-    "difficulty": "hard",
+    "difficulty": "medium",
     "entries": [
       {
         "answer": "ІНКУНАБУЛА",
@@ -4041,7 +4041,7 @@
     "id": "gold-music-2",
     "title": "Між двома звуками",
     "collectionId": "music",
-    "difficulty": "hard",
+    "difficulty": "medium",
     "entries": [
       {
         "answer": "АРФА",
@@ -4338,7 +4338,7 @@
     "id": "gold-music-5",
     "title": "Диригентський пульт",
     "collectionId": "music",
-    "difficulty": "hard",
+    "difficulty": "easy",
     "entries": [
       {
         "answer": "БАЛАДА",
@@ -4437,7 +4437,7 @@
     "id": "gold-cinema-1",
     "title": "Мова кінокамери",
     "collectionId": "cinema",
-    "difficulty": "hard",
+    "difficulty": "easy",
     "entries": [
       {
         "answer": "ДУБЛЕР",
@@ -4628,7 +4628,7 @@
     "id": "gold-cinema-3",
     "title": "Механіка історії",
     "collectionId": "cinema",
-    "difficulty": "hard",
+    "difficulty": "medium",
     "entries": [
       {
         "answer": "СТАТИСТ",

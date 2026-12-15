@@ -2,7 +2,7 @@ import { router } from 'expo-router';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { AwardBadge, colors, common, Frame, MedalIcon, tones } from './design';
-import { getCollectionProgress, type Collection, type LeagueId, type LeagueProgress, leagueUnlockCount, type SavedProgress } from './puzzles';
+import { getCollectionProgress, type Collection, type LeagueId, type LeagueProgress, type SavedProgress } from './puzzles';
 
 const leagueTones = {
   bronze: tones.peach,
@@ -10,8 +10,8 @@ const leagueTones = {
   gold: tones.yellow,
 };
 
-function lockLabel(standing: LeagueProgress) {
-  return `${standing.league.goalLabel} · ${Math.min(standing.prerequisite, leagueUnlockCount)} із ${leagueUnlockCount}`;
+function lockLabel({ league, prerequisite }: LeagueProgress) {
+  return `${league.goalLabel} · ${Math.min(prerequisite, league.pointsToUnlock)} із ${league.pointsToUnlock} балів`;
 }
 
 export function LeagueRow({ standing }: { standing: LeagueProgress }) {
@@ -34,7 +34,7 @@ export function LeagueRow({ standing }: { standing: LeagueProgress }) {
       </Text>
       <CardProgressBar
         completed={unlocked ? starterCompleted : standing.prerequisite}
-        total={unlocked ? league.starterIds.length : leagueUnlockCount}
+        total={unlocked ? league.starterIds.length : league.pointsToUnlock}
         tone={tone}
       />
     </View>
@@ -50,7 +50,7 @@ export function LockedLeague({ standing }: { standing: LeagueProgress }) {
       <Text aria-hidden style={styles.emblemText}>🔒</Text>
       <Text accessibilityRole="header" style={styles.lockTitle}>{league.title}</Text>
       <Text style={styles.lockProgress}>{lockLabel(standing)}</Text>
-      <Text style={styles.lockDescription}>Розв’яжи {leagueUnlockCount} кросвордів {previous} ліги, щоб відкрити цю лігу.</Text>
+      <Text style={styles.lockDescription}>Набери {league.pointsToUnlock} балів у кросвордах {previous} ліги.</Text>
       <Pressable accessibilityRole="button" style={common.button} onPress={() => router.dismissTo('/')}>
         <Text style={common.buttonText}>До ліг</Text>
       </Pressable>

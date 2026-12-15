@@ -1,6 +1,6 @@
 import type { Href } from 'expo-router';
 
-import { collections, leagues, leagueUnlockCount, puzzles, type SavedProgress } from './puzzles';
+import { collections, leagues, puzzles, type League, type SavedProgress } from './puzzles';
 
 type Scenario = {
   title: string;
@@ -30,7 +30,14 @@ const finishScenario = (title: string, completed: readonly string[], finalPuzzle
   finalPuzzleId,
 });
 
-const justUnlockedSilver = bronze.starterIds.slice(0, leagueUnlockCount);
+const idsAtPoints = (league: League, points: number) => league.puzzles.filter(puzzle => puzzle.points === points).map(puzzle => puzzle.id);
+const bronzeMedium = idsAtPoints(bronze, 15);
+const justUnlockedSilver = [...idsAtPoints(bronze, 10).slice(0, 8), ...bronzeMedium.slice(0, 8), ...idsAtPoints(bronze, 20).slice(0, 4)];
+const belowSilver = [...justUnlockedSilver.slice(0, -1), bronzeMedium[8]];
+const silverMedium = idsAtPoints(silver, 25);
+const silverHard = idsAtPoints(silver, 30);
+const belowGold = [...silverMedium.slice(0, 19), ...silverHard.slice(0, 2)];
+const justUnlockedGold = [...silverMedium.slice(0, 18), ...silverHard.slice(0, 3)];
 const silverAndBronze = [...bronze.starterIds, ...silver.starterIds];
 const allStarters = [...silverAndBronze, ...gold.starterIds];
 
@@ -49,10 +56,10 @@ export const scenarioGroups: { title: string; scenarios: Scenario[] }[] = [
   {
     title: 'Доступ до ліг',
     scenarios: [
-      leagueScenario('Срібна закрита · 14 із 15', 'silver', justUnlockedSilver.slice(0, -1)),
-      leagueScenario('Срібна відкрита · 15 із 15', 'silver', justUnlockedSilver),
-      leagueScenario('Золота закрита · 14 із 15', 'gold', [...justUnlockedSilver, ...silver.starterIds.slice(0, leagueUnlockCount - 1)]),
-      leagueScenario('Золота відкрита · 15 із 15', 'gold', [...justUnlockedSilver, ...silver.starterIds.slice(0, leagueUnlockCount)]),
+      leagueScenario('Срібна закрита · 275 із 280 балів', 'silver', belowSilver),
+      leagueScenario('Срібна відкрита · 280 із 280 балів', 'silver', justUnlockedSilver),
+      leagueScenario('Золота закрита · 535 із 540 балів', 'gold', [...justUnlockedSilver, ...belowGold]),
+      leagueScenario('Золота відкрита · 540 із 540 балів', 'gold', [...justUnlockedSilver, ...justUnlockedGold]),
     ],
   },
   {

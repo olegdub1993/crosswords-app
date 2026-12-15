@@ -352,7 +352,7 @@
     "id": "living-room",
     "title": "У вітальні",
     "collectionId": "home",
-    "difficulty": "medium",
+    "difficulty": "easy",
     "entries": [
       {
         "answer": "КРІСЛО",
@@ -509,7 +509,7 @@
     "id": "forecast",
     "title": "Прогноз на завтра",
     "collectionId": "weather",
-    "difficulty": "medium",
+    "difficulty": "easy",
     "entries": [
       {
         "answer": "ЯСНО",
@@ -837,7 +837,7 @@
     "id": "biology",
     "title": "Живий світ",
     "collectionId": "science",
-    "difficulty": "medium",
+    "difficulty": "easy",
     "entries": [
       {
         "answer": "СТЕБЛО",
@@ -1001,7 +1001,7 @@
     "id": "notation",
     "title": "Ноти й ритм",
     "collectionId": "music",
-    "difficulty": "medium",
+    "difficulty": "easy",
     "entries": [
       {
         "answer": "РИТМ",
@@ -1450,7 +1450,7 @@
     "id": "wildflowers",
     "title": "Квіти й трави",
     "collectionId": "nature",
-    "difficulty": "medium",
+    "difficulty": "easy",
     "entries": [
       {
         "answer": "ІРИС",
@@ -1621,7 +1621,7 @@
     "id": "morning",
     "title": "До сніданку",
     "collectionId": "food",
-    "difficulty": "medium",
+    "difficulty": "easy",
     "entries": [
       {
         "answer": "КРОАСАН",
@@ -2006,7 +2006,7 @@
     "id": "sea-trip",
     "title": "На узбережжі",
     "collectionId": "travel",
-    "difficulty": "medium",
+    "difficulty": "easy",
     "entries": [
       {
         "answer": "МАЯК",
@@ -2170,7 +2170,7 @@
     "id": "athletics",
     "title": "На стадіоні",
     "collectionId": "sport",
-    "difficulty": "medium",
+    "difficulty": "easy",
     "entries": [
       {
         "answer": "ДОРІЖКА",
@@ -2334,7 +2334,7 @@
     "id": "princely-era",
     "title": "Княжі часи",
     "collectionId": "history",
-    "difficulty": "medium",
+    "difficulty": "easy",
     "entries": [
       {
         "answer": "ЯРОСЛАВ",
@@ -2655,7 +2655,7 @@
     "id": "screen-genres",
     "title": "Жанри на екрані",
     "collectionId": "cinema",
-    "difficulty": "medium",
+    "difficulty": "easy",
     "entries": [
       {
         "answer": "ЖАХИ",

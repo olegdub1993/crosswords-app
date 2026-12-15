@@ -5,13 +5,13 @@ import { colors, common, Frame } from '@/crossword/design';
 import { PuzzleGame } from '@/crossword/game';
 import { LockedLeague } from '@/crossword/league-ui';
 import { useProgress } from '@/crossword/progress';
-import { getLeaguesProgress, puzzles } from '@/crossword/puzzles';
+import { puzzles } from '@/crossword/puzzles';
 
 export default function PuzzleScreen() {
   const { id, fromCollection } = useLocalSearchParams<{ id: string; fromCollection?: string }>();
   const puzzle = puzzles.find(item => item.id === id);
-  const { ready, progress } = useProgress();
-  const standing = getLeaguesProgress(progress).find(item => item.league.id === puzzle?.leagueId);
+  const { ready, leagueProgress } = useProgress();
+  const standing = leagueProgress.find(item => item.league.id === puzzle?.leagueId);
 
   if (!puzzle || !standing) return <Frame>
     <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', gap: 14 }}>
