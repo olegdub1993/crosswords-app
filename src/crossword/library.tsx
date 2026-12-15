@@ -10,7 +10,7 @@ import { dailyPuzzle, getLeaguesProgress, isPuzzleComplete, puzzles } from './pu
 export function Library({ archive = false }: { archive?: boolean }) {
   const [date, setDate] = useState(() => new Date());
   const { width } = useWindowDimensions();
-  const { progress, error } = useProgress();
+  const { progress, error, previewTitle } = useProgress();
   useFocusEffect(useCallback(() => { setDate(new Date()); }, []));
   const daily = dailyPuzzle(date, progress);
   const dailyProgress = progress[daily.id];
@@ -39,6 +39,11 @@ export function Library({ archive = false }: { archive?: boolean }) {
               <Text style={[styles.progressText, styles.profileCount]}>{done}/{puzzles.length}</Text>
             </Pressable>}
       </View>
+      {__DEV__ && !archive && <Pressable accessibilityRole="button"
+        onPress={() => router.push('/scenarios')}
+        style={({ pressed }) => [styles.progressChip, styles.scenarioButton, pressed && common.pressed]}>
+        <Text style={styles.profileLabel}>Сценарії{previewTitle ? ` · ${previewTitle}` : ''}</Text>
+      </Pressable>}
       <View style={styles.intro}>
         <Text accessibilityRole="header" style={[styles.heading, width < 370 && { fontSize: 37 }]}>
           {archive ? 'Усі ліги' : <>Міні<Text style={styles.accent}>кросворди</Text></>}
@@ -108,6 +113,7 @@ const styles = StyleSheet.create({
   profileButton: { minHeight: 44, borderRadius: 14, gap: 7, paddingHorizontal: 9 },
   profileLabel: { color: colors.purple, fontWeight: '800', fontSize: 14 },
   profileCount: { borderRadius: 8, backgroundColor: colors.white, paddingHorizontal: 5, paddingVertical: 3, fontSize: 12 },
+  scenarioButton: { alignSelf: 'flex-start', minHeight: 44 },
   intro: { gap: 2, marginTop: 2, marginBottom: 1 },
   heading: { color: colors.ink, fontSize: 44, fontWeight: '900', letterSpacing: -2.5 },
   accent: { color: colors.purple },
