@@ -1,17 +1,18 @@
 import { router, useLocalSearchParams } from 'expo-router';
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { AwardBadge, colors, common, Frame, IconButton, tones } from '@/crossword/design';
+import { LockedLeague } from '@/crossword/league-ui';
 import { useProgress } from '@/crossword/progress';
-import { collections, getCollectionProgress, isPuzzleComplete } from '@/crossword/puzzles';
+import { getCollectionProgress, getLeaguesProgress, isPuzzleComplete } from '@/crossword/puzzles';
 
 export default function CollectionScreen() {
-  const { id } = useLocalSearchParams<{ id: string }>();
-  const collection = collections.find(item => item.id === id);
+  const { id, league: leagueId = 'bronze' } = useLocalSearchParams<{ id: string; league?: string }>();
   const { progress, ready } = useProgress();
-  const goBack = () => router.canGoBack() ? router.back() : router.replace('/');
+  const standing = getLeaguesProgress(progress).find(item => item.league.id === leagueId);
+  const collection = standing?.league.collections.find(item => item.id === id);
 
-  if (!collection) return <Frame>
+  if (!standing || !collection) return <Frame>
     <View style={styles.missing}>
       <Text style={common.strong}>Колекцію не знайдено.</Text>
       <Pressable accessibilityRole="button" style={common.button} onPress={() => router.replace('/')}>
@@ -20,8 +21,15 @@ export default function CollectionScreen() {
     </View>
   </Frame>;
 
+  if (!ready) return <Frame><ActivityIndicator accessibilityLabel="Завантажуємо прогрес" color={colors.purple} style={styles.center} /></Frame>;
+  if (!standing.unlocked) return <LockedLeague standing={standing} />;
+
+  const { league } = standing;
+  const goBack = () => router.canGoBack() ? router.back() : router.replace({ pathname: '/league/[id]', params: { id: league.id } });
   const tone = tones[collection.color];
   const { completed, resume, badge } = getCollectionProgress(collection, progress);
+  const badgeIds = new Set<string>(collection.badge.starterIds);
+  const badgeLevelsInLeague = collection.puzzles.filter(puzzle => badgeIds.has(puzzle.id)).length;
   const openPuzzle = (id: string) => router.push({
     pathname: '/puzzle/[id]',
     params: { id, fromCollection: collection.id },
@@ -33,14 +41,17 @@ export default function CollectionScreen() {
       <View style={[styles.hero, { backgroundColor: tone.paper }]}>
         <View style={styles.heroCopy}>
           <Text accessibilityRole="header" style={[styles.title, { color: tone.dark }]}>{collection.title}</Text>
+          <Text style={[styles.progress, { color: tone.dark }]}>{league.title} · {league.size} × {league.size}</Text>
           <Text style={[styles.progress, { color: tone.dark }]}>Розв’язано {completed} з {collection.puzzles.length}</Text>
           {badge && <AwardBadge badge={badge} />}
+          {!badge && badgeLevelsInLeague > 0 && badgeLevelsInLeague < badgeIds.size &&
+            <Text style={[styles.progress, { color: tone.dark }]}>Завдання для бейджа є в Бронзовій і Срібній лігах.</Text>}
         </View>
         <View aria-hidden style={[styles.heroTile, { backgroundColor: tone.detail, borderColor: tone.art }]}>
           <Text style={[styles.glyph, { color: tone.dark }]}>{collection.glyph}</Text>
         </View>
       </View>
-      {ready && resume && <Pressable accessibilityRole="button" onPress={() => openPuzzle(resume.id)}
+      {resume && <Pressable accessibilityRole="button" onPress={() => openPuzzle(resume.id)}
         style={({ pressed }) => [common.button, pressed && common.pressed]}>
         <Text style={common.buttonText}>Продовжити</Text>
         <Text aria-hidden style={common.buttonText}>→</Text>
@@ -50,7 +61,7 @@ export default function CollectionScreen() {
           const saved = progress[puzzle.id];
           const complete = isPuzzleComplete(puzzle, saved);
           const status = complete ? 'Розв’язано' : saved?.lastPlayed ? 'Розпочато' : `${puzzle.words.length} слів`;
-          const details = `${puzzle.difficulty.label} · ${status}`;
+          const details = `${puzzle.difficulty.label} · ${status}${!badge && badgeIds.has(puzzle.id) ? ' · Для бейджа' : ''}`;
           return <Pressable key={puzzle.id} accessibilityRole="button" accessibilityLabel={`${puzzle.title}, ${details}`}
             onPress={() => openPuzzle(puzzle.id)}
             style={({ pressed }) => [styles.row, pressed && common.pressed]}>
@@ -72,6 +83,7 @@ export default function CollectionScreen() {
 const styles = StyleSheet.create({
   content: { padding: 18, gap: 14 },
   missing: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 14 },
+  center: { flex: 1 },
   hero: { minHeight: 120, borderRadius: 22, padding: 16, flexDirection: 'row', alignItems: 'center', gap: 12 },
   heroCopy: { flex: 1, gap: 4 },
   title: { fontSize: 32, fontWeight: '900', letterSpacing: -0.9 },

@@ -2,24 +2,22 @@ import { router, useFocusEffect } from 'expo-router';
 import { useCallback, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 
-import { AwardBadge, colors, common, Frame, IconButton, Mark, tones } from './design';
+import { colors, common, Frame, IconButton, Mark } from './design';
+import { LeagueRow } from './league-ui';
 import { useProgress } from './progress';
-import { collections, dailyPuzzle, getCollectionProgress, isPuzzleComplete, type Collection, type EarnedBadge, puzzles } from './puzzles';
+import { dailyPuzzle, getLeaguesProgress, isPuzzleComplete, puzzles } from './puzzles';
 
 export function Library({ archive = false }: { archive?: boolean }) {
   const [date, setDate] = useState(() => new Date());
   const { width } = useWindowDimensions();
   const { progress, error } = useProgress();
   useFocusEffect(useCallback(() => { setDate(new Date()); }, []));
-  const daily = dailyPuzzle(date);
+  const daily = dailyPuzzle(date, progress);
   const dailyProgress = progress[daily.id];
   const won = isPuzzleComplete(daily, dailyProgress);
   const played = !!dailyProgress?.lastPlayed;
-  const collectionProgress = collections.map(collection => ({
-    collection,
-    ...getCollectionProgress(collection, progress),
-  }));
-  const done = collectionProgress.reduce((total, item) => total + item.completed, 0);
+  const leagueProgress = getLeaguesProgress(progress);
+  const done = leagueProgress.reduce((total, item) => total + item.completed, 0);
   const dateLabel = new Intl.DateTimeFormat('uk-UA', { day: 'numeric', month: 'long' }).format(date);
 
   return <Frame>
@@ -43,9 +41,9 @@ export function Library({ archive = false }: { archive?: boolean }) {
       </View>
       <View style={styles.intro}>
         <Text accessibilityRole="header" style={[styles.heading, width < 370 && { fontSize: 37 }]}>
-          {archive ? 'Усі колекції' : <>Міні<Text style={styles.accent}>кросворди</Text></>}
+          {archive ? 'Усі ліги' : <>Міні<Text style={styles.accent}>кросворди</Text></>}
         </Text>
-        <Text style={styles.subtitle}>{archive ? 'Обирай тему й розгадуй у своєму темпі.' : 'Кілька хвилин гри українською.'}</Text>
+        {!archive && <Text style={styles.subtitle}>Кілька хвилин гри українською.</Text>}
       </View>
       {!archive && <View style={styles.hero}>
         <HeroArt />
@@ -61,11 +59,9 @@ export function Library({ archive = false }: { archive?: boolean }) {
         </View>
       </View>}
       {error && <Text accessibilityRole="alert" style={styles.error}>На цьому пристрої не вдалося зберегти або відновити прогрес.</Text>}
-      {!archive && <Text accessibilityRole="header" style={styles.sectionTitle}>Обери тему</Text>}
-      <View style={styles.cards}>
-        {collectionProgress.map(({ collection, completed, badge }) =>
-          <ThemeCard key={collection.id} collection={collection} completed={completed} badge={badge} />,
-        )}
+      {!archive && <Text accessibilityRole="header" style={styles.sectionTitle}>Обери лігу</Text>}
+      <View style={styles.leagues}>
+        {leagueProgress.map(standing => <LeagueRow key={standing.league.id} standing={standing} />)}
       </View>
     </ScrollView>
   </Frame>;
@@ -89,28 +85,6 @@ function HeroArt() {
       </View>)}
     </View>
   </View>;
-}
-
-function ThemeCard({ collection, completed, badge }: { collection: Collection; completed: number; badge?: EarnedBadge }) {
-  const tone = tones[collection.color];
-  const status = `Розв’язано ${completed} з ${collection.puzzles.length}`;
-  return <Pressable accessibilityRole="button"
-    onPress={() => router.push({ pathname: '/collection/[id]', params: { id: collection.id } })}
-    accessibilityLabel={`${collection.title}. ${status}${badge ? '. Бейдж ' + badge.title : ''}`}
-    style={({ pressed }) => [styles.card, { backgroundColor: tone.paper }, pressed && common.pressed]}>
-    <View pointerEvents="none" style={styles.cardArt}>
-      <View style={[styles.cardShape, { backgroundColor: tone.art }]} />
-      <View style={[styles.cardTile, { backgroundColor: tone.detail }]}>
-        <Text style={[styles.cardLetter, { color: tone.dark }]}>{collection.glyph}</Text>
-      </View>
-      <Text style={[styles.cardSpark, { color: tone.dark }]}>✦</Text>
-    </View>
-    <View style={styles.cardCopy}>
-      <Text style={[styles.cardTitle, { color: tone.dark }]}>{collection.title}</Text>
-      <Text style={[styles.cardMeta, { color: tone.dark }]}>{status}</Text>
-      {badge && <AwardBadge badge={badge} />}
-    </View>
-  </Pressable>;
 }
 
 const styles = StyleSheet.create({
@@ -145,15 +119,6 @@ const styles = StyleSheet.create({
   artStar: { position: 'absolute', bottom: 39, left: 21, fontSize: 32, color: colors.yellow },
   artStarSmall: { position: 'absolute', top: 18, right: 26, fontSize: 25, color: '#F5CDF8' },
   sectionTitle: { color: colors.ink, fontSize: 24, fontWeight: '900', letterSpacing: -0.6, marginTop: 3 },
-  cards: { flexDirection: 'row', flexWrap: 'wrap', gap: 10 },
-  card: { flexBasis: '47%', flexGrow: 1, maxWidth: '50%', minHeight: 113, borderRadius: 18, padding: 12, paddingTop: 58, overflow: 'hidden', justifyContent: 'flex-end' },
-  cardCopy: { gap: 2 },
-  cardTitle: { fontSize: 18, fontWeight: '900', letterSpacing: -0.35 },
-  cardMeta: { fontSize: 11, fontWeight: '700' },
-  cardArt: { position: 'absolute', right: 0, top: 0, width: 77, height: 66 },
-  cardShape: { position: 'absolute', right: -12, top: -24, width: 81, height: 81, borderRadius: 28, transform: [{ rotate: '24deg' }] },
-  cardTile: { position: 'absolute', right: 14, top: 10, width: 36, height: 36, borderRadius: 9, transform: [{ rotate: '12deg' }], alignItems: 'center', justifyContent: 'center' },
-  cardLetter: { fontSize: 23, fontWeight: '900' },
-  cardSpark: { position: 'absolute', left: 0, top: 29, fontSize: 19 },
+  leagues: { gap: 10 },
   error: { color: '#9A303E', fontSize: 13 },
 });

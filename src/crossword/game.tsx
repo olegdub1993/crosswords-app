@@ -1,12 +1,12 @@
 import { router, useFocusEffect } from 'expo-router';
-import { useCallback, useEffect, useState } from 'react';
+import { type ComponentRef, useCallback, useEffect, useRef, useState } from 'react';
 import { Platform, Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 
-import { AwardBadge, colors, common, Frame, IconButton, tones } from './design';
-import { useProgress } from './progress';
-import { cellKey, emptyProgress, findSolvedWords, isLetter, isPuzzleComplete, keyboard, type Cell, type Collection, type EarnedBadge, type Puzzle, puzzles, type Word } from './puzzles';
+import { AwardBadge, AwardMedal, colors, common, Frame, IconButton, tones } from './design';
+import { type PuzzleAwards, useProgress } from './progress';
+import { cellKey, emptyProgress, findSolvedWords, isLetter, isPuzzleComplete, keyboard, type Cell, type Collection, type League, type Puzzle, type Word } from './puzzles';
 
-export function PuzzleGame({ puzzle, collection }: { puzzle: Puzzle; collection?: Collection }) {
+export function PuzzleGame({ puzzle, collection, league }: { puzzle: Puzzle; collection?: Collection; league: League }) {
   const { progress, visit, update, error } = useProgress();
   const { width, height } = useWindowDimensions();
   const saved = progress[puzzle.id] ?? emptyProgress;
@@ -14,18 +14,22 @@ export function PuzzleGame({ puzzle, collection }: { puzzle: Puzzle; collection?
   const [selected, setSelected] = useState(() => firstBlank(puzzle.words[0]));
   const [checked, setChecked] = useState<string[]>([]);
   const [message, setMessage] = useState('');
-  const [newBadge, setNewBadge] = useState<EarnedBadge>();
+  const [awards, setAwards] = useState<PuzzleAwards>();
+  const [zoomed, setZoomed] = useState(false);
+  const vertical = useRef<ComponentRef<typeof ScrollView>>(null);
+  const horizontal = useRef<ComponentRef<typeof ScrollView>>(null);
+  const boardTop = useRef(0);
+  const viewportHeight = useRef(0);
+  const offsets = useRef({ x: 0, y: 0 });
   const solvedWords = findSolvedWords(puzzle, saved);
   const done = solvedWords.length;
   const solvedCells = new Set(solvedWords.flatMap(word => word.cells));
   const won = isPuzzleComplete(puzzle, saved);
   useFocusEffect(useCallback(() => { visit(puzzle); }, [puzzle, visit]));
   const compact = height < 740;
-  const cellSize = Math.floor(Math.min(
-    (Math.min(width, 520) - 46) / puzzle.cols,
-    (compact ? 263 : 317) / puzzle.rows,
-    48,
-  ));
+  const viewportWidth = Math.min(width, 520) - 28;
+  const overviewSize = Math.floor(Math.min((viewportWidth - 13) / puzzle.cols, 48));
+  const cellSize = zoomed ? Math.max(40, overviewSize) : overviewSize;
   const palette = tones[puzzle.color];
   const length = activeWord.cells.length;
   const letterCount = length + (length === 1 ? ' літера' : length <= 4 ? ' літери' : ' літер');
@@ -62,8 +66,8 @@ export function PuzzleGame({ puzzle, collection }: { puzzle: Puzzle; collection?
     const updated = { ...saved.letters };
     if (!locked) {
       updated[key] = letter;
-      const award = update(puzzle, { letters: updated, revealed: reveal ? [...saved.revealed, key] : saved.revealed });
-      if (award) setNewBadge(award);
+      const completedAwards = update(puzzle, { letters: updated, revealed: reveal ? [...saved.revealed, key] : saved.revealed });
+      if (completedAwards) setAwards(completedAwards);
     }
     const index = activeWord.cells.indexOf(key);
     const next = activeWord.cells.slice(index + 1).find(cell => !saved.revealed.includes(cell));
@@ -118,67 +122,102 @@ export function PuzzleGame({ puzzle, collection }: { puzzle: Puzzle; collection?
     return () => window.removeEventListener('keydown', onKey);
   });
 
+  useEffect(() => {
+    if (won) return;
+    const [row, col] = selected.split('-').map(Number);
+    const x = 8 + col * cellSize;
+    const y = boardTop.current + 8 + row * cellSize;
+    if (zoomed && (x < offsets.current.x || x + cellSize > offsets.current.x + viewportWidth)) {
+      horizontal.current?.scrollTo({ x: Math.max(0, x - viewportWidth / 2), animated: false });
+    }
+    if (viewportHeight.current && (y < offsets.current.y || y + cellSize > offsets.current.y + viewportHeight.current)) {
+      vertical.current?.scrollTo({ y: Math.max(0, y - viewportHeight.current / 2), animated: false });
+    }
+  }, [cellSize, selected, viewportWidth, won, zoomed]);
+
   function goBack() {
     if (router.canGoBack()) router.back();
-    else if (collection) router.replace({ pathname: '/collection/[id]', params: { id: collection.id } });
+    else if (collection) router.replace({ pathname: '/collection/[id]', params: { id: collection.id, league: league.id } });
     else router.replace('/');
   }
 
-  const candidates = collection?.puzzles ?? puzzles;
+  const candidates = collection?.puzzles ?? league.puzzles;
   const nextPuzzle = candidates.slice(candidates.indexOf(puzzle) + 1).concat(candidates).find(next =>
     next.id !== puzzle.id && !isPuzzleComplete(next, progress[next.id]),
   );
 
   return <Frame>
-    <ScrollView contentContainerStyle={[styles.screen, compact && { rowGap: 8 }]}>
+    <ScrollView ref={vertical} style={styles.main} contentContainerStyle={[styles.screen, compact && { rowGap: 8 }]}
+      onLayout={event => { viewportHeight.current = event.nativeEvent.layout.height; }}
+      onScroll={event => { offsets.current.y = event.nativeEvent.contentOffset.y; }} scrollEventThrottle={16}>
       <View style={styles.header}>
         <IconButton label="Назад" icon="‹" onPress={goBack} />
         <View style={styles.headerText}>
           <Text accessibilityRole="header" numberOfLines={1} style={styles.title}>{puzzle.title}</Text>
-          <Text style={styles.category}>{puzzle.category}</Text>
+          <Text style={styles.category}>{puzzle.category} · {league.title}</Text>
         </View>
         <View style={[styles.badge, { backgroundColor: palette.paper }]}>
           <Text style={[styles.badgeText, { color: palette.dark }]}>{done}/{puzzle.words.length}</Text>
         </View>
       </View>
       <View accessibilityRole="progressbar" accessibilityLabel="Розгадані слова"
-        accessibilityValue={{ min: 0, now: done, max: puzzle.words.length }} style={styles.track}>
+        aria-valuemin={0} aria-valuenow={done} aria-valuemax={puzzle.words.length} style={styles.track}>
         {puzzle.words.map((word, index) => <View key={word.id} style={[styles.trackSegment, index < done && styles.filled]} />)}
       </View>
-      <View style={styles.board} accessibilityLabel="Сітка кросворду">
-        {Array.from({ length: puzzle.rows }, (_, row) =>
-          <View key={row} style={styles.boardRow}>
-            {Array.from({ length: puzzle.cols }, (_, col) => {
-              const key = cellKey(row, col);
-              const cell = puzzle.cells[key];
-              const size = { width: cellSize - 3, height: cellSize - 3 };
-              if (!cell) return <View key={key} style={[styles.block, size]} />;
-              const active = !won && key === selected;
-              const inWord = !won && activeWord.cells.includes(key);
-              const wrong = checked.includes(key);
-              const revealed = saved.revealed.includes(key);
-              const solved = won || solvedCells.has(key);
-              const letter = saved.letters[key];
-              return <Pressable key={key} accessibilityRole="button" accessibilityState={{ selected: active, disabled: won }}
-                accessibilityLabel={`Рядок ${row + 1}, клітинка ${col + 1}${cell.number ? ', слово ' + cell.number : ''}, ${letter || 'порожньо'}`}
-                accessibilityHint={solved ? 'Належить до розв’язаного слова' : undefined}
-                disabled={won} onPress={() => select(cell)}
-                style={[styles.cell, size, revealed && styles.revealed, inWord && styles.activeWord,
-                  active && styles.activeCell, solved && styles.solvedCell, wrong && styles.wrongCell]}>
-                {cell.number && <Text style={styles.number}>{cell.number}</Text>}
-                <Text style={[styles.letter, { fontSize: Math.max(14, cellSize * 0.56) }]}>{letter}</Text>
-              </Pressable>;
-            })}
-          </View>,
-        )}
+      {league.size >= 10 && !won && <Pressable accessibilityRole="button" accessibilityState={{ expanded: zoomed }}
+        onPress={() => {
+          if (zoomed) horizontal.current?.scrollTo({ x: 0, animated: false });
+          setZoomed(!zoomed);
+        }}
+        style={({ pressed }) => [styles.zoomButton, pressed && common.pressed]}>
+        <Text style={styles.zoomText}>{zoomed ? 'Зменшити сітку' : 'Збільшити сітку'}</Text>
+      </Pressable>}
+      <View onLayout={event => { boardTop.current = event.nativeEvent.layout.y; }}>
+        <ScrollView ref={horizontal} horizontal nestedScrollEnabled={zoomed} scrollEnabled={zoomed}
+          contentContainerStyle={styles.boardLane} showsHorizontalScrollIndicator={zoomed}
+          onScroll={event => { offsets.current.x = event.nativeEvent.contentOffset.x; }} scrollEventThrottle={16}>
+          <View style={styles.board} accessibilityLabel={`Сітка кросворду ${puzzle.rows} × ${puzzle.cols}`}>
+            {Array.from({ length: puzzle.rows }, (_, row) =>
+              <View key={row} style={styles.boardRow}>
+                {Array.from({ length: puzzle.cols }, (_, col) => {
+                  const key = cellKey(row, col);
+                  const cell = puzzle.cells[key];
+                  const size = { width: cellSize - 3, height: cellSize - 3 };
+                  if (!cell) return <View key={key} style={[styles.block, size]} />;
+                  const active = !won && key === selected;
+                  const inWord = !won && activeWord.cells.includes(key);
+                  const wrong = checked.includes(key);
+                  const revealed = saved.revealed.includes(key);
+                  const solved = won || solvedCells.has(key);
+                  const letter = saved.letters[key];
+                  return <Pressable key={key} accessibilityRole="button" accessibilityState={{ selected: active, disabled: won }}
+                    accessibilityLabel={`Рядок ${row + 1}, клітинка ${col + 1}${cell.number ? ', слово ' + cell.number : ''}, ${letter || 'порожньо'}`}
+                    accessibilityHint={solved ? 'Належить до розв’язаного слова' : undefined}
+                    disabled={won} onPress={() => select(cell)}
+                    style={[styles.cell, size, revealed && styles.revealed, inWord && styles.activeWord,
+                      active && styles.activeCell, solved && styles.solvedCell, wrong && styles.wrongCell]}>
+                    {cell.number && <Text style={[styles.number, cellSize < 26 && styles.smallNumber]}>{cell.number}</Text>}
+                    <Text style={[styles.letter, { fontSize: Math.max(12, cellSize * 0.56) }]}>{letter}</Text>
+                  </Pressable>;
+                })}
+              </View>,
+            )}
+          </View>
+        </ScrollView>
       </View>
-      {won ? <View style={styles.win}>
+      {won && <View style={styles.win} onLayout={awards ? () => {
+        vertical.current?.scrollToEnd({ animated: true });
+      } : undefined}>
         <Text style={styles.winStar}>✦</Text>
         <Text accessibilityRole="header" style={styles.winTitle}>Розгадано!</Text>
         <Text style={styles.winText}>Усі {puzzle.words.length} слів на своїх місцях.</Text>
-        {newBadge && <View style={styles.winAward}>
+        {awards?.badge && <View style={styles.winAward}>
           <Text accessibilityLiveRegion="polite" style={styles.winText}>Здобуто бейдж</Text>
-          <AwardBadge badge={newBadge} large />
+          <AwardBadge badge={awards.badge} large />
+        </View>}
+        {awards?.medal && <View style={styles.winAward}>
+          <Text accessibilityLiveRegion="polite" style={styles.winText}>Здобуто медаль</Text>
+          <AwardMedal medal={awards.medal} />
         </View>}
         <Pressable accessibilityRole="button"
           onPress={() => nextPuzzle ? router.replace({
@@ -188,33 +227,34 @@ export function PuzzleGame({ puzzle, collection }: { puzzle: Puzzle; collection?
           style={({ pressed }) => [common.button, pressed && common.pressed]}>
           <Text style={common.buttonText}>{nextPuzzle ? 'Наступний кросворд →' : collection ? 'До колекції →' : 'До кросвордів →'}</Text>
         </Pressable>
-      </View> : <>
-        <View style={styles.clue}>
-          <IconButton label="Попереднє слово" icon="‹" onPress={() => page(-1)} style={styles.clueButton} />
-          <View style={styles.clueBody}>
-            <Text style={styles.direction}>{activeWord.number} {activeWord.direction === 'across' ? '→ По горизонталі' : '↓ По вертикалі'} · {letterCount}</Text>
-            <Text accessibilityLiveRegion="polite" style={styles.clueText}>{activeWord.clue}</Text>
-          </View>
-          <IconButton label="Наступне слово" icon="›" onPress={() => page(1)} style={styles.clueButton} />
-        </View>
-        <View style={styles.tools}>
-          <Pressable accessibilityRole="button" onPress={checkWord} style={({ pressed }) => [styles.tool, styles.check, pressed && common.pressed]}>
-            <Text style={styles.toolText}>✓  Перевірити слово</Text>
-          </Pressable>
-          <Pressable accessibilityRole="button" onPress={revealLetter} style={({ pressed }) => [styles.tool, styles.hint, pressed && common.pressed]}>
-            <Text style={styles.toolText}>✦  Відкрити літеру</Text>
-          </Pressable>
-        </View>
-        <Text accessibilityLiveRegion="polite" style={styles.feedback}>{message}</Text>
-        <View accessibilityLabel="Українська клавіатура" style={styles.keyboard}>
-          {keyboard.map((keys, index) => <View key={keys} style={styles.keyRow}>
-            {Array.from(keys, letter => <Key key={letter} label={letter} onPress={() => enter(selected, letter)} small={compact} />)}
-            {index === 2 && <Key label="⌫" onPress={erase} erase small={compact} />}
-          </View>)}
-        </View>
-      </>}
-      {error && <Text accessibilityRole="alert" style={styles.feedback}>Не вдалося зберегти або відновити прогрес.</Text>}
+      </View>}
     </ScrollView>
+    {!won && <View style={styles.playPanel}>
+      <View style={styles.clue}>
+        <IconButton label="Попереднє слово" icon="‹" onPress={() => page(-1)} style={styles.clueButton} />
+        <View style={styles.clueBody}>
+          <Text style={styles.direction}>{activeWord.number} {activeWord.direction === 'across' ? '→ По горизонталі' : '↓ По вертикалі'} · {letterCount}</Text>
+          <Text accessibilityLiveRegion="polite" style={styles.clueText}>{activeWord.clue}</Text>
+        </View>
+        <IconButton label="Наступне слово" icon="›" onPress={() => page(1)} style={styles.clueButton} />
+      </View>
+      <View style={styles.tools}>
+        <Pressable accessibilityRole="button" onPress={checkWord} style={({ pressed }) => [styles.tool, styles.check, pressed && common.pressed]}>
+          <Text style={styles.toolText}>✓  Перевірити слово</Text>
+        </Pressable>
+        <Pressable accessibilityRole="button" onPress={revealLetter} style={({ pressed }) => [styles.tool, styles.hint, pressed && common.pressed]}>
+          <Text style={styles.toolText}>✦  Відкрити літеру</Text>
+        </Pressable>
+      </View>
+      <Text accessibilityLiveRegion="polite" style={styles.feedback}>{message}</Text>
+      <View accessibilityLabel="Українська клавіатура" style={styles.keyboard}>
+        {keyboard.map((keys, index) => <View key={keys} style={styles.keyRow}>
+          {Array.from(keys, letter => <Key key={letter} label={letter} onPress={() => enter(selected, letter)} small={compact} />)}
+          {index === 2 && <Key label="⌫" onPress={erase} erase small={compact} />}
+        </View>)}
+      </View>
+    </View>}
+    {error && <Text accessibilityRole="alert" style={styles.feedback}>Не вдалося зберегти або відновити прогрес.</Text>}
   </Frame>;
 }
 
@@ -226,6 +266,7 @@ function Key({ label, onPress, erase, small }: { label: string; onPress: () => v
 }
 
 const styles = StyleSheet.create({
+  main: { flex: 1 },
   screen: { paddingHorizontal: 14, paddingTop: 9, paddingBottom: 15, rowGap: 12 },
   header: { flexDirection: 'row', alignItems: 'center', gap: 11 },
   headerText: { flex: 1, gap: 1 },
@@ -236,6 +277,9 @@ const styles = StyleSheet.create({
   track: { flexDirection: 'row', height: 5, gap: 4, marginBottom: 1 },
   trackSegment: { flex: 1, backgroundColor: '#EADFF4', borderRadius: 4 },
   filled: { backgroundColor: colors.purple },
+  boardLane: { flexGrow: 1, justifyContent: 'center' },
+  zoomButton: { alignSelf: 'flex-end', minHeight: 36, justifyContent: 'center', paddingHorizontal: 10, backgroundColor: colors.lavender, borderRadius: 10 },
+  zoomText: { color: colors.darkPurple, fontSize: 12, fontWeight: '800' },
   board: { gap: 3, alignSelf: 'center', backgroundColor: colors.darkPurple, padding: 8, borderRadius: 16 },
   boardRow: { flexDirection: 'row', gap: 3 },
   block: { borderRadius: 4, backgroundColor: '#422B70' },
@@ -246,6 +290,7 @@ const styles = StyleSheet.create({
   wrongCell: { borderColor: '#AF3757', backgroundColor: '#FFD5DA' },
   revealed: { backgroundColor: '#BFF0D7' },
   number: { position: 'absolute', top: 0, left: 2, color: '#543965', fontSize: 9, fontWeight: '800', lineHeight: 11 },
+  smallNumber: { fontSize: 7.5, lineHeight: 9 },
   letter: { color: colors.ink, fontWeight: '900', marginTop: 3 },
   clue: { flexDirection: 'row', alignItems: 'center', gap: 8, borderRadius: 15, backgroundColor: '#EDE3FF', paddingHorizontal: 6, paddingVertical: 8, minHeight: 67 },
   clueButton: { backgroundColor: '#F9F2FF', width: 34, height: 41, borderRadius: 10 },
@@ -258,6 +303,7 @@ const styles = StyleSheet.create({
   check: { backgroundColor: '#CBEFDC' },
   hint: { backgroundColor: '#FFE8A9' },
   feedback: { color: '#69487E', minHeight: 14, fontSize: 12, fontWeight: '700', textAlign: 'center', marginVertical: -4 },
+  playPanel: { paddingHorizontal: 14, paddingTop: 6, paddingBottom: 6, gap: 6 },
   keyboard: { backgroundColor: '#ECE2F7', padding: 5, borderRadius: 13, rowGap: 5 },
   keyRow: { flexDirection: 'row', columnGap: 3 },
   key: { flex: 1, backgroundColor: colors.white, minHeight: 43, borderRadius: 5, borderBottomWidth: 2, borderBottomColor: '#D1BEDF', alignItems: 'center', justifyContent: 'center' },

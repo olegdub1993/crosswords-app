@@ -1,14 +1,16 @@
 import { createContext, type PropsWithChildren, useCallback, useContext, useEffect, useRef, useState } from 'react';
 
-import { collections, earnedBadge, emptyProgress, isPuzzleComplete, readProgress, type EarnedBadge, type Progress, type Puzzle, type SavedProgress } from './puzzles';
+import { collections, earnedBadge, earnedMedal, emptyProgress, isPuzzleComplete, leagues, readProgress, type EarnedBadge, type EarnedMedal, type Progress, type Puzzle, type SavedProgress } from './puzzles';
 import { loadProgress, saveProgress } from './storage';
+
+export type PuzzleAwards = { badge?: EarnedBadge; medal?: EarnedMedal };
 
 const ProgressContext = createContext<{
   ready: boolean;
   error: boolean;
   progress: SavedProgress;
   visit: (puzzle: Puzzle) => void;
-  update: (puzzle: Puzzle, value: Pick<Progress, 'letters' | 'revealed'>) => EarnedBadge | undefined;
+  update: (puzzle: Puzzle, value: Pick<Progress, 'letters' | 'revealed'>) => PuzzleAwards | undefined;
 } | null>(null);
 
 export function ProgressProvider({ children }: PropsWithChildren) {
@@ -61,7 +63,10 @@ export function ProgressProvider({ children }: PropsWithChildren) {
 
     if (complete) {
       const collection = collections.find(item => item.id === puzzle.collectionId);
-      if (collection && !earnedBadge(collection, previous)) return earnedBadge(collection, next);
+      const league = leagues.find(item => item.id === puzzle.leagueId);
+      const badge = collection && !earnedBadge(collection, previous) ? earnedBadge(collection, next) : undefined;
+      const medal = league && !earnedMedal(league, previous) ? earnedMedal(league, next) : undefined;
+      if (badge || medal) return { badge, medal };
     }
   }
 

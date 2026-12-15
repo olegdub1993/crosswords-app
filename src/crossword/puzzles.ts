@@ -1,4 +1,7 @@
 import source from './puzzles.json';
+import silverSource from './silver-puzzles.json';
+import goldSource from './gold-puzzles.json';
+import starterIds from './league-starters.json';
 
 export const keyboard = ['ЙЦУКЕНГШЩЗХ', 'ФІВАПРОЛДЖЄ', 'ЯЧСМИТЬБЮЇҐ'] as const;
 const alphabet = new Set(keyboard.join(''));
@@ -45,9 +48,22 @@ const themes = [
 export type CollectionId = (typeof themes)[number]['id'];
 export type EarnedBadge = { collectionId: CollectionId; title: string };
 
+const leagueDefinitions = [
+  { id: 'bronze', title: 'Бронзова ліга', goalLabel: '', size: 8, medal: 'Бронзова медаль', icon: '🥉' },
+  { id: 'silver', title: 'Срібна ліга', goalLabel: 'До Срібної ліги', size: 10, medal: 'Срібна медаль', icon: '🥈' },
+  { id: 'gold', title: 'Золота ліга', goalLabel: 'До Золотої ліги', size: 12, medal: 'Золота медаль', icon: '🥇' },
+] as const;
+
+type LeagueDefinition = (typeof leagueDefinitions)[number];
+export type LeagueId = LeagueDefinition['id'];
+export type EarnedMedal = { leagueId: LeagueId; title: string; icon: string };
+export const leagueUnlockCount = 15;
+
+const catalogs: Record<LeagueId, typeof source> = { bronze: source, silver: silverSource, gold: goldSource };
+
 export const cellKey = (row: number, col: number) => row + '-' + col;
 
-function makePuzzle(data: (typeof source)[number]) {
+function makePuzzle(data: (typeof source)[number], league: LeagueDefinition) {
   const theme = themes.find(item => item.id === data.collectionId);
   if (!theme) throw new Error('Unknown collection for puzzle ' + data.id);
   if (!Object.hasOwn(difficulties, data.difficulty)) throw new Error('Unknown difficulty for puzzle ' + data.id);
@@ -56,8 +72,7 @@ function makePuzzle(data: (typeof source)[number]) {
   const cells: Record<string, Cell> = {};
   const numbers = new Map<string, number>();
   const words: Word[] = [];
-  const rows = Math.max(...data.entries.map(word => word.row + (word.direction === 'down' ? word.answer.length : 1)));
-  const cols = Math.max(...data.entries.map(word => word.col + (word.direction === 'across' ? word.answer.length : 1)));
+  const { size } = league;
   for (const entry of [...data.entries].sort((a, b) => a.row - b.row || a.col - b.col)) {
     const start = cellKey(entry.row, entry.col);
     const number = numbers.get(start) ?? numbers.size + 1;
@@ -66,7 +81,10 @@ function makePuzzle(data: (typeof source)[number]) {
     const word: Word = { ...entry, direction, number, id: number + '-' + direction, cells: [] };
     words.push(word);
     Array.from(word.answer).forEach((letter, index) => {
-      const key = cellKey(entry.row + (direction === 'down' ? index : 0), entry.col + (direction === 'across' ? index : 0));
+      const row = entry.row + (direction === 'down' ? index : 0);
+      const col = entry.col + (direction === 'across' ? index : 0);
+      if (row < 0 || col < 0 || row >= size || col >= size) throw new Error('Cell outside league grid for ' + data.id);
+      const key = cellKey(row, col);
       const cell = cells[key] ?? (cells[key] = { key, letter, words: [] });
       if (index === 0) cell.number = number;
       cell.words.push(word);
@@ -74,24 +92,35 @@ function makePuzzle(data: (typeof source)[number]) {
     });
   }
   return {
-    id: data.id, title: data.title, collectionId: theme.id, category: theme.title, color: theme.color, difficulty,
-    cells, rows, cols, words: [...words.filter(word => word.direction === 'across'), ...words.filter(word => word.direction === 'down')],
+    id: data.id, title: data.title, collectionId: theme.id, category: theme.title, color: theme.color, difficulty, leagueId: league.id,
+    cells, rows: size, cols: size, words: [...words.filter(word => word.direction === 'across'), ...words.filter(word => word.direction === 'down')],
   };
 }
 
-export const puzzles = source.map(makePuzzle);
-export type Puzzle = (typeof puzzles)[number];
+export type Puzzle = ReturnType<typeof makePuzzle>;
 
-export const collections = themes.map(theme => ({
-  ...theme,
-  puzzles: puzzles.filter(puzzle => puzzle.collectionId === theme.id).sort((a, b) => a.difficulty.order - b.difficulty.order),
-}));
+function groupCollections(catalog: Puzzle[]) {
+  return themes.map(theme => ({
+    ...theme,
+    puzzles: catalog.filter(puzzle => puzzle.collectionId === theme.id).sort((a, b) => a.difficulty.order - b.difficulty.order),
+  }));
+}
 
+export const leagues = leagueDefinitions.map(league => {
+  const catalog = catalogs[league.id].map(puzzle => makePuzzle(puzzle, league));
+  return { ...league, starterIds: starterIds[league.id], puzzles: catalog, collections: groupCollections(catalog) };
+});
+export type League = (typeof leagues)[number];
+
+export const puzzles = leagues.flatMap(league => league.puzzles);
+export const collections = groupCollections(puzzles);
 export type Collection = (typeof collections)[number];
 
-export function dailyPuzzle(date: Date) {
+export function dailyPuzzle(date: Date, progress: SavedProgress = {}) {
+  const available = new Set(getLeaguesProgress(progress).filter(standing => standing.unlocked).map(standing => standing.league.id));
+  const candidates = puzzles.filter(puzzle => available.has(puzzle.leagueId));
   const day = Date.UTC(date.getFullYear(), date.getMonth(), date.getDate()) / 86_400_000;
-  return puzzles[((day % puzzles.length) + puzzles.length) % puzzles.length];
+  return candidates[((day % candidates.length) + candidates.length) % candidates.length];
 }
 
 export type Progress = {
@@ -118,6 +147,27 @@ export function earnedBadge(collection: Collection, progress: SavedProgress): Ea
     return { collectionId: collection.id, title: collection.badge.title };
   }
 }
+
+export function earnedMedal(league: League, progress: SavedProgress): EarnedMedal | undefined {
+  if (league.starterIds.every(id => progress[id]?.complete)) {
+    return { leagueId: league.id, title: league.medal, icon: league.icon };
+  }
+}
+
+export function getLeaguesProgress(progress: SavedProgress) {
+  let previousCompleted = 0;
+  let previousUnlocked = true;
+  return leagues.map((league, index) => {
+    const prerequisite = previousCompleted;
+    const completed = league.puzzles.filter(puzzle => isPuzzleComplete(puzzle, progress[puzzle.id])).length;
+    const unlocked = index === 0 || (previousUnlocked && prerequisite >= leagueUnlockCount);
+    previousCompleted = completed;
+    previousUnlocked = unlocked;
+    return { league, prerequisite, completed, unlocked, medal: earnedMedal(league, progress) };
+  });
+}
+
+export type LeagueProgress = ReturnType<typeof getLeaguesProgress>[number];
 
 export function getCollectionProgress(collection: Collection, progress: SavedProgress) {
   let completed = 0;

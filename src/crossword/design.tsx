@@ -2,7 +2,7 @@ import type { PropsWithChildren } from 'react';
 import { Image, type ImageSourcePropType, Pressable, StyleSheet, Text, View, type StyleProp, type ViewStyle } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
-import type { CollectionId, EarnedBadge } from './puzzles';
+import type { CollectionId, EarnedBadge, EarnedMedal } from './puzzles';
 
 export const colors = {
   background: '#FAF7F1', outer: '#EDE5FA', ink: '#261C37', muted: '#665A73',
@@ -53,6 +53,13 @@ export function AwardBadge({ badge, large = false }: { badge: EarnedBadge; large
   </View>;
 }
 
+export function AwardMedal({ medal }: { medal: EarnedMedal }) {
+  return <View style={[styles.award, styles.largeAward]}>
+    <Text aria-hidden style={styles.medalIcon}>{medal.icon}</Text>
+    <Text style={[styles.awardText, styles.largeAwardText]}>{medal.title}</Text>
+  </View>;
+}
+
 export function IconButton({ label, icon, onPress, style, disabled = false }: {
   label: string;
   icon: string;
@@ -84,6 +91,7 @@ const styles = StyleSheet.create({
   largeAward: { gap: 8, paddingHorizontal: 11, paddingVertical: 7, borderRadius: 13 },
   largeAwardIcon: { width: 22, height: 22 },
   largeAwardText: { fontSize: 14, lineHeight: 19 },
+  medalIcon: { fontSize: 19, lineHeight: 22 },
   iconButton: { width: 44, height: 44, borderRadius: 14, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.white, borderColor: colors.border, borderWidth: 1 },
   icon: { color: colors.ink, fontSize: 25, fontWeight: '700', lineHeight: 31 },
   dim: { opacity: 0.45 },
