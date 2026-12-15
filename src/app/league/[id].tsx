@@ -21,13 +21,13 @@ export default function LeagueScreen() {
   </Frame>;
   if (!standing.unlocked) return <LockedLeague standing={standing} />;
 
-  const { league, completed, medal } = standing;
+  const { league, starterCompleted, medal } = standing;
   return <Frame>
     <ScrollView contentContainerStyle={styles.content}>
       <IconButton label="Назад" icon="‹" onPress={goBack} />
       <View style={styles.summary}>
         <Text accessibilityRole="header" style={styles.title}>{league.title}</Text>
-        <Text style={styles.status}>{league.size} × {league.size} · Розв’язано {completed} із {league.puzzles.length}</Text>
+        <Text style={styles.status}>{league.size} × {league.size} · Розв’язано {starterCompleted} із {league.starterIds.length}</Text>
         {medal && <AwardMedal medal={medal} />}
       </View>
       <Text accessibilityRole="header" style={styles.section}>Обери тему</Text>

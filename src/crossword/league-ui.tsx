@@ -1,7 +1,7 @@
 import { router } from 'expo-router';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
-import { AwardBadge, colors, common, Frame, tones } from './design';
+import { AwardBadge, colors, common, Frame, MedalIcon, tones } from './design';
 import { getCollectionProgress, type Collection, type LeagueId, type LeagueProgress, leagueUnlockCount, type SavedProgress } from './puzzles';
 
 const leagueTones = {
@@ -15,21 +15,28 @@ function lockLabel(standing: LeagueProgress) {
 }
 
 export function LeagueRow({ standing }: { standing: LeagueProgress }) {
-  const { league, unlocked, completed } = standing;
+  const { league, unlocked, starterCompleted, medal } = standing;
   const tone = leagueTones[league.id];
   const detail = unlocked
-    ? `${league.size} × ${league.size} · Розв’язано ${completed} із ${league.puzzles.length}`
+    ? `Розв’язано ${starterCompleted} із ${league.starterIds.length}`
     : lockLabel(standing);
 
-  return <Pressable accessibilityRole="button" accessibilityLabel={`${league.title}. ${detail}`}
+  return <Pressable accessibilityRole="button" accessibilityLabel={`${league.title}. ${detail}${medal ? '. ' + medal.title : ''}`}
     onPress={() => router.push({ pathname: '/league/[id]', params: { id: league.id } })}
     style={({ pressed }) => [styles.league, { backgroundColor: tone.paper }, pressed && common.pressed]}>
     <View style={[styles.emblem, { backgroundColor: tone.detail }]}>
-      <Text aria-hidden style={styles.medal}>{standing.medal ? league.icon : unlocked ? '✦' : '🔒'}</Text>
+      {medal ? <MedalIcon leagueId={league.id} size={34} /> : <Text aria-hidden style={styles.emblemText}>{unlocked ? '✦' : '🔒'}</Text>}
     </View>
-    <View style={styles.copy}>
+    <View style={[styles.copy, styles.leagueCopy]}>
       <Text style={[styles.leagueTitle, { color: tone.dark }]}>{league.title}</Text>
-      <Text style={[styles.leagueDetail, { color: tone.dark }]}>{detail}</Text>
+      <Text style={[styles.leagueDetail, { color: tone.dark }]}>
+        {unlocked ? `${league.size} × ${league.size} · ${detail}` : detail}
+      </Text>
+      <CardProgressBar
+        completed={unlocked ? starterCompleted : standing.prerequisite}
+        total={unlocked ? league.starterIds.length : leagueUnlockCount}
+        tone={tone}
+      />
     </View>
     <Text aria-hidden style={[styles.arrow, { color: tone.dark }]}>›</Text>
   </Pressable>;
@@ -40,7 +47,7 @@ export function LockedLeague({ standing }: { standing: LeagueProgress }) {
   const previous = league.id === 'silver' ? 'Бронзової' : 'Срібної';
   return <Frame>
     <View style={styles.locked}>
-      <Text aria-hidden style={styles.medal}>🔒</Text>
+      <Text aria-hidden style={styles.emblemText}>🔒</Text>
       <Text accessibilityRole="header" style={styles.lockTitle}>{league.title}</Text>
       <Text style={styles.lockProgress}>{lockLabel(standing)}</Text>
       <Text style={styles.lockDescription}>Розв’яжи {leagueUnlockCount} кросвордів {previous} ліги, щоб відкрити цю лігу.</Text>
@@ -58,7 +65,7 @@ export function LeagueCollections({ leagueId, collections, progress }: {
     {collections.map(collection => {
       const { completed, badge } = getCollectionProgress(collection, progress);
       const tone = tones[collection.color];
-      const status = `Розв’язано ${completed} з ${collection.puzzles.length}`;
+      const status = `Розв’язано ${completed} із ${collection.puzzles.length}`;
       return <Pressable key={collection.id} accessibilityRole="button"
         onPress={() => router.push({ pathname: '/collection/[id]', params: { id: collection.id, league: leagueId } })}
         accessibilityLabel={`${collection.title}. ${status}${badge ? '. Бейдж ' + badge.title : ''}`}
@@ -73,6 +80,7 @@ export function LeagueCollections({ leagueId, collections, progress }: {
         <View style={styles.copy}>
           <Text style={[styles.cardTitle, { color: tone.dark }]}>{collection.title}</Text>
           <Text style={[styles.leagueDetail, { color: tone.dark }]}>{status}</Text>
+          <CardProgressBar completed={completed} total={collection.puzzles.length} tone={tone} />
           {badge && <AwardBadge badge={badge} />}
         </View>
       </Pressable>;
@@ -80,11 +88,23 @@ export function LeagueCollections({ leagueId, collections, progress }: {
   </View>;
 }
 
+function CardProgressBar({ completed, total, tone }: {
+  completed: number; total: number; tone: (typeof tones)[keyof typeof tones];
+}) {
+  const percent = total > 0 ? Math.min(completed / total, 1) * 100 : 0;
+  return <View aria-hidden style={[styles.track, { backgroundColor: tone.detail }]}>
+    <View style={[styles.fill, { width: `${percent}%`, backgroundColor: tone.dark }]} />
+  </View>;
+}
+
 const styles = StyleSheet.create({
   league: { minHeight: 72, borderRadius: 17, padding: 11, flexDirection: 'row', gap: 10, alignItems: 'center' },
   emblem: { width: 43, height: 43, borderRadius: 12, alignItems: 'center', justifyContent: 'center' },
-  medal: { fontSize: 22, color: colors.darkPurple },
-  copy: { flexShrink: 1, gap: 3 },
+  emblemText: { fontSize: 22, color: colors.darkPurple },
+  copy: { minWidth: 0, gap: 4 },
+  leagueCopy: { flex: 1 },
+  track: { height: 6, borderRadius: 3, overflow: 'hidden', marginTop: 2 },
+  fill: { height: '100%', borderRadius: 3 },
   leagueTitle: { fontSize: 18, fontWeight: '900' },
   leagueDetail: { fontSize: 12, fontWeight: '700' },
   arrow: { marginLeft: 'auto', paddingHorizontal: 4, fontSize: 28, fontWeight: '800' },

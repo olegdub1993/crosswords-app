@@ -2,7 +2,7 @@ import type { PropsWithChildren } from 'react';
 import { Image, type ImageSourcePropType, Pressable, StyleSheet, Text, View, type StyleProp, type ViewStyle } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
-import type { CollectionId, EarnedBadge, EarnedMedal } from './puzzles';
+import type { CollectionId, EarnedBadge, EarnedMedal, LeagueId } from './puzzles';
 
 export const colors = {
   background: '#FAF7F1', outer: '#EDE5FA', ink: '#261C37', muted: '#665A73',
@@ -53,9 +53,22 @@ export function AwardBadge({ badge, large = false }: { badge: EarnedBadge; large
   </View>;
 }
 
+const medalIcons: Record<LeagueId, ImageSourcePropType> = {
+  bronze: require('../../assets/medals/bronze.png'),
+  silver: require('../../assets/medals/silver.png'),
+  gold: require('../../assets/medals/gold.png'),
+};
+
+export function MedalIcon({ leagueId, size = 36, muted = false }: {
+  leagueId: LeagueId; size?: number; muted?: boolean;
+}) {
+  return <Image aria-hidden source={medalIcons[leagueId]} resizeMode="contain"
+    style={[{ width: size, height: size }, muted && styles.dim]} />;
+}
+
 export function AwardMedal({ medal }: { medal: EarnedMedal }) {
   return <View style={[styles.award, styles.largeAward]}>
-    <Text aria-hidden style={styles.medalIcon}>{medal.icon}</Text>
+    <MedalIcon leagueId={medal.leagueId} />
     <Text style={[styles.awardText, styles.largeAwardText]}>{medal.title}</Text>
   </View>;
 }
@@ -93,7 +106,6 @@ const styles = StyleSheet.create({
   largeAward: { gap: 8, paddingHorizontal: 11, paddingVertical: 7, borderRadius: 13 },
   largeAwardIcon: { width: 36, height: 36 },
   largeAwardText: { fontSize: 14, lineHeight: 19 },
-  medalIcon: { fontSize: 19, lineHeight: 22 },
   iconButton: { width: 44, height: 44, borderRadius: 14, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.white, borderColor: colors.border, borderWidth: 1 },
   icon: { color: colors.ink, fontSize: 25, fontWeight: '700', lineHeight: 31 },
   dim: { opacity: 0.45 },

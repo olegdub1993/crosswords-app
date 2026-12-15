@@ -17,8 +17,8 @@ const bronzeBadgeCollections = longestTitlesFirst.filter(collection =>
   collection.badge.starterIds.every(id => bronzeStarterIds.has(id)),
 );
 
-const profileScenario = (title: string, completed: readonly string[]): Scenario =>
-  ({ title, destination: '/profile', completed });
+const achievementScenario = (title: string, completed: readonly string[]): Scenario =>
+  ({ title, destination: '/achievements', completed });
 
 const leagueScenario = (title: string, id: 'silver' | 'gold', completed: readonly string[]): Scenario =>
   ({ title, destination: { pathname: '/league/[id]', params: { id } }, completed });
@@ -36,10 +36,10 @@ const allStarters = [...silverAndBronze, ...gold.starterIds];
 
 export const scenarioGroups: { title: string; scenarios: Scenario[] }[] = [
   {
-    title: 'Бейджі в профілі',
+    title: 'Бейджі в досягненнях',
     scenarios: [
-      profileScenario('Без бейджів', []),
-      ...[1, 2, 3, 4, 10].map(count => profileScenario(
+      achievementScenario('Без бейджів', []),
+      ...[1, 2, 3, 4, 10].map(count => achievementScenario(
         count === 1 ? '1 бейдж' : count < 5 ? `${count} бейджі` : `${count} бейджів`,
         (count === 10 ? longestTitlesFirst : bronzeBadgeCollections.slice(0, count))
           .flatMap(collection => collection.badge.starterIds),
@@ -56,11 +56,11 @@ export const scenarioGroups: { title: string; scenarios: Scenario[] }[] = [
     ],
   },
   {
-    title: 'Медалі в профілі',
+    title: 'Медалі в досягненнях',
     scenarios: [
-      profileScenario('Бронзова медаль', bronze.starterIds),
-      profileScenario('Бронзова та Срібна медалі', silverAndBronze),
-      profileScenario('Усі три медалі', allStarters),
+      achievementScenario('Бронзова медаль', bronze.starterIds),
+      achievementScenario('Бронзова та Срібна медалі', silverAndBronze),
+      achievementScenario('Усі три медалі', allStarters),
     ],
   },
   {

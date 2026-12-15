@@ -49,14 +49,14 @@ export type CollectionId = (typeof themes)[number]['id'];
 export type EarnedBadge = { collectionId: CollectionId; title: string };
 
 const leagueDefinitions = [
-  { id: 'bronze', title: 'Бронзова ліга', goalLabel: '', size: 8, medal: 'Бронзова медаль', icon: '🥉' },
-  { id: 'silver', title: 'Срібна ліга', goalLabel: 'До Срібної ліги', size: 10, medal: 'Срібна медаль', icon: '🥈' },
-  { id: 'gold', title: 'Золота ліга', goalLabel: 'До Золотої ліги', size: 12, medal: 'Золота медаль', icon: '🥇' },
+  { id: 'bronze', title: 'Бронзова ліга', goalLabel: '', size: 8, medal: 'Бронзова медаль' },
+  { id: 'silver', title: 'Срібна ліга', goalLabel: 'До Срібної ліги', size: 10, medal: 'Срібна медаль' },
+  { id: 'gold', title: 'Золота ліга', goalLabel: 'До Золотої ліги', size: 12, medal: 'Золота медаль' },
 ] as const;
 
 type LeagueDefinition = (typeof leagueDefinitions)[number];
 export type LeagueId = LeagueDefinition['id'];
-export type EarnedMedal = { leagueId: LeagueId; title: string; icon: string };
+export type EarnedMedal = { leagueId: LeagueId; title: string };
 export const leagueUnlockCount = 15;
 
 const catalogs: Record<LeagueId, typeof source> = { bronze: source, silver: silverSource, gold: goldSource };
@@ -150,7 +150,7 @@ export function earnedBadge(collection: Collection, progress: SavedProgress): Ea
 
 export function earnedMedal(league: League, progress: SavedProgress): EarnedMedal | undefined {
   if (league.starterIds.every(id => progress[id]?.complete)) {
-    return { leagueId: league.id, title: league.medal, icon: league.icon };
+    return { leagueId: league.id, title: league.medal };
   }
 }
 
@@ -163,7 +163,8 @@ export function getLeaguesProgress(progress: SavedProgress) {
     const unlocked = index === 0 || (previousUnlocked && prerequisite >= leagueUnlockCount);
     previousCompleted = completed;
     previousUnlocked = unlocked;
-    return { league, prerequisite, completed, unlocked, medal: earnedMedal(league, progress) };
+    const starterCompleted = league.starterIds.filter(id => progress[id]?.complete).length;
+    return { league, prerequisite, completed, starterCompleted, unlocked, medal: earnedMedal(league, progress) };
   });
 }
 
