@@ -1,6 +1,8 @@
 import type { PropsWithChildren } from 'react';
-import { Pressable, StyleSheet, Text, View, type StyleProp, type ViewStyle } from 'react-native';
+import { Image, type ImageSourcePropType, Pressable, StyleSheet, Text, View, type StyleProp, type ViewStyle } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
+
+import type { CollectionId, EarnedBadge } from './puzzles';
 
 export const colors = {
   background: '#FAF7F1', outer: '#EDE5FA', ink: '#261C37', muted: '#665A73',
@@ -31,10 +33,23 @@ export function Mark() {
   </View>;
 }
 
-export function AwardBadge({ title }: { title: string }) {
-  return <View style={styles.award}>
-    <Text aria-hidden style={styles.awardIcon}>✦</Text>
-    <Text style={styles.awardText}>{title}</Text>
+const awardIcons: Record<CollectionId, ImageSourcePropType> = {
+  nature: require('../../assets/badges/nature.png'),
+  food: require('../../assets/badges/food.png'),
+  travel: require('../../assets/badges/travel.png'),
+  home: require('../../assets/badges/home.png'),
+  weather: require('../../assets/badges/weather.png'),
+  science: require('../../assets/badges/science.png'),
+  sport: require('../../assets/badges/sport.png'),
+  history: require('../../assets/badges/history.png'),
+  music: require('../../assets/badges/music.png'),
+  cinema: require('../../assets/badges/cinema.png'),
+};
+
+export function AwardBadge({ badge, large = false }: { badge: EarnedBadge; large?: boolean }) {
+  return <View style={[styles.award, large && styles.largeAward]}>
+    <Image aria-hidden source={awardIcons[badge.collectionId]} style={[styles.awardIcon, large && styles.largeAwardIcon]} />
+    <Text style={[styles.awardText, large && styles.largeAwardText]}>{badge.title}</Text>
   </View>;
 }
 
@@ -64,8 +79,11 @@ const styles = StyleSheet.create({
   mark: { width: 38, height: 38, padding: 9, backgroundColor: colors.purple, borderRadius: 12, flexDirection: 'row', flexWrap: 'wrap', gap: 2 },
   dot: { width: 9, height: 9, borderRadius: 2 },
   award: { alignSelf: 'flex-start', maxWidth: '100%', flexDirection: 'row', alignItems: 'center', gap: 5, paddingHorizontal: 7, paddingVertical: 4, borderRadius: 10, backgroundColor: '#FFE7A3' },
-  awardIcon: { color: '#573715', fontSize: 12, lineHeight: 15 },
+  awardIcon: { width: 15, height: 15 },
   awardText: { flexShrink: 1, color: '#573715', fontSize: 11, fontWeight: '800', lineHeight: 15 },
+  largeAward: { gap: 8, paddingHorizontal: 11, paddingVertical: 7, borderRadius: 13 },
+  largeAwardIcon: { width: 22, height: 22 },
+  largeAwardText: { fontSize: 14, lineHeight: 19 },
   iconButton: { width: 44, height: 44, borderRadius: 14, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.white, borderColor: colors.border, borderWidth: 1 },
   icon: { color: colors.ink, fontSize: 25, fontWeight: '700', lineHeight: 31 },
   dim: { opacity: 0.45 },

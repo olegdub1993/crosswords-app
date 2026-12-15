@@ -4,7 +4,7 @@ import { Platform, Pressable, ScrollView, StyleSheet, Text, useWindowDimensions,
 
 import { AwardBadge, colors, common, Frame, IconButton, tones } from './design';
 import { useProgress } from './progress';
-import { cellKey, emptyProgress, findSolvedWords, isLetter, isPuzzleComplete, keyboard, type Cell, type Collection, type Puzzle, puzzles, type Word } from './puzzles';
+import { cellKey, emptyProgress, findSolvedWords, isLetter, isPuzzleComplete, keyboard, type Cell, type Collection, type EarnedBadge, type Puzzle, puzzles, type Word } from './puzzles';
 
 export function PuzzleGame({ puzzle, collection }: { puzzle: Puzzle; collection?: Collection }) {
   const { progress, visit, update, error } = useProgress();
@@ -14,7 +14,7 @@ export function PuzzleGame({ puzzle, collection }: { puzzle: Puzzle; collection?
   const [selected, setSelected] = useState(() => firstBlank(puzzle.words[0]));
   const [checked, setChecked] = useState<string[]>([]);
   const [message, setMessage] = useState('');
-  const [newBadge, setNewBadge] = useState<string>();
+  const [newBadge, setNewBadge] = useState<EarnedBadge>();
   const solvedWords = findSolvedWords(puzzle, saved);
   const done = solvedWords.length;
   const solvedCells = new Set(solvedWords.flatMap(word => word.cells));
@@ -178,7 +178,7 @@ export function PuzzleGame({ puzzle, collection }: { puzzle: Puzzle; collection?
         <Text style={styles.winText}>Усі {puzzle.words.length} слів на своїх місцях.</Text>
         {newBadge && <View style={styles.winAward}>
           <Text accessibilityLiveRegion="polite" style={styles.winText}>Здобуто бейдж</Text>
-          <AwardBadge title={newBadge} />
+          <AwardBadge badge={newBadge} large />
         </View>}
         <Pressable accessibilityRole="button"
           onPress={() => nextPuzzle ? router.replace({

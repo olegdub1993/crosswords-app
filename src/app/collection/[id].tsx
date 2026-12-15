@@ -34,7 +34,7 @@ export default function CollectionScreen() {
         <View style={styles.heroCopy}>
           <Text accessibilityRole="header" style={[styles.title, { color: tone.dark }]}>{collection.title}</Text>
           <Text style={[styles.progress, { color: tone.dark }]}>Розв’язано {completed} з {collection.puzzles.length}</Text>
-          {badge && <AwardBadge title={badge} />}
+          {badge && <AwardBadge badge={badge} />}
         </View>
         <View aria-hidden style={[styles.heroTile, { backgroundColor: tone.detail, borderColor: tone.art }]}>
           <Text style={[styles.glyph, { color: tone.dark }]}>{collection.glyph}</Text>

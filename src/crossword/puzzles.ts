@@ -43,6 +43,7 @@ const themes = [
 ] as const satisfies readonly { id: string; title: string; color: Color; glyph: string; badge: ThemeBadge }[];
 
 export type CollectionId = (typeof themes)[number]['id'];
+export type EarnedBadge = { collectionId: CollectionId; title: string };
 
 export const cellKey = (row: number, col: number) => row + '-' + col;
 
@@ -112,8 +113,10 @@ export function isPuzzleComplete(puzzle: Puzzle, progress?: Progress) {
   return !!progress && (progress.complete === true || findSolvedWords(puzzle, progress).length === puzzle.words.length);
 }
 
-export function earnedBadge(collection: Collection, progress: SavedProgress) {
-  if (collection.badge.starterIds.every(id => progress[id]?.complete)) return collection.badge.title;
+export function earnedBadge(collection: Collection, progress: SavedProgress): EarnedBadge | undefined {
+  if (collection.badge.starterIds.every(id => progress[id]?.complete)) {
+    return { collectionId: collection.id, title: collection.badge.title };
+  }
 }
 
 export function getCollectionProgress(collection: Collection, progress: SavedProgress) {

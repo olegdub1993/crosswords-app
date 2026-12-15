@@ -4,7 +4,7 @@ import { Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View } fr
 
 import { AwardBadge, colors, common, Frame, IconButton, Mark, tones } from './design';
 import { useProgress } from './progress';
-import { collections, dailyPuzzle, getCollectionProgress, isPuzzleComplete, type Collection, puzzles } from './puzzles';
+import { collections, dailyPuzzle, getCollectionProgress, isPuzzleComplete, type Collection, type EarnedBadge, puzzles } from './puzzles';
 
 export function Library({ archive = false }: { archive?: boolean }) {
   const [date, setDate] = useState(() => new Date());
@@ -28,10 +28,18 @@ export function Library({ archive = false }: { archive?: boolean }) {
         {archive
           ? <IconButton label="На головну" icon="‹" onPress={() => router.canGoBack() ? router.back() : router.replace('/')} />
           : <View style={styles.brand}><Mark /><Text style={styles.brandText}>перетин</Text></View>}
-        <View style={styles.progressChip} accessibilityLabel={`Розгадано ${done} із ${puzzles.length}`}>
-          <Text style={styles.progressStar}>✦</Text>
-          <Text style={styles.progressText}>{done}/{puzzles.length}</Text>
-        </View>
+        {archive
+          ? <View style={styles.progressChip} accessibilityLabel={`Розгадано ${done} із ${puzzles.length}`}>
+              <Text style={styles.progressStar}>✦</Text>
+              <Text style={styles.progressText}>{done}/{puzzles.length}</Text>
+            </View>
+          : <Pressable accessibilityRole="button" accessibilityLabel="Профіль"
+              accessibilityHint={`Розв’язано ${done} із ${puzzles.length}`}
+              onPress={() => router.push('/profile')}
+              style={({ pressed }) => [styles.progressChip, styles.profileButton, pressed && common.pressed]}>
+              <Text style={styles.profileLabel}>Профіль</Text>
+              <Text style={[styles.progressText, styles.profileCount]}>{done}/{puzzles.length}</Text>
+            </Pressable>}
       </View>
       <View style={styles.intro}>
         <Text accessibilityRole="header" style={[styles.heading, width < 370 && { fontSize: 37 }]}>
@@ -83,12 +91,12 @@ function HeroArt() {
   </View>;
 }
 
-function ThemeCard({ collection, completed, badge }: { collection: Collection; completed: number; badge?: string }) {
+function ThemeCard({ collection, completed, badge }: { collection: Collection; completed: number; badge?: EarnedBadge }) {
   const tone = tones[collection.color];
   const status = `Розв’язано ${completed} з ${collection.puzzles.length}`;
   return <Pressable accessibilityRole="button"
     onPress={() => router.push({ pathname: '/collection/[id]', params: { id: collection.id } })}
-    accessibilityLabel={`${collection.title}. ${status}${badge ? '. Бейдж ' + badge : ''}`}
+    accessibilityLabel={`${collection.title}. ${status}${badge ? '. Бейдж ' + badge.title : ''}`}
     style={({ pressed }) => [styles.card, { backgroundColor: tone.paper }, pressed && common.pressed]}>
     <View pointerEvents="none" style={styles.cardArt}>
       <View style={[styles.cardShape, { backgroundColor: tone.art }]} />
@@ -100,7 +108,7 @@ function ThemeCard({ collection, completed, badge }: { collection: Collection; c
     <View style={styles.cardCopy}>
       <Text style={[styles.cardTitle, { color: tone.dark }]}>{collection.title}</Text>
       <Text style={[styles.cardMeta, { color: tone.dark }]}>{status}</Text>
-      {badge && <AwardBadge title={badge} />}
+      {badge && <AwardBadge badge={badge} />}
     </View>
   </Pressable>;
 }
@@ -113,6 +121,9 @@ const styles = StyleSheet.create({
   progressChip: { flexDirection: 'row', alignItems: 'center', gap: 6, backgroundColor: '#F0E6FD', paddingHorizontal: 12, paddingVertical: 7, borderRadius: 20 },
   progressStar: { color: colors.purple, fontSize: 16 },
   progressText: { color: '#543489', fontWeight: '900', fontSize: 13 },
+  profileButton: { minHeight: 44, borderRadius: 14, gap: 7, paddingHorizontal: 9 },
+  profileLabel: { color: colors.purple, fontWeight: '800', fontSize: 14 },
+  profileCount: { borderRadius: 8, backgroundColor: colors.white, paddingHorizontal: 5, paddingVertical: 3, fontSize: 12 },
   intro: { gap: 2, marginTop: 2, marginBottom: 1 },
   heading: { color: colors.ink, fontSize: 44, fontWeight: '900', letterSpacing: -2.5 },
   accent: { color: colors.purple },

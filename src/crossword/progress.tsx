@@ -1,6 +1,6 @@
 import { createContext, type PropsWithChildren, useCallback, useContext, useEffect, useRef, useState } from 'react';
 
-import { collections, earnedBadge, emptyProgress, isPuzzleComplete, readProgress, type Progress, type Puzzle, type SavedProgress } from './puzzles';
+import { collections, earnedBadge, emptyProgress, isPuzzleComplete, readProgress, type EarnedBadge, type Progress, type Puzzle, type SavedProgress } from './puzzles';
 import { loadProgress, saveProgress } from './storage';
 
 const ProgressContext = createContext<{
@@ -8,7 +8,7 @@ const ProgressContext = createContext<{
   error: boolean;
   progress: SavedProgress;
   visit: (puzzle: Puzzle) => void;
-  update: (puzzle: Puzzle, value: Pick<Progress, 'letters' | 'revealed'>) => string | undefined;
+  update: (puzzle: Puzzle, value: Pick<Progress, 'letters' | 'revealed'>) => EarnedBadge | undefined;
 } | null>(null);
 
 export function ProgressProvider({ children }: PropsWithChildren) {
