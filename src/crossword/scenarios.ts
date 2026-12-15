@@ -1,6 +1,6 @@
 import type { Href } from 'expo-router';
 
-import { collections, leagues, puzzles, type League, type SavedProgress } from './puzzles';
+import { leagues, puzzles, type League, type SavedProgress } from './puzzles';
 
 type Scenario = {
   title: string;
@@ -11,11 +11,10 @@ type Scenario = {
 
 const [bronze, silver, gold] = leagues;
 const puzzlesById = new Map(puzzles.map(puzzle => [puzzle.id, puzzle]));
-const longestTitlesFirst = [...collections].sort((a, b) => b.badge.title.length - a.badge.title.length);
-const bronzeStarterIds = new Set(bronze.starterIds);
-const bronzeBadgeCollections = longestTitlesFirst.filter(collection =>
-  collection.badge.starterIds.every(id => bronzeStarterIds.has(id)),
-);
+const longestTitlesFirst = [...bronze.collections].sort((a, b) => b.badge.title.length - a.badge.title.length);
+const [bronzeNature] = bronze.collections;
+const [silverNature] = silver.collections;
+const [goldNature] = gold.collections;
 
 const achievementScenario = (title: string, completed: readonly string[]): Scenario =>
   ({ title, destination: '/achievements', completed });
@@ -48,9 +47,12 @@ export const scenarioGroups: { title: string; scenarios: Scenario[] }[] = [
       achievementScenario('Без бейджів', []),
       ...[1, 2, 3, 4, 10].map(count => achievementScenario(
         count === 1 ? '1 бейдж' : count < 5 ? `${count} бейджі` : `${count} бейджів`,
-        (count === 10 ? longestTitlesFirst : bronzeBadgeCollections.slice(0, count))
-          .flatMap(collection => collection.badge.starterIds),
+        longestTitlesFirst.slice(0, count).flatMap(collection => collection.badgePuzzleIds),
       )),
+      achievementScenario('Срібна відзнака Натураліста без бронзової', [...justUnlockedSilver, ...silverNature.badgePuzzleIds]),
+      achievementScenario('Усі відзнаки Натураліста', [
+        ...justUnlockedSilver, ...justUnlockedGold, ...bronzeNature.badgePuzzleIds, ...silverNature.badgePuzzleIds, ...goldNature.badgePuzzleIds,
+      ]),
     ],
   },
   {
@@ -73,7 +75,8 @@ export const scenarioGroups: { title: string; scenarios: Scenario[] }[] = [
   {
     title: 'Одна літера до нагороди',
     scenarios: [
-      finishScenario('Отримати тематичний бейдж', longestTitlesFirst[0].badge.starterIds, longestTitlesFirst[0].badge.starterIds[0]),
+      finishScenario('Отримати бронзову відзнаку за тему', longestTitlesFirst[0].badgePuzzleIds, longestTitlesFirst[0].badgePuzzleIds[0]),
+      finishScenario('Отримати срібну відзнаку за тему', [...justUnlockedSilver, ...silverNature.badgePuzzleIds], silverNature.badgePuzzleIds[0]),
       finishScenario('Отримати Срібну медаль', [...justUnlockedSilver, ...silver.starterIds], 'silver-nature-1'),
       finishScenario('Отримати бейдж і Бронзову медаль', bronze.starterIds, bronze.starterIds[0]),
       finishScenario('Отримати Золоту медаль', allStarters, gold.starterIds[0]),

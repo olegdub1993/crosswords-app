@@ -1,8 +1,8 @@
 import { router } from 'expo-router';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
-import { AwardBadge, colors, common, Frame, MedalIcon, tones } from './design';
-import { getCollectionProgress, type Collection, type LeagueId, type LeagueProgress, type SavedProgress } from './puzzles';
+import { AwardBadge, badgeTiers, colors, common, Frame, MedalIcon, tones } from './design';
+import { getCollectionProgress, type LeagueCollection, type LeagueId, type LeagueProgress, type SavedProgress } from './puzzles';
 
 const leagueTones = {
   bronze: tones.peach,
@@ -59,7 +59,7 @@ export function LockedLeague({ standing }: { standing: LeagueProgress }) {
 }
 
 export function LeagueCollections({ leagueId, collections, progress }: {
-  leagueId: LeagueId; collections: Collection[]; progress: SavedProgress;
+  leagueId: LeagueId; collections: LeagueCollection[]; progress: SavedProgress;
 }) {
   return <View style={styles.cards}>
     {collections.map(collection => {
@@ -68,7 +68,7 @@ export function LeagueCollections({ leagueId, collections, progress }: {
       const status = `Розв’язано ${completed} із ${collection.puzzles.length}`;
       return <Pressable key={collection.id} accessibilityRole="button"
         onPress={() => router.push({ pathname: '/collection/[id]', params: { id: collection.id, league: leagueId } })}
-        accessibilityLabel={`${collection.title}. ${status}${badge ? '. Бейдж ' + badge.title : ''}`}
+        accessibilityLabel={`${collection.title}. ${status}${badge ? `. Бейдж ${badge.title}, ${badgeTiers[badge.leagueId].label}` : ''}`}
         style={({ pressed }) => [styles.card, { backgroundColor: tone.paper }, pressed && common.pressed]}>
         <View pointerEvents="none" style={styles.cardArt}>
           <View style={[styles.cardShape, { backgroundColor: tone.art }]} />

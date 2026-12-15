@@ -20,33 +20,32 @@ const difficulties = {
   hard: { label: 'Складний', order: 2 },
 };
 
-type ThemeBadge = { title: string; starterIds: readonly [string, string, string, string, string] };
+type ThemeBadge = { title: string; legacyStarterIds: readonly [string, string, string, string, string] };
 
 const themes = [
   { id: 'nature', title: 'Природа', color: 'mint', glyph: 'Л',
-    badge: { title: 'Натураліст', starterIds: ['forest', 'forest-animals', 'wildflowers', 'by-the-water', 'trees'] } },
+    badge: { title: 'Натураліст', legacyStarterIds: ['forest', 'forest-animals', 'wildflowers', 'by-the-water', 'trees'] } },
   { id: 'food', title: 'Смаки', color: 'peach', glyph: 'Ї',
-    badge: { title: 'Гурман', starterIds: ['table', 'morning', 'garden', 'dessert', 'ukrainian-table'] } },
+    badge: { title: 'Гурман', legacyStarterIds: ['table', 'morning', 'garden', 'dessert', 'ukrainian-table'] } },
   { id: 'travel', title: 'Подорожі', color: 'sky', glyph: 'М',
-    badge: { title: 'Мандрівник', starterIds: ['road', 'station', 'city-walk', 'mountain-trip', 'sea-trip'] } },
+    badge: { title: 'Мандрівник', legacyStarterIds: ['road', 'station', 'city-walk', 'mountain-trip', 'sea-trip'] } },
   { id: 'home', title: 'Затишок', color: 'yellow', glyph: 'Ґ',
-    badge: { title: 'Майстер затишку', starterIds: ['home', 'kitchen', 'living-room', 'handmade', 'houseplants'] } },
+    badge: { title: 'Майстер затишку', legacyStarterIds: ['home', 'kitchen', 'living-room', 'handmade', 'houseplants'] } },
   { id: 'weather', title: 'Погода', color: 'lilac', glyph: 'Д',
-    badge: { title: 'Метеоролог', starterIds: ['weather', 'forecast', 'winter-weather', 'rainstorm', 'seasons'] } },
+    badge: { title: 'Метеоролог', legacyStarterIds: ['weather', 'forecast', 'winter-weather', 'rainstorm', 'seasons'] } },
   { id: 'science', title: 'Наука', color: 'sky', glyph: 'Н',
-    badge: { title: 'Науковець', starterIds: ['space', 'chemistry', 'physics', 'biology', 'mathematics'] } },
+    badge: { title: 'Науковець', legacyStarterIds: ['space', 'chemistry', 'physics', 'biology', 'mathematics'] } },
   { id: 'sport', title: 'Спорт', color: 'mint', glyph: 'С',
-    badge: { title: 'Спортсмен', starterIds: ['football', 'court', 'athletics', 'water-sport', 'winter-sport'] } },
+    badge: { title: 'Спортсмен', legacyStarterIds: ['football', 'court', 'athletics', 'water-sport', 'winter-sport'] } },
   { id: 'history', title: 'Історія України', color: 'yellow', glyph: 'І',
-    badge: { title: 'Знавець історії України', starterIds: ['princely-era', 'cossack-era', 'symbols', 'historic-places', 'historical-sources'] } },
+    badge: { title: 'Знавець історії України', legacyStarterIds: ['princely-era', 'cossack-era', 'symbols', 'historic-places', 'historical-sources'] } },
   { id: 'music', title: 'Музика', color: 'lilac', glyph: '♫',
-    badge: { title: 'Меломан', starterIds: ['instruments', 'notation', 'on-stage', 'voice', 'studio'] } },
+    badge: { title: 'Меломан', legacyStarterIds: ['instruments', 'notation', 'on-stage', 'voice', 'studio'] } },
   { id: 'cinema', title: 'Кіно', color: 'peach', glyph: 'К',
-    badge: { title: 'Кінознавець', starterIds: ['on-set', 'genres', 'editing', 'theater', 'story'] } },
+    badge: { title: 'Кінознавець', legacyStarterIds: ['on-set', 'genres', 'editing', 'theater', 'story'] } },
 ] as const satisfies readonly { id: string; title: string; color: Color; glyph: string; badge: ThemeBadge }[];
 
 export type CollectionId = (typeof themes)[number]['id'];
-export type EarnedBadge = { collectionId: CollectionId; title: string };
 
 const leagueDefinitions = [
   { id: 'bronze', title: 'Бронзова ліга', goalLabel: '', size: 8, medal: 'Бронзова медаль', basePoints: 10, pointsToUnlock: 0 },
@@ -56,6 +55,7 @@ const leagueDefinitions = [
 
 type LeagueDefinition = (typeof leagueDefinitions)[number];
 export type LeagueId = LeagueDefinition['id'];
+export type EarnedBadge = { collectionId: CollectionId; leagueId: LeagueId; title: string };
 export type EarnedMedal = { leagueId: LeagueId; title: string };
 
 const catalogs: Record<LeagueId, typeof source> = { bronze: source, silver: silverSource, gold: goldSource };
@@ -108,9 +108,16 @@ function groupCollections(catalog: Puzzle[]) {
 
 export const leagues = leagueDefinitions.map(league => {
   const catalog = catalogs[league.id].map(puzzle => makePuzzle(puzzle, league));
-  return { ...league, starterIds: starterIds[league.id], puzzles: catalog, collections: groupCollections(catalog) };
+  const starters = new Set(starterIds[league.id]);
+  const collections = groupCollections(catalog).map(collection => ({
+    ...collection,
+    leagueId: league.id,
+    badgePuzzleIds: collection.puzzles.filter(puzzle => starters.has(puzzle.id)).map(puzzle => puzzle.id),
+  }));
+  return { ...league, starterIds: starterIds[league.id], puzzles: catalog, collections };
 });
 export type League = (typeof leagues)[number];
+export type LeagueCollection = League['collections'][number];
 
 export const puzzles = leagues.flatMap(league => league.puzzles);
 export const collections = groupCollections(puzzles);
@@ -143,9 +150,15 @@ export function isPuzzleComplete(puzzle: Puzzle, progress?: Progress) {
   return !!progress && (progress.complete === true || findSolvedWords(puzzle, progress).length === puzzle.words.length);
 }
 
-export function earnedBadge(collection: Collection, progress: SavedProgress): EarnedBadge | undefined {
-  if (collection.badge.starterIds.every(id => progress[id]?.complete)) {
-    return { collectionId: collection.id, title: collection.badge.title };
+export function getBadgeProgress(collection: LeagueCollection, progress: SavedProgress) {
+  const total = collection.badgePuzzleIds.length;
+  const completed = collection.badgePuzzleIds.filter(id => progress[id]?.complete).length;
+  return { total, completed, earned: total > 0 && completed === total };
+}
+
+export function earnedBadge(collection: LeagueCollection, progress: SavedProgress): EarnedBadge | undefined {
+  if (getBadgeProgress(collection, progress).earned) {
+    return { collectionId: collection.id, leagueId: collection.leagueId, title: collection.badge.title };
   }
 }
 
@@ -173,7 +186,7 @@ export function getLeaguesProgress(progress: SavedProgress, retainedAccess: read
 
 export type LeagueProgress = ReturnType<typeof getLeaguesProgress>[number];
 
-export function getCollectionProgress(collection: Collection, progress: SavedProgress) {
+export function getCollectionProgress(collection: LeagueCollection, progress: SavedProgress) {
   let completed = 0;
   let firstUnsolved: Puzzle | undefined;
   let mostRecent: Puzzle | undefined;

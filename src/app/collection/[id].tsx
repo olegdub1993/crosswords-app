@@ -1,10 +1,10 @@
 import { router, useLocalSearchParams } from 'expo-router';
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
-import { AwardBadge, colors, common, Frame, IconButton, tones } from '@/crossword/design';
+import { AwardBadge, badgeTiers, colors, common, Frame, IconButton, tones } from '@/crossword/design';
 import { LockedLeague } from '@/crossword/league-ui';
 import { useProgress } from '@/crossword/progress';
-import { getCollectionProgress, isPuzzleComplete } from '@/crossword/puzzles';
+import { getBadgeProgress, getCollectionProgress, isPuzzleComplete } from '@/crossword/puzzles';
 
 export default function CollectionScreen() {
   const { id, league: leagueId = 'bronze' } = useLocalSearchParams<{ id: string; league?: string }>();
@@ -28,8 +28,8 @@ export default function CollectionScreen() {
   const goBack = () => router.canGoBack() ? router.back() : router.replace({ pathname: '/league/[id]', params: { id: league.id } });
   const tone = tones[collection.color];
   const { completed, resume, badge } = getCollectionProgress(collection, progress);
-  const badgeIds = new Set<string>(collection.badge.starterIds);
-  const badgeLevelsInLeague = collection.puzzles.filter(puzzle => badgeIds.has(puzzle.id)).length;
+  const badgeProgress = getBadgeProgress(collection, progress);
+  const badgeIds = new Set(collection.badgePuzzleIds);
   const openPuzzle = (id: string) => router.push({
     pathname: '/puzzle/[id]',
     params: { id, fromCollection: collection.id },
@@ -44,8 +44,8 @@ export default function CollectionScreen() {
           <Text style={[styles.progress, { color: tone.dark }]}>{league.title} · {league.size} × {league.size}</Text>
           <Text style={[styles.progress, { color: tone.dark }]}>Розв’язано {completed} з {collection.puzzles.length}</Text>
           {badge && <AwardBadge badge={badge} />}
-          {!badge && badgeLevelsInLeague > 0 && badgeLevelsInLeague < badgeIds.size &&
-            <Text style={[styles.progress, { color: tone.dark }]}>Завдання для бейджа є в Бронзовій і Срібній лігах.</Text>}
+          {!badge && badgeProgress.total > 0 &&
+            <Text style={[styles.progress, { color: tone.dark }]}>Відзнака «{badgeTiers[league.id].label}» · {badgeProgress.completed} із {badgeProgress.total}</Text>}
         </View>
         <View aria-hidden style={[styles.heroTile, { backgroundColor: tone.detail, borderColor: tone.art }]}>
           <Text style={[styles.glyph, { color: tone.dark }]}>{collection.glyph}</Text>
@@ -66,7 +66,7 @@ export default function CollectionScreen() {
             puzzle.difficulty.label,
             `${points} балів`,
             !complete && status,
-            !badge && badgeIds.has(puzzle.id) && 'Для бейджа',
+            !badge && !complete && badgeIds.size < collection.puzzles.length && badgeIds.has(puzzle.id) && 'Для бейджа',
           ].filter(Boolean).join(' · ');
           return <Pressable key={puzzle.id} accessibilityRole="button"
             accessibilityLabel={`${puzzle.title}, ${complete ? 'Розв’язано, ' : ''}${details}`}

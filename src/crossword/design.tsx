@@ -18,6 +18,12 @@ export const tones = {
   lilac: { paper: '#EDDBFF', dark: '#553280', art: '#AE82E9', detail: '#F9EEFF' },
 };
 
+export const badgeTiers = {
+  bronze: { label: 'Бронза', paper: '#F8E6D7', dark: '#693B26', border: '#B9754B' },
+  silver: { label: 'Срібло', paper: '#E7EDF5', dark: '#34455D', border: '#879CB2' },
+  gold: { label: 'Золото', paper: '#FCE9B5', dark: '#614100', border: '#B98A28' },
+};
+
 export function Frame({ children }: PropsWithChildren) {
   return <View style={styles.outer}>
     <SafeAreaView style={styles.frame}>{children}</SafeAreaView>
@@ -46,10 +52,26 @@ const awardIcons: Record<CollectionId, ImageSourcePropType> = {
   cinema: require('../../assets/badges/cinema.png'),
 };
 
+export function ThemeBadgeIcon({ collectionId, leagueId, size = 24 }: {
+  collectionId: CollectionId; leagueId?: LeagueId; size?: number;
+}) {
+  const tier = leagueId ? badgeTiers[leagueId] : undefined;
+  return <View aria-hidden style={[styles.badgeIcon, {
+    width: size + 6, height: size + 6, borderRadius: size / 3,
+    backgroundColor: tier?.paper ?? colors.background, borderColor: tier?.border ?? colors.border,
+  }]}>
+    <Image source={awardIcons[collectionId]} style={{ width: size, height: size }} />
+  </View>;
+}
+
 export function AwardBadge({ badge, large = false }: { badge: EarnedBadge; large?: boolean }) {
-  return <View style={[styles.award, styles.themeBadge, large && styles.largeAward]}>
-    <Image aria-hidden source={awardIcons[badge.collectionId]} style={[styles.awardIcon, large && styles.largeAwardIcon]} />
-    <Text style={[styles.awardText, styles.themeBadgeText, large && styles.largeAwardText]}>{badge.title}</Text>
+  const tier = badgeTiers[badge.leagueId];
+  return <View style={[styles.award, styles.themeBadge, { borderColor: tier.border }, large && styles.largeAward]}>
+    <ThemeBadgeIcon collectionId={badge.collectionId} leagueId={badge.leagueId} size={large ? 36 : 20} />
+    <View style={styles.themeBadgeCopy}>
+      <Text style={[styles.awardText, styles.themeBadgeText, large && styles.largeAwardText]}>{badge.title}</Text>
+      <Text style={[styles.themeBadgeTier, { color: tier.dark }]}>{tier.label}</Text>
+    </View>
   </View>;
 }
 
@@ -100,11 +122,12 @@ const styles = StyleSheet.create({
   dot: { width: 9, height: 9, borderRadius: 2 },
   award: { alignSelf: 'flex-start', maxWidth: '100%', flexDirection: 'row', alignItems: 'center', gap: 5, paddingHorizontal: 7, paddingVertical: 4, borderRadius: 10, backgroundColor: '#FFE7A3' },
   themeBadge: { backgroundColor: colors.white, borderWidth: 1, borderColor: colors.border },
+  badgeIcon: { borderWidth: 2, alignItems: 'center', justifyContent: 'center' },
+  themeBadgeCopy: { flexShrink: 1, minWidth: 0 },
   themeBadgeText: { color: colors.ink },
-  awardIcon: { width: 24, height: 24 },
+  themeBadgeTier: { fontSize: 11, fontWeight: '800' },
   awardText: { flexShrink: 1, color: '#573715', fontSize: 11, fontWeight: '800', lineHeight: 15 },
   largeAward: { gap: 8, paddingHorizontal: 11, paddingVertical: 7, borderRadius: 13 },
-  largeAwardIcon: { width: 36, height: 36 },
   largeAwardText: { fontSize: 14, lineHeight: 19 },
   iconButton: { width: 44, height: 44, borderRadius: 14, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.white, borderColor: colors.border, borderWidth: 1 },
   icon: { color: colors.ink, fontSize: 25, fontWeight: '700', lineHeight: 31 },

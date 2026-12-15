@@ -247,7 +247,7 @@ export function PuzzleGame({ puzzle, collection, league }: { puzzle: Puzzle; col
         <Text style={styles.winText}>Усі {puzzle.words.length} слів на своїх місцях.</Text>
         {awards && <Text accessibilityLiveRegion="polite" style={styles.winText}>+{awards.points} балів</Text>}
         {awards?.badge && <View style={styles.winAward}>
-          <Text accessibilityLiveRegion="polite" style={styles.winText}>Здобуто бейдж</Text>
+          <Text accessibilityLiveRegion="polite" style={styles.winText}>Здобуто відзнаку за тему</Text>
           <AwardBadge badge={awards.badge} large />
         </View>}
         {awards?.medal && <View style={styles.winAward}>

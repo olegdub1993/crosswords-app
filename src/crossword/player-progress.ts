@@ -1,5 +1,5 @@
 import previousPoints from './previous-crossword-points.json';
-import { getLeaguesProgress, isPuzzleComplete, leagues, puzzles, readSavedPuzzles, type LeagueId, type SavedProgress } from './puzzles';
+import { collections, getLeaguesProgress, isPuzzleComplete, leagues, puzzles, readSavedPuzzles, type CollectionId, type LeagueId, type SavedProgress } from './puzzles';
 
 const legacyUnlockCount = 15;
 const previousSilverThreshold = 210;
@@ -8,14 +8,15 @@ const historicalPoints: Readonly<Partial<Record<string, number>>> = previousPoin
 export const letterHintCost = 1;
 
 export type PlayerProgress = {
-  version: 5;
+  version: 6;
   progress: SavedProgress;
   retainedAccess: LeagueId[];
+  legacyBadges: CollectionId[];
   coins: number;
 };
 
 export function newPlayerProgress(progress: SavedProgress = {}): PlayerProgress {
-  return { version: 5, progress, retainedAccess: [], coins: 5 };
+  return { version: 6, progress, retainedAccess: [], legacyBadges: [], coins: 5 };
 }
 
 function readLegacyScores(value: unknown): SavedProgress {
@@ -29,11 +30,16 @@ function readLegacyScores(value: unknown): SavedProgress {
   return progress;
 }
 
+function readLegacyBadges(progress: SavedProgress): CollectionId[] {
+  return collections.filter(collection => collection.badge.legacyStarterIds.every(id => progress[id]?.complete))
+    .map(collection => collection.id);
+}
+
 export function readPlayerProgress(raw: string | null): PlayerProgress {
   if (!raw) return newPlayerProgress();
   const document = JSON.parse(raw);
-  if ([2, 3, 4, 5].includes(document?.version)) {
-    const progress = document.version === 5 ? readSavedPuzzles(document.progress) : readLegacyScores(document.progress);
+  if ([2, 3, 4, 5, 6].includes(document?.version)) {
+    const progress = document.version >= 5 ? readSavedPuzzles(document.progress) : readLegacyScores(document.progress);
     const access: unknown = document.retainedAccess;
     const retainedAccess = leagues.filter(league => Array.isArray(access) && access.includes(league.id)).map(league => league.id);
     if (document.version < 4) {
@@ -44,8 +50,11 @@ export function readPlayerProgress(raw: string | null): PlayerProgress {
         retainedAccess.push('gold');
       }
     }
+    const storedBadges: unknown = document.legacyBadges;
+    const legacyBadges = document.version < 6 ? readLegacyBadges(progress)
+      : collections.filter(({ id }) => Array.isArray(storedBadges) && storedBadges.includes(id)).map(({ id }) => id);
     const coins = Number.isSafeInteger(document.coins) && document.coins >= 0 ? document.coins : 0;
-    return { version: 5, progress, retainedAccess, coins };
+    return { version: 6, progress, retainedAccess, legacyBadges, coins };
   }
 
   const progress = readLegacyScores(document);
@@ -55,5 +64,5 @@ export function readPlayerProgress(raw: string | null): PlayerProgress {
     if (completed < legacyUnlockCount) break;
     retainedAccess.push(leagues[index + 1].id);
   }
-  return { ...newPlayerProgress(progress), retainedAccess };
+  return { ...newPlayerProgress(progress), retainedAccess, legacyBadges: readLegacyBadges(progress) };
 }
