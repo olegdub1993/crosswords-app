@@ -6,6 +6,12 @@ import { AwardBadge, AwardMedal, colors, common, Frame, IconButton, tones } from
 import { type PuzzleAwards, useProgress } from './progress';
 import { cellKey, emptyProgress, findSolvedWords, isLetter, isPuzzleComplete, keyboard, type Cell, type Collection, type League, type Puzzle, type Word } from './puzzles';
 
+const boardPadding = 8;
+const cellGap = 3;
+const screenBottomPadding = 15;
+const boardInset = 2 * boardPadding - cellGap;
+const minOverviewCellSize = 24;
+
 export function PuzzleGame({ puzzle, collection, league }: { puzzle: Puzzle; collection?: Collection; league: League }) {
   const { progress, visit, update, error } = useProgress();
   const { width, height } = useWindowDimensions();
@@ -18,8 +24,8 @@ export function PuzzleGame({ puzzle, collection, league }: { puzzle: Puzzle; col
   const [zoomed, setZoomed] = useState(false);
   const vertical = useRef<ComponentRef<typeof ScrollView>>(null);
   const horizontal = useRef<ComponentRef<typeof ScrollView>>(null);
-  const boardTop = useRef(0);
-  const viewportHeight = useRef(0);
+  const [boardTop, setBoardTop] = useState(0);
+  const [viewportHeight, setViewportHeight] = useState(0);
   const offsets = useRef({ x: 0, y: 0 });
   const solvedWords = findSolvedWords(puzzle, saved);
   const done = solvedWords.length;
@@ -28,8 +34,12 @@ export function PuzzleGame({ puzzle, collection, league }: { puzzle: Puzzle; col
   useFocusEffect(useCallback(() => { visit(puzzle); }, [puzzle, visit]));
   const compact = height < 740;
   const viewportWidth = Math.min(width, 520) - 28;
-  const overviewSize = Math.floor(Math.min((viewportWidth - 13) / puzzle.cols, 48));
-  const cellSize = zoomed ? Math.max(40, overviewSize) : overviewSize;
+  const widthCellSize = Math.min(48, Math.floor((viewportWidth - boardInset) / puzzle.cols));
+  const heightCellSize = viewportHeight && boardTop && !won
+    ? Math.floor((viewportHeight - boardTop - screenBottomPadding - boardInset) / puzzle.rows)
+    : widthCellSize;
+  const overviewSize = Math.min(widthCellSize, Math.max(minOverviewCellSize, heightCellSize));
+  const cellSize = zoomed ? Math.max(40, widthCellSize) : overviewSize;
   const palette = tones[puzzle.color];
   const length = activeWord.cells.length;
   const letterCount = length + (length === 1 ? ' літера' : length <= 4 ? ' літери' : ' літер');
@@ -125,15 +135,15 @@ export function PuzzleGame({ puzzle, collection, league }: { puzzle: Puzzle; col
   useEffect(() => {
     if (won) return;
     const [row, col] = selected.split('-').map(Number);
-    const x = 8 + col * cellSize;
-    const y = boardTop.current + 8 + row * cellSize;
+    const x = boardPadding + col * cellSize;
+    const y = boardTop + boardPadding + row * cellSize;
     if (zoomed && (x < offsets.current.x || x + cellSize > offsets.current.x + viewportWidth)) {
       horizontal.current?.scrollTo({ x: Math.max(0, x - viewportWidth / 2), animated: false });
     }
-    if (viewportHeight.current && (y < offsets.current.y || y + cellSize > offsets.current.y + viewportHeight.current)) {
-      vertical.current?.scrollTo({ y: Math.max(0, y - viewportHeight.current / 2), animated: false });
+    if (viewportHeight && (y < offsets.current.y || y + cellSize > offsets.current.y + viewportHeight)) {
+      vertical.current?.scrollTo({ y: Math.max(0, y - viewportHeight / 2), animated: false });
     }
-  }, [cellSize, selected, viewportWidth, won, zoomed]);
+  }, [boardTop, cellSize, selected, viewportHeight, viewportWidth, won, zoomed]);
 
   function goBack() {
     if (router.canGoBack()) router.back();
@@ -148,7 +158,8 @@ export function PuzzleGame({ puzzle, collection, league }: { puzzle: Puzzle; col
 
   return <Frame>
     <ScrollView ref={vertical} style={styles.main} contentContainerStyle={[styles.screen, compact && { rowGap: 8 }]}
-      onLayout={event => { viewportHeight.current = event.nativeEvent.layout.height; }}
+      showsVerticalScrollIndicator={false}
+      onLayout={event => setViewportHeight(event.nativeEvent.layout.height)}
       onScroll={event => { offsets.current.y = event.nativeEvent.contentOffset.y; }} scrollEventThrottle={16}>
       <View style={styles.header}>
         <IconButton label="Назад" icon="‹" onPress={goBack} />
@@ -172,7 +183,7 @@ export function PuzzleGame({ puzzle, collection, league }: { puzzle: Puzzle; col
         style={({ pressed }) => [styles.zoomButton, pressed && common.pressed]}>
         <Text style={styles.zoomText}>{zoomed ? 'Зменшити сітку' : 'Збільшити сітку'}</Text>
       </Pressable>}
-      <View onLayout={event => { boardTop.current = event.nativeEvent.layout.y; }}>
+      <View onLayout={event => setBoardTop(event.nativeEvent.layout.y)}>
         <ScrollView ref={horizontal} horizontal nestedScrollEnabled={zoomed} scrollEnabled={zoomed}
           contentContainerStyle={styles.boardLane} showsHorizontalScrollIndicator={zoomed}
           onScroll={event => { offsets.current.x = event.nativeEvent.contentOffset.x; }} scrollEventThrottle={16}>
@@ -182,7 +193,7 @@ export function PuzzleGame({ puzzle, collection, league }: { puzzle: Puzzle; col
                 {Array.from({ length: puzzle.cols }, (_, col) => {
                   const key = cellKey(row, col);
                   const cell = puzzle.cells[key];
-                  const size = { width: cellSize - 3, height: cellSize - 3 };
+                  const size = { width: cellSize - cellGap, height: cellSize - cellGap };
                   if (!cell) return <View key={key} style={[styles.block, size]} />;
                   const active = !won && key === selected;
                   const inWord = !won && activeWord.cells.includes(key);
@@ -267,7 +278,7 @@ function Key({ label, onPress, erase, small }: { label: string; onPress: () => v
 
 const styles = StyleSheet.create({
   main: { flex: 1 },
-  screen: { paddingHorizontal: 14, paddingTop: 9, paddingBottom: 15, rowGap: 12 },
+  screen: { paddingHorizontal: 14, paddingTop: 9, paddingBottom: screenBottomPadding, rowGap: 12 },
   header: { flexDirection: 'row', alignItems: 'center', gap: 11 },
   headerText: { flex: 1, gap: 1 },
   title: { color: colors.ink, fontSize: 22, fontWeight: '900', letterSpacing: -0.55 },
@@ -280,8 +291,8 @@ const styles = StyleSheet.create({
   boardLane: { flexGrow: 1, justifyContent: 'center' },
   zoomButton: { alignSelf: 'flex-end', minHeight: 36, justifyContent: 'center', paddingHorizontal: 10, backgroundColor: colors.lavender, borderRadius: 10 },
   zoomText: { color: colors.darkPurple, fontSize: 12, fontWeight: '800' },
-  board: { gap: 3, alignSelf: 'center', backgroundColor: colors.darkPurple, padding: 8, borderRadius: 16 },
-  boardRow: { flexDirection: 'row', gap: 3 },
+  board: { gap: cellGap, alignSelf: 'center', backgroundColor: colors.darkPurple, padding: boardPadding, borderRadius: 16 },
+  boardRow: { flexDirection: 'row', gap: cellGap },
   block: { borderRadius: 4, backgroundColor: '#422B70' },
   cell: { backgroundColor: '#FFF9F0', borderRadius: 4, alignItems: 'center', justifyContent: 'center', borderWidth: 1.5, borderColor: 'transparent' },
   activeWord: { backgroundColor: '#E4D4FF' },
