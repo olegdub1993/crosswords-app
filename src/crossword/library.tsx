@@ -10,7 +10,7 @@ import { dailyPuzzle, isPuzzleComplete, puzzles } from './puzzles';
 export function Library({ archive = false }: { archive?: boolean }) {
   const [date, setDate] = useState(() => new Date());
   const { width } = useWindowDimensions();
-  const compactHeader = width < 360;
+  const compactHeader = width < 400;
   const { progress, error, ready, leagueProgress, totalPoints } = useProgress();
   useFocusEffect(useCallback(() => { setDate(new Date()); }, []));
   const daily = dailyPuzzle(date, leagueProgress);
@@ -26,7 +26,7 @@ export function Library({ archive = false }: { archive?: boolean }) {
       <View style={styles.header}>
         {archive
           ? <IconButton label="На головну" icon="‹" onPress={() => router.canGoBack() ? router.back() : router.replace('/')} />
-          : <View style={styles.brand}><Mark /><Text style={[styles.brandText, compactHeader && styles.compactBrandText]}>перетин</Text></View>}
+          : <View style={styles.brand}><Mark /><Text style={[styles.brandText, compactHeader && styles.compactBrandText]}>Кросвордик</Text></View>}
         {archive
           ? <View style={styles.progressChip} accessibilityLabel={`Розгадано ${done} із ${puzzles.length}`}>
               <Text style={styles.progressStar}>✦</Text>

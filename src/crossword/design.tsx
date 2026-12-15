@@ -30,13 +30,10 @@ export function Frame({ children }: PropsWithChildren) {
   </View>;
 }
 
-export function Mark() {
-  return <View accessible={false} style={styles.mark}>
-    <View style={[styles.dot, { backgroundColor: '#FFF7EA' }]} />
-    <View style={[styles.dot, { backgroundColor: colors.yellow }]} />
-    <View style={[styles.dot, { backgroundColor: '#B59AFF' }]} />
-    <View style={[styles.dot, { backgroundColor: '#A8F0C9' }]} />
-  </View>;
+const brandMark = require('../../assets/krosvordyk/splash.png');
+
+export function Mark({ size = 38 }: { size?: number }) {
+  return <Image aria-hidden source={brandMark} resizeMode="contain" style={{ width: size, height: size }} />;
 }
 
 const awardIcons: Record<CollectionId, ImageSourcePropType> = {
@@ -118,8 +115,6 @@ export const common = StyleSheet.create({
 const styles = StyleSheet.create({
   outer: { flex: 1, backgroundColor: colors.outer, alignItems: 'center' },
   frame: { width: '100%', maxWidth: 520, flex: 1, backgroundColor: colors.background },
-  mark: { width: 38, height: 38, padding: 9, backgroundColor: colors.purple, borderRadius: 12, flexDirection: 'row', flexWrap: 'wrap', gap: 2 },
-  dot: { width: 9, height: 9, borderRadius: 2 },
   award: { alignSelf: 'flex-start', maxWidth: '100%', flexDirection: 'row', alignItems: 'center', gap: 5, paddingHorizontal: 7, paddingVertical: 4, borderRadius: 10, backgroundColor: '#FFE7A3' },
   themeBadge: { backgroundColor: colors.white, borderWidth: 1, borderColor: colors.border },
   badgeIcon: { borderWidth: 2, alignItems: 'center', justifyContent: 'center' },

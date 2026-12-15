@@ -1,25 +1,26 @@
 {
   "expo": {
-    "name": "Перетин",
+    "name": "Кросвордик",
     "slug": "my-crosswords-app",
-    "version": "1.0.0",
+    "version": "0.1.0",
     "orientation": "portrait",
-    "icon": "./assets/peretyn/icon.png",
+    "icon": "./assets/krosvordyk/icon.png",
     "scheme": "mycrosswordsapp",
     "userInterfaceStyle": "light",
     "ios": {
-      "icon": "./assets/peretyn/icon.png"
+      "bundleIdentifier": "com.oleg15.krosvordyk",
+      "icon": "./assets/krosvordyk/icon.png"
     },
     "android": {
       "adaptiveIcon": {
-        "backgroundColor": "#5A31C9",
-        "foregroundImage": "./assets/peretyn/foreground.png"
+        "backgroundColor": "#A8EBD4",
+        "foregroundImage": "./assets/krosvordyk/foreground.png"
       },
       "predictiveBackGestureEnabled": false
     },
     "web": {
       "output": "single",
-      "favicon": "./assets/peretyn/favicon.png"
+      "favicon": "./assets/krosvordyk/favicon.png"
     },
     "plugins": [
       "expo-router",
@@ -27,14 +28,25 @@
         "expo-splash-screen",
         {
           "backgroundColor": "#5A31C9",
-          "image": "./assets/peretyn/foreground.png",
-          "imageWidth": 180
+          "image": "./assets/krosvordyk/splash.png",
+          "imageWidth": 152
         }
       ]
     ],
     "experiments": {
       "typedRoutes": true,
       "reactCompiler": true
-    }
+    },
+    "extra": {
+      "router": {
+        "asyncRoutes": {
+          "web": true
+        }
+      },
+      "eas": {
+        "projectId": "70f8ac32-ebe5-47d6-9877-cfd6dd4cc8a9"
+      }
+    },
+    "owner": "oleg15"
   }
 }
