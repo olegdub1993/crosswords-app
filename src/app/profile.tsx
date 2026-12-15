@@ -2,6 +2,7 @@ import { router } from 'expo-router';
 import { ActivityIndicator, ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { AwardBadge, AwardMedal, colors, Frame, IconButton, tones } from '@/crossword/design';
+import { ProfileCard } from '@/crossword/profile-card';
 import { useProgress } from '@/crossword/progress';
 import { collections, getCollectionProgress, getLeaguesProgress } from '@/crossword/puzzles';
 
@@ -15,11 +16,12 @@ export default function ProfileScreen() {
   const medals = leagueProgress.flatMap(standing => standing.medal ? [standing.medal] : []);
 
   return <Frame>
-    <ScrollView contentContainerStyle={styles.content}>
+    <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled" automaticallyAdjustKeyboardInsets>
       <View style={styles.header}>
         <IconButton label="Назад" icon="‹" onPress={() => router.canGoBack() ? router.back() : router.replace('/')} />
         <Text accessibilityRole="header" style={styles.title}>Профіль</Text>
       </View>
+      <ProfileCard />
       {error && <Text accessibilityRole="alert" style={styles.error}>На цьому пристрої не вдалося зберегти або відновити прогрес.</Text>}
       {ready ? <>
         <View style={styles.section}>

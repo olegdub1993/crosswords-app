@@ -1,18 +1,29 @@
 import { File, Paths } from 'expo-file-system';
 
-const progressFile = () => new File(Paths.document, 'peretyn-progress-v1.json');
-const pendingFile = () => new File(Paths.document, 'peretyn-progress-v1.pending');
+function documentFiles(name: string) {
+  return {
+    file: new File(Paths.document, name + '.json'),
+    pending: new File(Paths.document, name + '.pending'),
+  };
+}
 
-export async function loadProgress() {
-  const file = progressFile();
+async function loadDocument(name: string) {
+  const { file, pending } = documentFiles(name);
   if (file.exists) return file.text();
-  const pending = pendingFile();
   return pending.exists ? pending.text() : null;
 }
 
-export function saveProgress(value: string) {
-  const pending = pendingFile();
+function saveDocument(name: string, value: string) {
+  const { file, pending } = documentFiles(name);
   pending.create({ overwrite: true });
   pending.writeSync(value);
-  pending.moveSync(progressFile(), { overwrite: true });
+  pending.moveSync(file, { overwrite: true });
 }
+
+const progressName = 'peretyn-progress-v1';
+const profileName = 'peretyn-profile-v1';
+
+export const loadProgress = () => loadDocument(progressName);
+export const saveProgress = (value: string) => saveDocument(progressName, value);
+export const loadPlayerProfile = () => loadDocument(profileName);
+export const savePlayerProfile = (value: string) => saveDocument(profileName, value);
