@@ -1,8 +1,9 @@
+import { SymbolView, type SymbolViewProps } from 'expo-symbols';
 import type { PropsWithChildren } from 'react';
 import { Image, type ImageSourcePropType, Pressable, StyleSheet, Text, View, type StyleProp, type ViewStyle } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
-import { collections, leagues, type CollectionId, type EarnedBadge, type EarnedMedal, type LeagueId } from './puzzles';
+import { leagues, type CollectionId, type EarnedBadge, type EarnedMedal, type LeagueId } from './puzzles';
 
 export const colors = {
   background: '#FAF7F1', outer: '#EDE5FA', ink: '#261C37', muted: '#665A73',
@@ -41,41 +42,60 @@ export function Mark({ size = 38 }: { size?: number }) {
   return <Image aria-hidden source={brandMark} resizeMode="contain" style={{ width: size, height: size }} />;
 }
 
-const awardIcons: Partial<Record<CollectionId, ImageSourcePropType>> = {
-  nature: require('../../assets/badges/nature.png'),
-  food: require('../../assets/badges/food.png'),
-  travel: require('../../assets/badges/travel.png'),
-  home: require('../../assets/badges/home.png'),
-  weather: require('../../assets/badges/weather.png'),
-  science: require('../../assets/badges/science.png'),
-  sport: require('../../assets/badges/sport.png'),
-  history: require('../../assets/badges/history.png'),
-  music: require('../../assets/badges/music.png'),
-  cinema: require('../../assets/badges/cinema.png'),
+type ThemeIcon = { image: ImageSourcePropType } | { symbol: SymbolViewProps['name'] };
+
+const themeIcons: Record<CollectionId, ThemeIcon> = {
+  nature: { image: require('../../assets/badges/nature.png') },
+  food: { image: require('../../assets/badges/food.png') },
+  travel: { image: require('../../assets/badges/travel.png') },
+  home: { image: require('../../assets/badges/home.png') },
+  weather: { image: require('../../assets/badges/weather.png') },
+  science: { image: require('../../assets/badges/science.png') },
+  sport: { image: require('../../assets/badges/sport.png') },
+  history: { image: require('../../assets/badges/history.png') },
+  music: { image: require('../../assets/badges/music.png') },
+  cinema: { image: require('../../assets/badges/cinema.png') },
+  traditions: { symbol: { ios: 'sparkles', android: 'celebration', web: 'celebration' } },
+  literature: { symbol: { ios: 'book', android: 'menu_book', web: 'menu_book' } },
+  architecture: { symbol: { ios: 'building.columns', android: 'account_balance', web: 'account_balance' } },
+  art: { symbol: { ios: 'paintpalette', android: 'palette', web: 'palette' } },
+  dialects: { symbol: { ios: 'bubble.left.and.bubble.right', android: 'forum', web: 'forum' } },
+  etymology: { symbol: { ios: 'text.magnifyingglass', android: 'manage_search', web: 'manage_search' } },
 };
+
+export function ThemePictogram({ collectionId, size, color = colors.ink }: {
+  collectionId: CollectionId; size: number; color?: string;
+}) {
+  const icon = themeIcons[collectionId];
+  if ('image' in icon) {
+    return <Image aria-hidden source={icon.image} resizeMode="contain" style={{ width: size, height: size }} />;
+  }
+  return <SymbolView aria-hidden name={icon.symbol} tintColor={color} size={size} />;
+}
 
 export function ThemeBadgeIcon({ collectionId, leagueId, size = 24 }: {
   collectionId: CollectionId; leagueId?: LeagueId; size?: number;
 }) {
   const tier = leagueId ? badgeTiers[leagueId] : undefined;
-  const icon = awardIcons[collectionId];
-  const glyph = icon ? undefined : collections.find(collection => collection.id === collectionId)?.glyph;
   return <View aria-hidden style={[styles.badgeIcon, {
     width: size + 6, height: size + 6, borderRadius: size / 3,
     backgroundColor: tier?.paper ?? colors.background, borderColor: tier?.border ?? colors.border,
   }]}>
-    {icon ? <Image source={icon} style={{ width: size, height: size }} />
-      : <Text style={{ color: tier?.dark ?? colors.ink, fontSize: Math.round(size * 0.7), fontWeight: '900' }}>{glyph}</Text>}
+    <ThemePictogram collectionId={collectionId} size={size} color={tier?.dark} />
   </View>;
 }
 
-export function AwardBadge({ badge, large = false }: { badge: EarnedBadge; large?: boolean }) {
+export function AwardBadge({ badge, large = false, tone }: {
+  badge: EarnedBadge; large?: boolean; tone?: (typeof tones)[keyof typeof tones];
+}) {
   const tier = badgeTiers[badge.leagueId];
-  return <View style={[styles.award, styles.themeBadge, { borderColor: tier.border }, large && styles.largeAward]}>
-    <ThemeBadgeIcon collectionId={badge.collectionId} leagueId={badge.leagueId} size={large ? 36 : 20} />
+  return <View style={[styles.award, styles.themeBadge, { borderColor: tier.border }, large && styles.largeAward,
+    tone && { backgroundColor: tone.detail, borderWidth: 0 }]}>
+    {tone ? <ThemePictogram collectionId={badge.collectionId} size={large ? 36 : 22} color={tone.dark} />
+      : <ThemeBadgeIcon collectionId={badge.collectionId} leagueId={badge.leagueId} size={large ? 36 : 20} />}
     <View style={styles.themeBadgeCopy}>
-      <Text style={[styles.awardText, styles.themeBadgeText, large && styles.largeAwardText]}>{badge.title}</Text>
-      <Text style={[styles.themeBadgeTier, { color: tier.dark }]}>{tier.label}</Text>
+      <Text style={[styles.awardText, styles.themeBadgeText, large && styles.largeAwardText, tone && { color: tone.dark }]}>{badge.title}</Text>
+      <Text style={[styles.themeBadgeTier, { color: tone?.dark ?? tier.dark }]}>{tier.label}</Text>
     </View>
   </View>;
 }

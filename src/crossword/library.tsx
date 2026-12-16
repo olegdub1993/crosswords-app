@@ -11,7 +11,7 @@ export function Library({ archive = false }: { archive?: boolean }) {
   const [date, setDate] = useState(() => new Date());
   const { width } = useWindowDimensions();
   const compactHeader = width < 400;
-  const { progress, error, ready, leagueProgress, totalPoints } = useProgress();
+  const { progress, error, ready, leagueProgress, totalPoints, previewTitle } = useProgress();
   useFocusEffect(useCallback(() => { setDate(new Date()); }, []));
   const daily = dailyPuzzle(date, leagueProgress);
   const dailyProgress = progress[daily.id];
@@ -39,13 +39,11 @@ export function Library({ archive = false }: { archive?: boolean }) {
               {ready && <Text style={[styles.progressText, styles.profileCount, compactHeader && styles.compactProfileCount]}>{pointsLabel}</Text>}
             </Pressable>}
       </View>
-      {/*
       {__DEV__ && !archive && <Pressable accessibilityRole="button"
         onPress={() => router.push('/scenarios')}
         style={({ pressed }) => [styles.progressChip, styles.scenarioButton, pressed && common.pressed]}>
         <Text style={styles.profileLabel}>Сценарії{previewTitle ? ` · ${previewTitle}` : ''}</Text>
       </Pressable>}
-      */}
       <View style={styles.intro}>
         <Text accessibilityRole="header" style={[styles.heading, width < 370 && { fontSize: 37 }]}>
           {archive ? 'Усі ліги' : <>Міні<Text style={styles.accent}>кросворди</Text></>}

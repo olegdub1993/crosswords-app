@@ -1,7 +1,8 @@
 import { router } from 'expo-router';
+import { SymbolView } from 'expo-symbols';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
-import { AwardBadge, badgeTiers, colors, common, Frame, MedalIcon, tones } from './design';
+import { AwardBadge, badgeTiers, colors, common, Frame, MedalIcon, ThemePictogram, tones } from './design';
 import { getCollectionProgress, leagues, type CollectionId, type LeagueCollection, type LeagueId, type LeagueProgress, type SavedProgress } from './puzzles';
 
 function lockLabel({ league, prerequisite }: LeagueProgress) {
@@ -72,16 +73,21 @@ export function LeagueCollections({ leagueId, collections, progress, locked, new
         <View aria-hidden pointerEvents="none" style={styles.cardArt}>
           <View style={[styles.cardShape, { backgroundColor: tone.art }]} />
           <View style={[styles.cardTile, { backgroundColor: tone.detail }]}>
-            <Text style={[styles.cardLetter, { color: tone.dark }]}>{collection.glyph}</Text>
+            <ThemePictogram collectionId={collection.id} size={30} color={tone.dark} />
           </View>
-          <Text style={[styles.cardSpark, { color: tone.dark }]}>{locked ? '🔒' : '✦'}</Text>
+          {locked ? <View style={[styles.cardLock, { backgroundColor: tone.detail }]}>
+            <SymbolView name={{ ios: 'lock', android: 'lock', web: 'lock' }} tintColor={tone.dark} size={13} />
+          </View> : !isNew && <Text style={[styles.cardSpark, { color: tone.dark }]}>✦</Text>}
         </View>
         <View style={styles.copy}>
-          {isNew && <Text style={[styles.newTheme, { backgroundColor: tone.detail, color: tone.dark }]}>Нова тема</Text>}
+          {isNew && <View style={styles.newTheme}>
+            <Text aria-hidden style={styles.newThemeSpark}>✦</Text>
+            <Text style={styles.newThemeText}>Нова тема</Text>
+          </View>}
           <Text style={[styles.cardTitle, { color: tone.dark }]}>{collection.title}</Text>
           <Text style={[styles.leagueDetail, { color: tone.dark }]}>{status}</Text>
           {!locked && <CardProgressBar completed={completed} total={collection.puzzles.length} tone={tone} />}
-          {!locked && badge && <AwardBadge badge={badge} />}
+          {!locked && badge && <AwardBadge badge={badge} tone={tone} />}
         </View>
       </Pressable>;
     })}
@@ -113,12 +119,14 @@ const styles = StyleSheet.create({
   lockProgress: { color: colors.purple, fontSize: 16, fontWeight: '800', textAlign: 'center' },
   lockDescription: { color: colors.muted, fontSize: 14, lineHeight: 20, textAlign: 'center' },
   cards: { flexDirection: 'row', flexWrap: 'wrap', gap: 10 },
-  card: { flexBasis: '47%', flexGrow: 1, maxWidth: '50%', minHeight: 113, borderRadius: 18, padding: 12, paddingTop: 58, overflow: 'hidden', justifyContent: 'flex-end' },
-  newTheme: { alignSelf: 'flex-start', paddingHorizontal: 7, paddingVertical: 3, borderRadius: 7, fontSize: 11, fontWeight: '800' },
+  card: { flexBasis: '47%', flexGrow: 1, maxWidth: '50%', minHeight: 113, borderRadius: 18, padding: 12, paddingTop: 58, overflow: 'hidden' },
+  newTheme: { alignSelf: 'flex-start', flexDirection: 'row', alignItems: 'center', gap: 4, paddingHorizontal: 7, paddingVertical: 3, borderRadius: 7, backgroundColor: colors.purple },
+  newThemeSpark: { color: colors.yellow, fontSize: 12, lineHeight: 14 },
+  newThemeText: { color: colors.white, fontSize: 11, lineHeight: 14, fontWeight: '800' },
   cardTitle: { fontSize: 18, fontWeight: '900', letterSpacing: -0.35 },
   cardArt: { position: 'absolute', right: 0, top: 0, width: 77, height: 66 },
   cardShape: { position: 'absolute', right: -12, top: -24, width: 81, height: 81, borderRadius: 28, transform: [{ rotate: '24deg' }] },
   cardTile: { position: 'absolute', right: 14, top: 10, width: 36, height: 36, borderRadius: 9, transform: [{ rotate: '12deg' }], alignItems: 'center', justifyContent: 'center' },
-  cardLetter: { fontSize: 23, fontWeight: '900' },
+  cardLock: { position: 'absolute', left: 0, top: 34, padding: 3, borderRadius: 6 },
   cardSpark: { position: 'absolute', left: 0, top: 29, fontSize: 19 },
 });

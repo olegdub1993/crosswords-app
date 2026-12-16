@@ -41,6 +41,12 @@ function completedAtScore(league: League, target: number) {
   throw new Error('Недосяжний бал сценарію для ' + league.id);
 }
 
+const firstLeaguePreview = leagueScenario(
+  `Перегляд Ліги ${apprentices.name} · ${apprenticeNature.puzzles.length} кросвордів на тему`,
+  apprentices.id,
+  [],
+);
+
 const accessScenarios = leagues.slice(1).flatMap((league, index) => {
   const prerequisite = leagues[index];
   const earlier = leagues.slice(0, index).flatMap(item => item.starterIds);
@@ -50,7 +56,37 @@ const accessScenarios = leagues.slice(1).flatMap((league, index) => {
   ));
 });
 
-const justUnlockedApprentices = completedAtScore(students, apprentices.pointsToUnlock);
+function completedToUnlockLeague(index: number) {
+  return leagues.slice(0, index).flatMap((league, previous) => completedAtScore(league, leagues[previous + 1].pointsToUnlock));
+}
+
+const justUnlockedApprentices = completedToUnlockLeague(1);
+const finishThemeScenarios = leagues.map((league, index) => {
+  const collection = index === 0 ? longestTitlesFirst[0] : league.collections[0];
+  const { puzzles, badgePuzzleIds } = collection;
+  const finalPuzzle = puzzles.find(puzzle => puzzle.bonus) ?? puzzles[0];
+  const total = badgePuzzleIds.length;
+  return finishScenario(
+    `Відзнака за тему · ${league.title} · ${total - 1} із ${total}`,
+    [...completedToUnlockLeague(index), ...badgePuzzleIds],
+    finalPuzzle.id,
+  );
+});
+
+const finishLeagueScenarios = leagues.map((league, index) => finishScenario(
+  `Отримати медаль · ${league.title}`,
+  leagues.slice(0, index + 1).flatMap(item => item.starterIds),
+  league.starterIds[0],
+));
+
+const leagueProgressScenarios = leagues.map((league, index) => {
+  const { completed, finalPuzzleId } = finishLeagueScenarios[index];
+  const total = league.starterIds.length;
+  return {
+    ...leagueScenario(`${league.title} · ${total - 1} із ${total} кросвордів`, league.id, completed),
+    finalPuzzleId,
+  };
+});
 
 export const scenarioGroups: { title: string; scenarios: Scenario[] }[] = [
   {
@@ -68,7 +104,8 @@ export const scenarioGroups: { title: string; scenarios: Scenario[] }[] = [
       ]),
     ],
   },
-  { title: 'Доступ до ліг', scenarios: accessScenarios },
+  { title: 'Доступ до ліг', scenarios: [firstLeaguePreview, ...accessScenarios] },
+  { title: 'Прогрес ліг', scenarios: leagueProgressScenarios },
   {
     title: 'Медалі в досягненнях',
     scenarios: [
@@ -80,12 +117,8 @@ export const scenarioGroups: { title: string; scenarios: Scenario[] }[] = [
   {
     title: 'Одна літера до нагороди',
     scenarios: [
-      finishScenario('Отримати відзнаку за тему', longestTitlesFirst[0].badgePuzzleIds, longestTitlesFirst[0].badgePuzzleIds[0]),
-      ...leagues.map((league, index) => finishScenario(
-        `Отримати медаль · ${league.title}`,
-        leagues.slice(0, index + 1).flatMap(item => item.starterIds),
-        league.starterIds[0],
-      )),
+      ...finishThemeScenarios,
+      ...finishLeagueScenarios,
     ],
   },
 ];
