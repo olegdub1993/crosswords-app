@@ -3,16 +3,16 @@ import { ActivityIndicator, ScrollView, StyleSheet, Text, View } from 'react-nat
 
 import { badgeTiers, colors, Frame, IconButton, MedalIcon, ThemeBadgeIcon, tones } from '@/crossword/design';
 import { useProgress } from '@/crossword/progress';
-import { collections, getBadgeProgress, type LeagueId } from '@/crossword/puzzles';
-
-const medalTones = { bronze: tones.peach, silver: tones.sky, gold: tones.yellow };
+import { collections, findBadgeCollection, getBadgeProgress, type LeagueId } from '@/crossword/puzzles';
 
 export default function AchievementsScreen() {
   const { progress, ready, error, leagueProgress, legacyBadges } = useProgress();
   const badges = collections.flatMap(({ id, badge }) => {
     const tiers = leagueProgress.flatMap(({ league }) => {
-      const collection = league.collections.find(item => item.id === id);
-      return collection ? [{ leagueId: league.id, ...getBadgeProgress(collection, progress) }] : [];
+      const collection = findBadgeCollection(league, id);
+      if (!collection) return [];
+      const status = getBadgeProgress(collection, progress);
+      return league.collections.includes(collection) || status.earned ? [{ leagueId: league.id, ...status }] : [];
     });
     const highestTier = tiers.reduce<LeagueId | undefined>((highest, tier) => tier.earned ? tier.leagueId : highest, undefined);
     return highestTier || legacyBadges.includes(id) ? [{ id, title: badge.title, tiers, highestTier }] : [];
@@ -29,7 +29,7 @@ export default function AchievementsScreen() {
         <View style={styles.section}>
           <Text accessibilityRole="header" style={styles.sectionTitle}>Медалі за ліги</Text>
           {leagueProgress.map(({ league, medal }) => {
-            const tone = medalTones[league.id];
+            const tone = tones[league.tone];
             return <View key={league.id} style={[
               styles.medalRow, medal && { backgroundColor: tone.detail, borderColor: tone.art },
             ]}>

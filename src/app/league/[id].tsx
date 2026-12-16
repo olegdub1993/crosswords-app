@@ -1,8 +1,8 @@
 import { router, useLocalSearchParams } from 'expo-router';
-import { ActivityIndicator, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
-import { AwardMedal, colors, Frame, IconButton } from '@/crossword/design';
-import { LeagueCollections, LockedLeague } from '@/crossword/league-ui';
+import { AwardMedal, colors, common, Frame, IconButton, tones } from '@/crossword/design';
+import { CardProgressBar, LeagueCollections, LockedLeague } from '@/crossword/league-ui';
 import { useProgress } from '@/crossword/progress';
 
 export default function LeagueScreen() {
@@ -18,20 +18,39 @@ export default function LeagueScreen() {
       <Text accessibilityRole="header" style={styles.title}>Лігу не знайдено</Text>
     </View>
   </Frame>;
-  if (!standing.unlocked) return <LockedLeague standing={standing} />;
 
-  const { league, starterCompleted, medal, points } = standing;
+  const nextLocked = leagueProgress.find(item => !item.unlocked);
+  if (!standing.unlocked && standing !== nextLocked) return <LockedLeague standing={standing} />;
+
+  const { league, unlocked, starterCompleted, medal, points, prerequisite } = standing;
+  const previousLeague = leagueProgress[leagueProgress.indexOf(standing) - 1]?.league;
+  const previousThemes = new Set(previousLeague?.collections.map(collection => collection.id));
+  const newThemes = new Set(previousLeague ? league.collections
+    .filter(collection => !previousThemes.has(collection.id)).map(collection => collection.id) : []);
+  const unlockProgress = Math.min(prerequisite, league.pointsToUnlock);
+
   return <Frame>
     <ScrollView contentContainerStyle={styles.content}>
       <IconButton label="Назад" icon="‹" onPress={goBack} />
       <View style={styles.summary}>
         <Text accessibilityRole="header" style={styles.title}>{league.title}</Text>
-        <Text style={styles.status}>{league.size} × {league.size} · Розв’язано {starterCompleted} із {league.starterIds.length}</Text>
-        <Text style={styles.status}>Бали ліги · {points}</Text>
-        {medal && <AwardMedal medal={medal} />}
+        {unlocked ? <>
+          <Text style={styles.status}>{league.size} × {league.size} · Розв’язано {starterCompleted} із {league.starterIds.length}</Text>
+          <Text style={styles.status}>Бали ліги · {points}</Text>
+          {medal && <AwardMedal medal={medal} />}
+        </> : <>
+          <Text style={styles.status}>До відкриття · {unlockProgress} із {league.pointsToUnlock} балів</Text>
+          <CardProgressBar completed={unlockProgress} total={league.pointsToUnlock} tone={tones[league.tone]} />
+          {previousLeague && <Pressable accessibilityRole="button"
+            onPress={() => router.push({ pathname: '/league/[id]', params: { id: previousLeague.id } })}
+            style={({ pressed }) => [common.button, styles.previousLeagueButton, pressed && common.pressed]}>
+            <Text style={common.buttonText}>До Ліги {previousLeague.name}</Text>
+          </Pressable>}
+        </>}
       </View>
-      <Text accessibilityRole="header" style={styles.section}>Обери тему</Text>
-      <LeagueCollections leagueId={league.id} collections={league.collections} progress={progress} />
+      <Text accessibilityRole="header" style={styles.section}>{unlocked ? 'Обери тему' : 'Теми ліги'}</Text>
+      <LeagueCollections leagueId={league.id} collections={league.collections} progress={progress}
+        locked={!unlocked} newThemes={newThemes} />
     </ScrollView>
   </Frame>;
 }
@@ -40,6 +59,7 @@ const styles = StyleSheet.create({
   content: { padding: 18, gap: 14 },
   center: { flex: 1 },
   summary: { backgroundColor: colors.lavender, borderRadius: 18, padding: 15, gap: 6 },
+  previousLeagueButton: { alignSelf: 'flex-start', marginTop: 5 },
   title: { color: colors.ink, fontSize: 30, fontWeight: '900', letterSpacing: -0.7 },
   status: { color: colors.muted, fontSize: 14, fontWeight: '700' },
   section: { color: colors.ink, fontSize: 21, fontWeight: '900' },

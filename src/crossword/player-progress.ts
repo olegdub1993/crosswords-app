@@ -1,26 +1,28 @@
+import legacyStarterIds from './league-starters.json';
 import previousPoints from './previous-crossword-points.json';
-import { collections, getLeaguesProgress, isPuzzleComplete, leagues, puzzles, readSavedPuzzles, type CollectionId, type LeagueId, type SavedProgress } from './puzzles';
+import { allCrosswords, collections, leagues, readSavedPuzzles, type CollectionId, type LeagueId, type SavedProgress } from './puzzles';
 
 const legacyUnlockCount = 15;
-const previousSilverThreshold = 210;
-const previousGoldThreshold = 360;
 const historicalPoints: Readonly<Partial<Record<string, number>>> = previousPoints;
+const crosswordsById = new Map(allCrosswords.map(puzzle => [puzzle.id, puzzle]));
+const originalLeagues = ['bronze', 'silver', 'gold'] as const;
 
 export type PlayerProgress = {
-  version: 6;
+  version: 7;
   progress: SavedProgress;
   retainedAccess: LeagueId[];
+  retainedMedals: LeagueId[];
   legacyBadges: CollectionId[];
   coins: number;
 };
 
 export function newPlayerProgress(progress: SavedProgress = {}): PlayerProgress {
-  return { version: 6, progress, retainedAccess: [], legacyBadges: [], coins: 5 };
+  return { version: 7, progress, retainedAccess: [], retainedMedals: [], legacyBadges: [], coins: 5 };
 }
 
 function readLegacyScores(value: unknown): SavedProgress {
   const progress = readSavedPuzzles(value);
-  for (const puzzle of puzzles) {
+  for (const puzzle of allCrosswords) {
     const saved = progress[puzzle.id];
     if (saved?.complete && saved.earnedPoints === undefined) {
       saved.earnedPoints = historicalPoints[puzzle.id] ?? puzzle.points;
@@ -30,38 +32,41 @@ function readLegacyScores(value: unknown): SavedProgress {
 }
 
 function readLegacyBadges(progress: SavedProgress): CollectionId[] {
-  return collections.filter(collection => collection.badge.legacyStarterIds.every(id => progress[id]?.complete))
-    .map(collection => collection.id);
+  return collections.filter(({ badge }) => badge.legacyStarterIds.length && badge.legacyStarterIds.every(id => progress[id]?.complete))
+    .map(({ id }) => id);
+}
+
+function readLeagueIds(value: unknown): LeagueId[] {
+  return leagues.filter(({ id }) => Array.isArray(value) && value.includes(id)).map(({ id }) => id);
+}
+
+function retainOriginalAccess(progress: SavedProgress, version: number, access: LeagueId[]) {
+  const retained = new Set(access);
+  const completed = (id: typeof originalLeagues[number]) => legacyStarterIds[id].filter(puzzleId => progress[puzzleId]?.complete);
+  const points = (id: typeof originalLeagues[number]) => completed(id).reduce((total, puzzleId) =>
+    total + (progress[puzzleId].earnedPoints ?? crosswordsById.get(puzzleId)?.points ?? 0), 0);
+  const hadSilver = version < 2 ? completed('bronze').length >= legacyUnlockCount : points('bronze') >= (version === 2 ? 210 : 280);
+  const hadGold = version < 2 ? completed('silver').length >= legacyUnlockCount : points('silver') >= (version < 4 ? 360 : 540);
+  if (hadSilver) retained.add('silver');
+  if (retained.has('silver') && hadGold) retained.add('gold');
+  return [...retained];
 }
 
 export function readPlayerProgress(raw: string | null): PlayerProgress {
   if (!raw) return newPlayerProgress();
   const document = JSON.parse(raw);
-  if ([2, 3, 4, 5, 6].includes(document?.version)) {
-    const progress = document.version >= 5 ? readSavedPuzzles(document.progress) : readLegacyScores(document.progress);
-    const access: unknown = document.retainedAccess;
-    const retainedAccess = leagues.filter(league => Array.isArray(access) && access.includes(league.id)).map(league => league.id);
-    if (document.version < 4) {
-      const [bronze, silver] = getLeaguesProgress(progress, retainedAccess);
-      const metOldSilverThreshold = document.version === 2 && bronze.points >= previousSilverThreshold;
-      if (metOldSilverThreshold && !retainedAccess.includes('silver')) retainedAccess.push('silver');
-      if ((silver.unlocked || metOldSilverThreshold) && silver.points >= previousGoldThreshold && !retainedAccess.includes('gold')) {
-        retainedAccess.push('gold');
-      }
-    }
-    const storedBadges: unknown = document.legacyBadges;
-    const legacyBadges = document.version < 6 ? readLegacyBadges(progress)
-      : collections.filter(({ id }) => Array.isArray(storedBadges) && storedBadges.includes(id)).map(({ id }) => id);
-    const coins = Number.isSafeInteger(document.coins) && document.coins >= 0 ? document.coins : 0;
-    return { version: 6, progress, retainedAccess, legacyBadges, coins };
-  }
-
-  const progress = readLegacyScores(document);
-  const retainedAccess: LeagueId[] = [];
-  for (const [index, previous] of leagues.slice(0, -1).entries()) {
-    const completed = previous.puzzles.filter(puzzle => isPuzzleComplete(puzzle, progress[puzzle.id])).length;
-    if (completed < legacyUnlockCount) break;
-    retainedAccess.push(leagues[index + 1].id);
-  }
-  return { ...newPlayerProgress(progress), retainedAccess, legacyBadges: readLegacyBadges(progress) };
+  const version = [2, 3, 4, 5, 6, 7].includes(document?.version) ? document.version : 1;
+  const saved = version === 1 ? document : document.progress;
+  const progress = version >= 5 ? readSavedPuzzles(saved) : readLegacyScores(saved);
+  const access = version > 1 ? readLeagueIds(document.retainedAccess) : [];
+  const retainedAccess = version < 7 ? retainOriginalAccess(progress, version, access) : access;
+  const retainedMedals = version < 7
+    ? originalLeagues.filter(id => legacyStarterIds[id].every(puzzleId => progress[puzzleId]?.complete))
+    : readLeagueIds(document.retainedMedals);
+  const storedBadges: unknown = version >= 6 ? document.legacyBadges : undefined;
+  const legacyBadges = version < 6 ? readLegacyBadges(progress)
+    : collections.filter(({ id }) => Array.isArray(storedBadges) && storedBadges.includes(id)).map(({ id }) => id);
+  const coins = version === 1 ? newPlayerProgress().coins
+    : Number.isSafeInteger(document.coins) && document.coins >= 0 ? document.coins : 0;
+  return { version: 7, progress, retainedAccess, retainedMedals, legacyBadges, coins };
 }

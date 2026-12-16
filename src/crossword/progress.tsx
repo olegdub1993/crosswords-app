@@ -2,7 +2,7 @@ import { createContext, type PropsWithChildren, useCallback, useContext, useEffe
 
 import { prepareHint, type HintKind } from './hints';
 import { newPlayerProgress, readPlayerProgress, type PlayerProgress } from './player-progress';
-import { earnedBadge, earnedMedal, emptyProgress, getLeaguesProgress, isPuzzleComplete, leagues, type CollectionId, type EarnedBadge, type EarnedMedal, type LeagueProgress, type PlayablePuzzle, type Progress, type Puzzle, type SavedProgress } from './puzzles';
+import { archivedPuzzles, earnedBadge, earnedMedal, emptyProgress, getLeaguesProgress, isPuzzleComplete, leagues, type CollectionId, type EarnedBadge, type EarnedMedal, type LeagueProgress, type PlayablePuzzle, type Progress, type Puzzle, type SavedProgress } from './puzzles';
 import { loadProgress, saveProgress } from './storage';
 
 export type PuzzleAwards = { points?: number; badge?: EarnedBadge; medal?: EarnedMedal };
@@ -96,7 +96,7 @@ export function ProgressProvider({ children }: PropsWithChildren) {
       const league = leagues.find(item => item.id === puzzle.leagueId);
       const collection = league?.collections.find(item => item.id === puzzle.collectionId);
       const badge = collection && !earnedBadge(collection, previous) ? earnedBadge(collection, next) : undefined;
-      const medal = league && !earnedMedal(league, previous) ? earnedMedal(league, next) : undefined;
+      const medal = league && !earnedMedal(league, previous, current.retainedMedals) ? earnedMedal(league, next) : undefined;
       return { badge, medal, points: puzzle.points };
     }
   }
@@ -115,9 +115,13 @@ export function ProgressProvider({ children }: PropsWithChildren) {
     return awards === false ? { status: 'storage-error' } : { status: 'revealed', keys: hint.keys, awards };
   }
 
-  const { progress, retainedAccess, legacyBadges, coins } = player;
-  const leagueProgress = getLeaguesProgress(progress, retainedAccess);
-  const totalPoints = leagueProgress.reduce((total, standing) => total + standing.points, 0);
+  const { progress, retainedAccess, retainedMedals, legacyBadges, coins } = player;
+  const leagueProgress = getLeaguesProgress(progress, retainedAccess, retainedMedals);
+  const archivePoints = archivedPuzzles.reduce((total, puzzle) => {
+    const saved = progress[puzzle.id];
+    return isPuzzleComplete(puzzle, saved) ? total + (saved?.earnedPoints ?? puzzle.points) : total;
+  }, 0);
+  const totalPoints = leagueProgress.reduce((total, standing) => total + standing.points, archivePoints);
   return <ProgressContext.Provider value={{
     ready, error: previewTitle === null && error, progress, leagueProgress, legacyBadges, totalPoints, coins,
     previewTitle, setPreview, visit, update, reveal,

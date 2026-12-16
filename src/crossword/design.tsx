@@ -2,7 +2,7 @@ import type { PropsWithChildren } from 'react';
 import { Image, type ImageSourcePropType, Pressable, StyleSheet, Text, View, type StyleProp, type ViewStyle } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
-import type { CollectionId, EarnedBadge, EarnedMedal, LeagueId } from './puzzles';
+import { collections, leagues, type CollectionId, type EarnedBadge, type EarnedMedal, type LeagueId } from './puzzles';
 
 export const colors = {
   background: '#FAF7F1', outer: '#EDE5FA', ink: '#261C37', muted: '#665A73',
@@ -18,11 +18,16 @@ export const tones = {
   lilac: { paper: '#EDDBFF', dark: '#553280', art: '#AE82E9', detail: '#F9EEFF' },
 };
 
-export const badgeTiers = {
-  bronze: { label: 'Бронза', paper: '#F8E6D7', dark: '#693B26', border: '#B9754B' },
-  silver: { label: 'Срібло', paper: '#E7EDF5', dark: '#34455D', border: '#879CB2' },
-  gold: { label: 'Золото', paper: '#FCE9B5', dark: '#614100', border: '#B98A28' },
+const tierColors = {
+  bronze: { paper: '#F8E6D7', dark: '#693B26', border: '#B9754B' },
+  silver: { paper: '#E7EDF5', dark: '#34455D', border: '#879CB2' },
+  gold: { paper: '#FCE9B5', dark: '#614100', border: '#B98A28' },
+  master: { paper: tones.mint.paper, dark: tones.mint.dark, border: tones.mint.art },
+  virtuoso: { paper: tones.lilac.paper, dark: tones.lilac.dark, border: tones.lilac.art },
 };
+export const badgeTiers = Object.fromEntries(leagues.map(league => [
+  league.id, { label: league.tier, ...tierColors[league.id] },
+])) as Record<LeagueId, { label: string; paper: string; dark: string; border: string }>;
 
 export function Frame({ children }: PropsWithChildren) {
   return <View style={styles.outer}>
@@ -36,7 +41,7 @@ export function Mark({ size = 38 }: { size?: number }) {
   return <Image aria-hidden source={brandMark} resizeMode="contain" style={{ width: size, height: size }} />;
 }
 
-const awardIcons: Record<CollectionId, ImageSourcePropType> = {
+const awardIcons: Partial<Record<CollectionId, ImageSourcePropType>> = {
   nature: require('../../assets/badges/nature.png'),
   food: require('../../assets/badges/food.png'),
   travel: require('../../assets/badges/travel.png'),
@@ -53,11 +58,14 @@ export function ThemeBadgeIcon({ collectionId, leagueId, size = 24 }: {
   collectionId: CollectionId; leagueId?: LeagueId; size?: number;
 }) {
   const tier = leagueId ? badgeTiers[leagueId] : undefined;
+  const icon = awardIcons[collectionId];
+  const glyph = icon ? undefined : collections.find(collection => collection.id === collectionId)?.glyph;
   return <View aria-hidden style={[styles.badgeIcon, {
     width: size + 6, height: size + 6, borderRadius: size / 3,
     backgroundColor: tier?.paper ?? colors.background, borderColor: tier?.border ?? colors.border,
   }]}>
-    <Image source={awardIcons[collectionId]} style={{ width: size, height: size }} />
+    {icon ? <Image source={icon} style={{ width: size, height: size }} />
+      : <Text style={{ color: tier?.dark ?? colors.ink, fontSize: Math.round(size * 0.7), fontWeight: '900' }}>{glyph}</Text>}
   </View>;
 }
 
@@ -76,6 +84,8 @@ const medalIcons: Record<LeagueId, ImageSourcePropType> = {
   bronze: require('../../assets/medals/bronze.png'),
   silver: require('../../assets/medals/silver.png'),
   gold: require('../../assets/medals/gold.png'),
+  master: require('../../assets/medals/gold.png'),
+  virtuoso: require('../../assets/medals/gold.png'),
 };
 
 export function MedalIcon({ leagueId, size = 36, muted = false }: {

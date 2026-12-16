@@ -1,7 +1,8 @@
 import source from './puzzles.json';
 import silverSource from './silver-puzzles.json';
 import goldSource from './gold-puzzles.json';
-import starterIds from './league-starters.json';
+import masterSource from './master-puzzles.json';
+import virtuosoSource from './virtuoso-puzzles.json';
 import { vowelGrids } from './vowel-grid-data';
 
 export const keyboard = ['ЙЦУКЕНГШЩЗХ', 'ФІВАПРОЛДЖЄ', 'ЯЧСМИТЬБЮЇҐ'] as const;
@@ -21,7 +22,7 @@ const difficulties = {
   hard: { label: 'Складний', order: 2 },
 };
 
-type ThemeBadge = { title: string; legacyStarterIds: readonly [string, string, string, string, string] };
+type ThemeBadge = { title: string; legacyStarterIds: readonly string[] };
 
 const themes = [
   { id: 'nature', title: 'Природа', color: 'mint', glyph: 'Л',
@@ -44,14 +45,28 @@ const themes = [
     badge: { title: 'Меломан', legacyStarterIds: ['instruments', 'notation', 'on-stage', 'voice', 'studio'] } },
   { id: 'cinema', title: 'Кіно', color: 'peach', glyph: 'К',
     badge: { title: 'Кінознавець', legacyStarterIds: ['on-set', 'genres', 'editing', 'theater', 'story'] } },
+  { id: 'traditions', title: 'Народні традиції', color: 'peach', glyph: 'Т',
+    badge: { title: 'Знавець традицій', legacyStarterIds: [] } },
+  { id: 'literature', title: 'Література', color: 'lilac', glyph: 'Ч',
+    badge: { title: 'Книголюб', legacyStarterIds: [] } },
+  { id: 'architecture', title: 'Архітектура', color: 'sky', glyph: 'А',
+    badge: { title: 'Знавець архітектури', legacyStarterIds: [] } },
+  { id: 'art', title: 'Живопис і скульптура', color: 'yellow', glyph: 'Ж',
+    badge: { title: 'Знавець мистецтва', legacyStarterIds: [] } },
+  { id: 'dialects', title: 'Діалекти України', color: 'mint', glyph: 'Ї',
+    badge: { title: 'Знавець говірок', legacyStarterIds: [] } },
+  { id: 'etymology', title: 'Походження слів', color: 'lilac', glyph: 'Є',
+    badge: { title: 'Дослідник слів', legacyStarterIds: [] } },
 ] as const satisfies readonly { id: string; title: string; color: Color; glyph: string; badge: ThemeBadge }[];
 
 export type CollectionId = (typeof themes)[number]['id'];
 
 const leagueDefinitions = [
-  { id: 'bronze', title: 'Бронзова ліга', goalLabel: '', size: 8, medal: 'Бронзова медаль', basePoints: 10, pointsToUnlock: 0 },
-  { id: 'silver', title: 'Срібна ліга', goalLabel: 'До Срібної ліги', size: 10, medal: 'Срібна медаль', basePoints: 20, pointsToUnlock: 280 },
-  { id: 'gold', title: 'Золота ліга', goalLabel: 'До Золотої ліги', size: 12, medal: 'Золота медаль', basePoints: 30, pointsToUnlock: 540 },
+  { id: 'bronze', title: 'Ліга учнів', name: 'учнів', tier: 'Учень', tone: 'peach', size: 8, medal: 'Медаль учня', basePoints: 10, pointsToUnlock: 0 },
+  { id: 'silver', title: 'Ліга підмайстрів', name: 'підмайстрів', tier: 'Підмайстер', tone: 'sky', size: 10, medal: 'Медаль підмайстра', basePoints: 20, pointsToUnlock: 220 },
+  { id: 'gold', title: 'Ліга знавців', name: 'знавців', tier: 'Знавець', tone: 'yellow', size: 12, medal: 'Медаль знавця', basePoints: 30, pointsToUnlock: 540 },
+  { id: 'master', title: 'Ліга майстрів', name: 'майстрів', tier: 'Майстер', tone: 'mint', size: 12, medal: 'Медаль майстра', basePoints: 40, pointsToUnlock: 960 },
+  { id: 'virtuoso', title: 'Ліга віртуозів', name: 'віртуозів', tier: 'Віртуоз', tone: 'lilac', size: 12, medal: 'Медаль віртуоза', basePoints: 50, pointsToUnlock: 1420 },
 ] as const;
 
 type LeagueDefinition = (typeof leagueDefinitions)[number];
@@ -59,7 +74,15 @@ export type LeagueId = LeagueDefinition['id'];
 export type EarnedBadge = { collectionId: CollectionId; leagueId: LeagueId; title: string };
 export type EarnedMedal = { leagueId: LeagueId; title: string };
 
-const catalogs: Record<LeagueId, typeof source> = { bronze: source, silver: silverSource, gold: goldSource };
+const archivedSource = source.filter(puzzle => puzzle.collectionId === 'science' || puzzle.collectionId === 'history');
+const archivedIds = new Set(archivedSource.map(puzzle => puzzle.id));
+const catalogs: Record<LeagueId, typeof source> = {
+  bronze: source.filter(puzzle => !archivedIds.has(puzzle.id)),
+  silver: silverSource,
+  gold: goldSource,
+  master: masterSource,
+  virtuoso: virtuosoSource,
+};
 
 export const cellKey = (row: number, col: number) => row + '-' + col;
 
@@ -127,25 +150,35 @@ function groupCollections(catalog: Puzzle[]) {
   return themes.map(theme => ({
     ...theme,
     puzzles: catalog.filter(puzzle => puzzle.collectionId === theme.id).sort((a, b) => a.difficulty.order - b.difficulty.order),
+  })).filter(collection => collection.puzzles.length > 0);
+}
+
+function makeLeagueCollections(catalog: Puzzle[], leagueId: LeagueId) {
+  return groupCollections(catalog).map(collection => ({
+    ...collection,
+    leagueId,
+    badgePuzzleIds: collection.puzzles.map(puzzle => puzzle.id),
   }));
 }
 
 export const leagues = leagueDefinitions.map(league => {
   const catalog = catalogs[league.id].map(puzzle => makePuzzle(puzzle, league));
-  const starters = new Set(starterIds[league.id]);
-  const collections = groupCollections(catalog).map(collection => ({
-    ...collection,
-    leagueId: league.id,
-    badgePuzzleIds: collection.puzzles.filter(puzzle => starters.has(puzzle.id)).map(puzzle => puzzle.id),
-  }));
-  return { ...league, starterIds: starterIds[league.id], puzzles: catalog, collections };
+  return { ...league, starterIds: catalog.map(puzzle => puzzle.id), puzzles: catalog, collections: makeLeagueCollections(catalog, league.id) };
 });
 export type League = (typeof leagues)[number];
 export type LeagueCollection = League['collections'][number];
 
 export const puzzles = leagues.flatMap(league => league.puzzles);
+export const archivedPuzzles = archivedSource.map(puzzle => makePuzzle(puzzle, leagueDefinitions[0]));
+export const allCrosswords = [...puzzles, ...archivedPuzzles];
+const archivedCollections = makeLeagueCollections(archivedPuzzles, 'bronze');
 export const collections = groupCollections(puzzles);
 export type Collection = (typeof collections)[number];
+
+export function findBadgeCollection(league: League, id: CollectionId) {
+  return league.collections.find(collection => collection.id === id)
+    ?? (league.id === 'bronze' ? archivedCollections.find(collection => collection.id === id) : undefined);
+}
 
 export function dailyPuzzle(date: Date, leagueProgress: LeagueProgress[]) {
   const available = new Set(leagueProgress.filter(standing => standing.unlocked).map(standing => standing.league.id));
@@ -187,13 +220,13 @@ export function earnedBadge(collection: LeagueCollection, progress: SavedProgres
   }
 }
 
-export function earnedMedal(league: League, progress: SavedProgress): EarnedMedal | undefined {
-  if (league.starterIds.every(id => progress[id]?.complete)) {
+export function earnedMedal(league: League, progress: SavedProgress, retainedMedals: readonly LeagueId[] = []): EarnedMedal | undefined {
+  if (retainedMedals.includes(league.id) || league.starterIds.every(id => progress[id]?.complete)) {
     return { leagueId: league.id, title: league.medal };
   }
 }
 
-export function getLeaguesProgress(progress: SavedProgress, retainedAccess: readonly LeagueId[] = []) {
+export function getLeaguesProgress(progress: SavedProgress, retainedAccess: readonly LeagueId[] = [], retainedMedals: readonly LeagueId[] = []) {
   let previousPoints = 0;
   let previousUnlocked = true;
   return leagues.map(league => {
@@ -205,7 +238,7 @@ export function getLeaguesProgress(progress: SavedProgress, retainedAccess: read
     previousPoints = points;
     previousUnlocked = unlocked;
     const starterCompleted = league.starterIds.filter(id => progress[id]?.complete).length;
-    return { league, prerequisite, completed, points, starterCompleted, unlocked, medal: earnedMedal(league, progress) };
+    return { league, prerequisite, completed, points, starterCompleted, unlocked, medal: earnedMedal(league, progress, retainedMedals) };
   });
 }
 
@@ -240,7 +273,7 @@ export function readSavedPuzzles(value: unknown) {
   const saved = value as Record<string, Partial<Progress>>;
   // Legacy saves inserted each puzzle on its first edit and kept that order.
   const legacyOrder = new Map(Object.keys(saved).map((id, index) => [id, index + 1]));
-  for (const puzzle of [...puzzles, ...vowelPuzzles]) {
+  for (const puzzle of [...allCrosswords, ...vowelPuzzles]) {
     const entry = saved[puzzle.id];
     if (!entry || typeof entry !== 'object') continue;
     const letters: Progress['letters'] = {};

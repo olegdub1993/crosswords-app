@@ -1,6 +1,6 @@
 import type { Href } from 'expo-router';
 
-import { leagues, puzzles, type League, type SavedProgress } from './puzzles';
+import { allCrosswords, leagues, type League, type LeagueId, type SavedProgress } from './puzzles';
 
 type Scenario = {
   title: string;
@@ -9,17 +9,16 @@ type Scenario = {
   finalPuzzleId?: string;
 };
 
-const [bronze, silver, gold] = leagues;
-const puzzlesById = new Map(puzzles.map(puzzle => [puzzle.id, puzzle]));
-const longestTitlesFirst = [...bronze.collections].sort((a, b) => b.badge.title.length - a.badge.title.length);
-const [bronzeNature] = bronze.collections;
-const [silverNature] = silver.collections;
-const [goldNature] = gold.collections;
+const [students, apprentices] = leagues;
+const puzzlesById = new Map(allCrosswords.map(puzzle => [puzzle.id, puzzle]));
+const longestTitlesFirst = [...students.collections].sort((a, b) => b.badge.title.length - a.badge.title.length);
+const [apprenticeNature] = apprentices.collections;
+const allStarters = leagues.flatMap(league => league.starterIds);
 
 const achievementScenario = (title: string, completed: readonly string[]): Scenario =>
   ({ title, destination: '/achievements', completed });
 
-const leagueScenario = (title: string, id: 'silver' | 'gold', completed: readonly string[]): Scenario =>
+const leagueScenario = (title: string, id: LeagueId, completed: readonly string[]): Scenario =>
   ({ title, destination: { pathname: '/league/[id]', params: { id } }, completed });
 
 const finishScenario = (title: string, completed: readonly string[], finalPuzzleId: string): Scenario => ({
@@ -29,57 +28,64 @@ const finishScenario = (title: string, completed: readonly string[], finalPuzzle
   finalPuzzleId,
 });
 
-const idsAtPoints = (league: League, points: number) => league.puzzles.filter(puzzle => puzzle.points === points).map(puzzle => puzzle.id);
-const bronzeMedium = idsAtPoints(bronze, 15);
-const justUnlockedSilver = [...idsAtPoints(bronze, 10).slice(0, 8), ...bronzeMedium.slice(0, 8), ...idsAtPoints(bronze, 20).slice(0, 4)];
-const belowSilver = [...justUnlockedSilver.slice(0, -1), bronzeMedium[8]];
-const silverMedium = idsAtPoints(silver, 25);
-const silverHard = idsAtPoints(silver, 30);
-const belowGold = [...silverMedium.slice(0, 19), ...silverHard.slice(0, 2)];
-const justUnlockedGold = [...silverMedium.slice(0, 18), ...silverHard.slice(0, 3)];
-const silverAndBronze = [...bronze.starterIds, ...silver.starterIds];
-const allStarters = [...silverAndBronze, ...gold.starterIds];
+function completedAtScore(league: League, target: number) {
+  const combinations = new Map<number, string[]>([[0, []]]);
+  for (const puzzle of league.puzzles) {
+    for (const [score, ids] of Array.from(combinations)) {
+      const next = score + puzzle.points;
+      if (next <= target && !combinations.has(next)) combinations.set(next, [...ids, puzzle.id]);
+    }
+    const result = combinations.get(target);
+    if (result) return result;
+  }
+  throw new Error('Недосяжний бал сценарію для ' + league.id);
+}
+
+const accessScenarios = leagues.slice(1).flatMap((league, index) => {
+  const prerequisite = leagues[index];
+  const earlier = leagues.slice(0, index).flatMap(item => item.starterIds);
+  return [league.pointsToUnlock - 5, league.pointsToUnlock].map(score => leagueScenario(
+    `${league.title} · ${score} із ${league.pointsToUnlock} балів`, league.id,
+    [...earlier, ...completedAtScore(prerequisite, score)],
+  ));
+});
+
+const justUnlockedApprentices = completedAtScore(students, apprentices.pointsToUnlock);
 
 export const scenarioGroups: { title: string; scenarios: Scenario[] }[] = [
   {
     title: 'Бейджі в досягненнях',
     scenarios: [
       achievementScenario('Без бейджів', []),
-      ...[1, 2, 3, 4, 10].map(count => achievementScenario(
+      ...[1, 2, 3, 4, 8].map(count => achievementScenario(
         count === 1 ? '1 бейдж' : count < 5 ? `${count} бейджі` : `${count} бейджів`,
         longestTitlesFirst.slice(0, count).flatMap(collection => collection.badgePuzzleIds),
       )),
-      achievementScenario('Срібна відзнака Натураліста без бронзової', [...justUnlockedSilver, ...silverNature.badgePuzzleIds]),
+      achievementScenario('Відзнака Натураліста в Лізі підмайстрів', [...justUnlockedApprentices, ...apprenticeNature.badgePuzzleIds]),
       achievementScenario('Усі відзнаки Натураліста', [
-        ...justUnlockedSilver, ...justUnlockedGold, ...bronzeNature.badgePuzzleIds, ...silverNature.badgePuzzleIds, ...goldNature.badgePuzzleIds,
+        ...leagues.slice(0, -1).flatMap(league => league.starterIds),
+        ...leagues[leagues.length - 1].collections[0].badgePuzzleIds,
       ]),
     ],
   },
-  {
-    title: 'Доступ до ліг',
-    scenarios: [
-      leagueScenario('Срібна закрита · 275 із 280 балів', 'silver', belowSilver),
-      leagueScenario('Срібна відкрита · 280 із 280 балів', 'silver', justUnlockedSilver),
-      leagueScenario('Золота закрита · 535 із 540 балів', 'gold', [...justUnlockedSilver, ...belowGold]),
-      leagueScenario('Золота відкрита · 540 із 540 балів', 'gold', [...justUnlockedSilver, ...justUnlockedGold]),
-    ],
-  },
+  { title: 'Доступ до ліг', scenarios: accessScenarios },
   {
     title: 'Медалі в досягненнях',
     scenarios: [
-      achievementScenario('Бронзова медаль', bronze.starterIds),
-      achievementScenario('Бронзова та Срібна медалі', silverAndBronze),
-      achievementScenario('Усі три медалі', allStarters),
+      achievementScenario(students.medal, students.starterIds),
+      achievementScenario('Перші дві медалі', [...students.starterIds, ...apprentices.starterIds]),
+      achievementScenario('Усі п’ять медалей', allStarters),
     ],
   },
   {
     title: 'Одна літера до нагороди',
     scenarios: [
-      finishScenario('Отримати бронзову відзнаку за тему', longestTitlesFirst[0].badgePuzzleIds, longestTitlesFirst[0].badgePuzzleIds[0]),
-      finishScenario('Отримати срібну відзнаку за тему', [...justUnlockedSilver, ...silverNature.badgePuzzleIds], silverNature.badgePuzzleIds[0]),
-      finishScenario('Отримати Срібну медаль', [...justUnlockedSilver, ...silver.starterIds], 'silver-nature-1'),
-      finishScenario('Отримати бейдж і Бронзову медаль', bronze.starterIds, bronze.starterIds[0]),
-      finishScenario('Отримати Золоту медаль', allStarters, gold.starterIds[0]),
+      finishScenario('Отримати відзнаку за тему', longestTitlesFirst[0].badgePuzzleIds, longestTitlesFirst[0].badgePuzzleIds[0]),
+      ...leagues.map((league, index) => finishScenario(
+        `Отримати медаль · ${league.title}`,
+        leagues.slice(0, index + 1).flatMap(item => item.starterIds),
+        league.starterIds[0],
+      )),
     ],
   },
 ];

@@ -2,21 +2,15 @@ import { router } from 'expo-router';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { AwardBadge, badgeTiers, colors, common, Frame, MedalIcon, tones } from './design';
-import { getCollectionProgress, type LeagueCollection, type LeagueId, type LeagueProgress, type SavedProgress } from './puzzles';
-
-const leagueTones = {
-  bronze: tones.peach,
-  silver: tones.sky,
-  gold: tones.yellow,
-};
+import { getCollectionProgress, leagues, type CollectionId, type LeagueCollection, type LeagueId, type LeagueProgress, type SavedProgress } from './puzzles';
 
 function lockLabel({ league, prerequisite }: LeagueProgress) {
-  return `${league.goalLabel} · ${Math.min(prerequisite, league.pointsToUnlock)} із ${league.pointsToUnlock} балів`;
+  return `До ліги ${league.name} · ${Math.min(prerequisite, league.pointsToUnlock)} із ${league.pointsToUnlock} балів`;
 }
 
 export function LeagueRow({ standing }: { standing: LeagueProgress }) {
   const { league, unlocked, starterCompleted, medal } = standing;
-  const tone = leagueTones[league.id];
+  const tone = tones[league.tone];
   const detail = unlocked
     ? `Розв’язано ${starterCompleted} із ${league.starterIds.length}`
     : lockLabel(standing);
@@ -44,13 +38,13 @@ export function LeagueRow({ standing }: { standing: LeagueProgress }) {
 
 export function LockedLeague({ standing }: { standing: LeagueProgress }) {
   const { league } = standing;
-  const previous = league.id === 'silver' ? 'Бронзової' : 'Срібної';
+  const previous = leagues[leagues.indexOf(league) - 1];
   return <Frame>
     <View style={styles.locked}>
       <Text aria-hidden style={styles.emblemText}>🔒</Text>
       <Text accessibilityRole="header" style={styles.lockTitle}>{league.title}</Text>
       <Text style={styles.lockProgress}>{lockLabel(standing)}</Text>
-      <Text style={styles.lockDescription}>Набери {league.pointsToUnlock} балів у кросвордах {previous} ліги.</Text>
+      <Text style={styles.lockDescription}>Набери {league.pointsToUnlock} балів у кросвордах ліги {previous?.name}.</Text>
       <Pressable accessibilityRole="button" style={common.button} onPress={() => router.dismissTo('/')}>
         <Text style={common.buttonText}>До ліг</Text>
       </Pressable>
@@ -58,37 +52,43 @@ export function LockedLeague({ standing }: { standing: LeagueProgress }) {
   </Frame>;
 }
 
-export function LeagueCollections({ leagueId, collections, progress }: {
+export function LeagueCollections({ leagueId, collections, progress, locked, newThemes }: {
   leagueId: LeagueId; collections: LeagueCollection[]; progress: SavedProgress;
+  locked: boolean; newThemes: ReadonlySet<CollectionId>;
 }) {
+  const ordered = [...collections].sort((a, b) => Number(newThemes.has(b.id)) - Number(newThemes.has(a.id)));
   return <View style={styles.cards}>
-    {collections.map(collection => {
+    {ordered.map(collection => {
       const { completed, badge } = getCollectionProgress(collection, progress);
+      const isNew = newThemes.has(collection.id);
       const tone = tones[collection.color];
-      const status = `Розв’язано ${completed} із ${collection.puzzles.length}`;
-      return <Pressable key={collection.id} accessibilityRole="button"
-        onPress={() => router.push({ pathname: '/collection/[id]', params: { id: collection.id, league: leagueId } })}
-        accessibilityLabel={`${collection.title}. ${status}${badge ? `. Бейдж ${badge.title}, ${badgeTiers[badge.leagueId].label}` : ''}`}
+      const status = locked ? `${collection.puzzles.length} кросвордів` : `Розв’язано ${completed} із ${collection.puzzles.length}`;
+      const label = [collection.title, isNew && 'Нова тема', status, locked && 'Заблоковано',
+        !locked && badge && `Бейдж ${badge.title}, ${badgeTiers[badge.leagueId].label}`].filter(Boolean).join('. ');
+      return <Pressable key={collection.id} accessibilityRole="button" accessibilityLabel={label}
+        disabled={locked} accessibilityState={{ disabled: locked }}
+        onPress={locked ? undefined : () => router.push({ pathname: '/collection/[id]', params: { id: collection.id, league: leagueId } })}
         style={({ pressed }) => [styles.card, { backgroundColor: tone.paper }, pressed && common.pressed]}>
-        <View pointerEvents="none" style={styles.cardArt}>
+        <View aria-hidden pointerEvents="none" style={styles.cardArt}>
           <View style={[styles.cardShape, { backgroundColor: tone.art }]} />
           <View style={[styles.cardTile, { backgroundColor: tone.detail }]}>
             <Text style={[styles.cardLetter, { color: tone.dark }]}>{collection.glyph}</Text>
           </View>
-          <Text style={[styles.cardSpark, { color: tone.dark }]}>✦</Text>
+          <Text style={[styles.cardSpark, { color: tone.dark }]}>{locked ? '🔒' : '✦'}</Text>
         </View>
         <View style={styles.copy}>
+          {isNew && <Text style={[styles.newTheme, { backgroundColor: tone.detail, color: tone.dark }]}>Нова тема</Text>}
           <Text style={[styles.cardTitle, { color: tone.dark }]}>{collection.title}</Text>
           <Text style={[styles.leagueDetail, { color: tone.dark }]}>{status}</Text>
-          <CardProgressBar completed={completed} total={collection.puzzles.length} tone={tone} />
-          {badge && <AwardBadge badge={badge} />}
+          {!locked && <CardProgressBar completed={completed} total={collection.puzzles.length} tone={tone} />}
+          {!locked && badge && <AwardBadge badge={badge} />}
         </View>
       </Pressable>;
     })}
   </View>;
 }
 
-function CardProgressBar({ completed, total, tone }: {
+export function CardProgressBar({ completed, total, tone }: {
   completed: number; total: number; tone: (typeof tones)[keyof typeof tones];
 }) {
   const percent = total > 0 ? Math.min(completed / total, 1) * 100 : 0;
@@ -114,6 +114,7 @@ const styles = StyleSheet.create({
   lockDescription: { color: colors.muted, fontSize: 14, lineHeight: 20, textAlign: 'center' },
   cards: { flexDirection: 'row', flexWrap: 'wrap', gap: 10 },
   card: { flexBasis: '47%', flexGrow: 1, maxWidth: '50%', minHeight: 113, borderRadius: 18, padding: 12, paddingTop: 58, overflow: 'hidden', justifyContent: 'flex-end' },
+  newTheme: { alignSelf: 'flex-start', paddingHorizontal: 7, paddingVertical: 3, borderRadius: 7, fontSize: 11, fontWeight: '800' },
   cardTitle: { fontSize: 18, fontWeight: '900', letterSpacing: -0.35 },
   cardArt: { position: 'absolute', right: 0, top: 0, width: 77, height: 66 },
   cardShape: { position: 'absolute', right: -12, top: -24, width: 81, height: 81, borderRadius: 28, transform: [{ rotate: '24deg' }] },
