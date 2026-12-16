@@ -11,7 +11,8 @@ export const isLetter = (value: unknown): value is string =>
   typeof value === 'string' && alphabet.has(value);
 
 type Direction = 'across' | 'down';
-type Entry = (typeof source)[number]['entries'][number];
+type CatalogPuzzle = (typeof source)[number] & { bonus?: boolean };
+type Entry = CatalogPuzzle['entries'][number];
 export type Word = Entry & { id: string; number: number; direction: Direction; cells: string[] };
 export type Color = 'mint' | 'peach' | 'sky' | 'yellow' | 'lilac';
 export type Cell = { key: string; letter: string; number?: number; words: Word[] };
@@ -64,9 +65,9 @@ export type CollectionId = (typeof themes)[number]['id'];
 const leagueDefinitions = [
   { id: 'bronze', title: 'Ліга учнів', name: 'учнів', tier: 'Учень', tone: 'peach', size: 8, medal: 'Медаль учня', basePoints: 10, pointsToUnlock: 0 },
   { id: 'silver', title: 'Ліга підмайстрів', name: 'підмайстрів', tier: 'Підмайстер', tone: 'sky', size: 10, medal: 'Медаль підмайстра', basePoints: 20, pointsToUnlock: 220 },
-  { id: 'gold', title: 'Ліга знавців', name: 'знавців', tier: 'Знавець', tone: 'yellow', size: 12, medal: 'Медаль знавця', basePoints: 30, pointsToUnlock: 540 },
-  { id: 'master', title: 'Ліга майстрів', name: 'майстрів', tier: 'Майстер', tone: 'mint', size: 12, medal: 'Медаль майстра', basePoints: 40, pointsToUnlock: 960 },
-  { id: 'virtuoso', title: 'Ліга віртуозів', name: 'віртуозів', tier: 'Віртуоз', tone: 'lilac', size: 12, medal: 'Медаль віртуоза', basePoints: 50, pointsToUnlock: 1420 },
+  { id: 'gold', title: 'Ліга знавців', name: 'знавців', tier: 'Знавець', tone: 'yellow', size: 12, medal: 'Медаль знавця', basePoints: 30, pointsToUnlock: 650 },
+  { id: 'master', title: 'Ліга майстрів', name: 'майстрів', tier: 'Майстер', tone: 'mint', size: 12, medal: 'Медаль майстра', basePoints: 40, pointsToUnlock: 1350 },
+  { id: 'virtuoso', title: 'Ліга віртуозів', name: 'віртуозів', tier: 'Віртуоз', tone: 'lilac', size: 12, medal: 'Медаль віртуоза', basePoints: 50, pointsToUnlock: 2240 },
 ] as const;
 
 type LeagueDefinition = (typeof leagueDefinitions)[number];
@@ -76,7 +77,7 @@ export type EarnedMedal = { leagueId: LeagueId; title: string };
 
 const archivedSource = source.filter(puzzle => puzzle.collectionId === 'science' || puzzle.collectionId === 'history');
 const archivedIds = new Set(archivedSource.map(puzzle => puzzle.id));
-const catalogs: Record<LeagueId, typeof source> = {
+const catalogs: Record<LeagueId, CatalogPuzzle[]> = {
   bronze: source.filter(puzzle => !archivedIds.has(puzzle.id)),
   silver: silverSource,
   gold: goldSource,
@@ -86,7 +87,7 @@ const catalogs: Record<LeagueId, typeof source> = {
 
 export const cellKey = (row: number, col: number) => row + '-' + col;
 
-function makePuzzle(data: (typeof source)[number], league: LeagueDefinition) {
+function makePuzzle(data: CatalogPuzzle, league: LeagueDefinition) {
   const theme = themes.find(item => item.id === data.collectionId);
   if (!theme) throw new Error('Unknown collection for puzzle ' + data.id);
   if (!Object.hasOwn(difficulties, data.difficulty)) throw new Error('Unknown difficulty for puzzle ' + data.id);
@@ -94,6 +95,7 @@ function makePuzzle(data: (typeof source)[number], league: LeagueDefinition) {
 
   return {
     id: data.id, title: data.title, collectionId: theme.id, category: theme.title, color: theme.color, difficulty, leagueId: league.id,
+    bonus: data.bonus === true,
     points: league.basePoints + 5 * difficulty.order,
     ...makeGrid(data.id, data.entries, league.size, league.size),
   };

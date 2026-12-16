@@ -29,7 +29,6 @@ export default function CollectionScreen() {
   const tone = tones[collection.color];
   const { completed, resume, badge } = getCollectionProgress(collection, progress);
   const badgeProgress = getBadgeProgress(collection, progress);
-  const badgeIds = new Set(collection.badgePuzzleIds);
   const openPuzzle = (id: string) => router.push({
     pathname: '/puzzle/[id]',
     params: { id, fromCollection: collection.id },
@@ -66,7 +65,6 @@ export default function CollectionScreen() {
             puzzle.difficulty.label,
             `${points} балів`,
             !complete && status,
-            !badge && !complete && badgeIds.size < collection.puzzles.length && badgeIds.has(puzzle.id) && 'Для бейджа',
           ].filter(Boolean).join(' · ');
           return <Pressable key={puzzle.id} accessibilityRole="button"
             accessibilityLabel={`${puzzle.title}, ${complete ? 'Розв’язано, ' : ''}${details}`}

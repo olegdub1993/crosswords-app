@@ -64,7 +64,7 @@ export default function AchievementsScreen() {
                 </View>;
               })}
             </View>
-          </View>) : <Text style={styles.empty}>Розв’яжи п’ять стартових кросвордів однієї теми в будь-якій лізі, щоб здобути першу відзнаку.</Text>}
+          </View>) : <Text style={styles.empty}>Розв’яжи всі кросворди однієї теми в будь-якій лізі, щоб здобути першу відзнаку.</Text>}
         </View>
       </> : <ActivityIndicator accessibilityLabel="Завантажуємо досягнення" color={colors.purple} />}
     </ScrollView>
