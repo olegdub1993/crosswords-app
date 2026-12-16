@@ -3,9 +3,10 @@ import { type ComponentRef, useCallback, useEffect, useRef, useState } from 'rea
 import { Platform, Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 
 import { AwardBadge, AwardMedal, colors, common, Frame, IconButton, tones } from './design';
-import { letterHintCost } from './player-progress';
+import { HintMenu, type HintDialog } from './hint-menu';
+import { getRevealableCells, type HintKind } from './hints';
 import { type PuzzleAwards, useProgress } from './progress';
-import { cellKey, emptyProgress, findSolvedWords, isLetter, isPuzzleComplete, keyboard, type Cell, type Collection, type League, type Puzzle, type Word } from './puzzles';
+import { cellKey, emptyProgress, findSolvedWords, formatLetterCount, isLetter, isPuzzleComplete, keyboard, type Cell, type Collection, type League, type Puzzle, type VowelPuzzle, vowelModeTitle, vowelPuzzles, type Word } from './puzzles';
 
 const boardPadding = 8;
 const cellGap = 3;
@@ -13,14 +14,19 @@ const screenBottomPadding = 15;
 const boardInset = 2 * boardPadding - cellGap;
 const minOverviewCellSize = 24;
 
-export function PuzzleGame({ puzzle, collection, league }: { puzzle: Puzzle; collection?: Collection; league: League }) {
-  const { progress, visit, update, reveal, error } = useProgress();
+type PuzzleGameProps =
+  | { puzzle: Puzzle; collection?: Collection; league: League }
+  | { puzzle: VowelPuzzle; collection?: never; league?: never };
+
+export function PuzzleGame({ puzzle, collection, league }: PuzzleGameProps) {
+  const { progress, visit, update, reveal, error, coins } = useProgress();
   const { width, height } = useWindowDimensions();
   const saved = progress[puzzle.id] ?? emptyProgress;
   const [activeWord, setActiveWord] = useState(puzzle.words[0]);
   const [selected, setSelected] = useState(() => firstBlank(puzzle.words[0]));
-  const [checked, setChecked] = useState<string[]>([]);
   const [message, setMessage] = useState('');
+  const [hintDialog, setHintDialog] = useState<HintDialog | null>(null);
+  const hintApplied = useRef(false);
   const [awards, setAwards] = useState<PuzzleAwards>();
   const [zoomed, setZoomed] = useState(false);
   const vertical = useRef<ComponentRef<typeof ScrollView>>(null);
@@ -42,8 +48,7 @@ export function PuzzleGame({ puzzle, collection, league }: { puzzle: Puzzle; col
   const overviewSize = Math.min(widthCellSize, Math.max(minOverviewCellSize, heightCellSize));
   const cellSize = zoomed ? Math.max(40, widthCellSize) : overviewSize;
   const palette = tones[puzzle.color];
-  const length = activeWord.cells.length;
-  const letterCount = length + (length === 1 ? ' літера' : length <= 4 ? ' літери' : ' літер');
+  const letterCount = formatLetterCount(activeWord.cells.length);
 
   function firstBlank(word: Word) {
     return word.cells.find(key => !saved.letters[key]) ?? word.cells[0];
@@ -52,7 +57,6 @@ export function PuzzleGame({ puzzle, collection, league }: { puzzle: Puzzle; col
   function activate(word: Word, key = firstBlank(word)) {
     setActiveWord(word);
     setSelected(key);
-    setChecked([]);
     setMessage('');
   }
 
@@ -89,7 +93,6 @@ export function PuzzleGame({ puzzle, collection, league }: { puzzle: Puzzle; col
     const next = activeWord.cells.slice(index + 1).find(cell => !saved.revealed.includes(cell));
     const blank = activeWord.cells.find(cell => !letters[cell]);
     setSelected(next ?? blank ?? key);
-    setChecked([]);
   }
 
   function erase() {
@@ -102,30 +105,27 @@ export function PuzzleGame({ puzzle, collection, league }: { puzzle: Puzzle; col
     delete letters[key];
     update(puzzle, { letters, revealed: saved.revealed });
     setSelected(key);
-    setChecked([]);
     setMessage('');
   }
 
-  function checkWord() {
-    const incorrect = activeWord.cells.filter(key => saved.letters[key] && saved.letters[key] !== puzzle.cells[key].letter);
-    setChecked(incorrect);
-    setMessage(incorrect.length ? 'Перевір виділені літери.'
-      : activeWord.cells.some(key => !saved.letters[key]) ? 'Допиши слово, щоб перевірити його.' : 'Слово розгадано!');
+  function openHints() {
+    hintApplied.current = false;
+    setHintDialog('menu');
   }
 
-  function revealLetter() {
-    const incorrect = (key: string) => saved.letters[key] !== puzzle.cells[key].letter;
-    const key = incorrect(selected) ? selected : activeWord.cells.find(incorrect);
-    if (!key) {
-      setMessage('Це слово вже розгадано.');
-      return;
-    }
-    const result = reveal(puzzle, key);
+  function applyHint(kind: HintKind) {
+    if (!('leagueId' in puzzle) || hintApplied.current) return;
+    hintApplied.current = true;
+    setHintDialog(null);
+    const result = reveal(puzzle, kind, activeWord.id, selected);
     switch (result.status) {
       case 'revealed':
         if (result.awards) setAwards(result.awards);
-        advance(key, { ...saved.letters, [key]: puzzle.cells[key].letter });
-        setMessage('Літеру відкрито.');
+        if (result.keys.includes(selected)) {
+          const blank = activeWord.cells.find(key => !saved.letters[key] && !result.keys.includes(key));
+          setSelected(blank ?? selected);
+        }
+        setMessage(kind === 'word' ? 'Слово відкрито.' : 'Літеру відкрито.');
         break;
       case 'no-coins':
         setMessage('Бракує монет для підказки.');
@@ -139,7 +139,7 @@ export function PuzzleGame({ puzzle, collection, league }: { puzzle: Puzzle; col
   }
 
   useEffect(() => {
-    if (Platform.OS !== 'web' || won) return;
+    if (Platform.OS !== 'web' || won || hintDialog) return;
     function onKey(event: KeyboardEvent) {
       if (event.altKey || event.ctrlKey || event.metaKey) return;
       const letter = event.key.toUpperCase();
@@ -169,15 +169,29 @@ export function PuzzleGame({ puzzle, collection, league }: { puzzle: Puzzle; col
   }, [boardTop, cellSize, selected, viewportHeight, viewportWidth, won, zoomed]);
 
   function goBack() {
-    if (router.canGoBack()) router.back();
+    if (!league) router.dismissTo('/vowels');
+    else if (router.canGoBack()) router.back();
     else if (collection) router.replace({ pathname: '/collection/[id]', params: { id: collection.id, league: league.id } });
     else router.replace('/');
   }
 
-  const candidates = collection?.puzzles ?? league.puzzles;
-  const nextPuzzle = candidates.slice(candidates.indexOf(puzzle) + 1).concat(candidates).find(next =>
+  const candidates = collection?.puzzles ?? league?.puzzles ?? vowelPuzzles;
+  const currentIndex = candidates.findIndex(item => item.id === puzzle.id);
+  const nextPuzzle = [...candidates.slice(currentIndex + 1), ...candidates].find(next =>
     next.id !== puzzle.id && !isPuzzleComplete(next, progress[next.id]),
   );
+
+  function continuePlaying() {
+    if (!nextPuzzle) {
+      goBack();
+      return;
+    }
+    if (league) router.replace({
+      pathname: '/puzzle/[id]',
+      params: { id: nextPuzzle.id, ...(collection && { fromCollection: collection.id }) },
+    });
+    else router.replace({ pathname: '/vowels/[id]', params: { id: nextPuzzle.id } });
+  }
 
   return <Frame>
     <ScrollView ref={vertical} style={styles.main} contentContainerStyle={[styles.screen, compact && { rowGap: 8 }]}
@@ -188,7 +202,7 @@ export function PuzzleGame({ puzzle, collection, league }: { puzzle: Puzzle; col
         <IconButton label="Назад" icon="‹" onPress={goBack} />
         <View style={styles.headerText}>
           <Text accessibilityRole="header" numberOfLines={1} style={styles.title}>{puzzle.title}</Text>
-          <Text style={styles.category}>{puzzle.category} · {league.title}</Text>
+          <Text style={styles.category}>{'category' in puzzle && league ? `${puzzle.category} · ${league.title}` : vowelModeTitle}</Text>
         </View>
         <View style={[styles.badge, { backgroundColor: palette.paper }]}>
           <Text style={[styles.badgeText, { color: palette.dark }]}>{done}/{puzzle.words.length}</Text>
@@ -198,7 +212,7 @@ export function PuzzleGame({ puzzle, collection, league }: { puzzle: Puzzle; col
         aria-valuemin={0} aria-valuenow={done} aria-valuemax={puzzle.words.length} style={styles.track}>
         {puzzle.words.map((word, index) => <View key={word.id} style={[styles.trackSegment, index < done && styles.filled]} />)}
       </View>
-      {league.size >= 10 && !won && <Pressable accessibilityRole="button" accessibilityState={{ expanded: zoomed }}
+      {Math.max(puzzle.rows, puzzle.cols) >= 10 && !won && <Pressable accessibilityRole="button" accessibilityState={{ expanded: zoomed }}
         onPress={() => {
           if (zoomed) horizontal.current?.scrollTo({ x: 0, animated: false });
           setZoomed(!zoomed);
@@ -220,7 +234,6 @@ export function PuzzleGame({ puzzle, collection, league }: { puzzle: Puzzle; col
                   if (!cell) return <View key={key} style={[styles.block, size]} />;
                   const active = !won && key === selected;
                   const inWord = !won && activeWord.cells.includes(key);
-                  const wrong = checked.includes(key);
                   const revealed = saved.revealed.includes(key);
                   const solved = won || solvedCells.has(key);
                   const letter = saved.letters[key];
@@ -229,7 +242,7 @@ export function PuzzleGame({ puzzle, collection, league }: { puzzle: Puzzle; col
                     accessibilityHint={solved ? 'Належить до розв’язаного слова' : undefined}
                     disabled={won} onPress={() => select(cell)}
                     style={[styles.cell, size, revealed && styles.revealed, inWord && styles.activeWord,
-                      active && styles.activeCell, solved && styles.solvedCell, wrong && styles.wrongCell]}>
+                      active && styles.activeCell, solved && styles.solvedCell]}>
                     {cell.number && <Text style={[styles.number, cellSize < 26 && styles.smallNumber]}>{cell.number}</Text>}
                     <Text style={[styles.letter, { fontSize: Math.max(12, cellSize * 0.56) }]}>{letter}</Text>
                   </Pressable>;
@@ -245,7 +258,7 @@ export function PuzzleGame({ puzzle, collection, league }: { puzzle: Puzzle; col
         <Text style={styles.winStar}>✦</Text>
         <Text accessibilityRole="header" style={styles.winTitle}>Розгадано!</Text>
         <Text style={styles.winText}>Усі {puzzle.words.length} слів на своїх місцях.</Text>
-        {awards && <Text accessibilityLiveRegion="polite" style={styles.winText}>+{awards.points} балів</Text>}
+        {awards?.points !== undefined && <Text accessibilityLiveRegion="polite" style={styles.winText}>+{awards.points} балів</Text>}
         {awards?.badge && <View style={styles.winAward}>
           <Text accessibilityLiveRegion="polite" style={styles.winText}>Здобуто відзнаку за тему</Text>
           <AwardBadge badge={awards.badge} large />
@@ -255,10 +268,7 @@ export function PuzzleGame({ puzzle, collection, league }: { puzzle: Puzzle; col
           <AwardMedal medal={awards.medal} />
         </View>}
         <Pressable accessibilityRole="button"
-          onPress={() => nextPuzzle ? router.replace({
-            pathname: '/puzzle/[id]',
-            params: { id: nextPuzzle.id, ...(collection && { fromCollection: collection.id }) },
-          }) : goBack()}
+          onPress={continuePlaying}
           style={({ pressed }) => [common.button, pressed && common.pressed]}>
           <Text style={common.buttonText}>{nextPuzzle ? 'Наступний кросворд →' : collection ? 'До колекції →' : 'До кросвордів →'}</Text>
         </Pressable>
@@ -268,20 +278,16 @@ export function PuzzleGame({ puzzle, collection, league }: { puzzle: Puzzle; col
       <View style={styles.clue}>
         <IconButton label="Попереднє слово" icon="‹" onPress={() => page(-1)} style={styles.clueButton} />
         <View style={styles.clueBody}>
-          <Text style={styles.direction}>{activeWord.number} {activeWord.direction === 'across' ? '→ По горизонталі' : '↓ По вертикалі'} · {letterCount}</Text>
+          <Text style={styles.direction}>{activeWord.number} {activeWord.direction === 'across' ? '→ По горизонталі' : '↓ По вертикалі'}{league && ` · ${letterCount}`}</Text>
           <Text accessibilityLiveRegion="polite" style={styles.clueText}>{activeWord.clue}</Text>
         </View>
         <IconButton label="Наступне слово" icon="›" onPress={() => page(1)} style={styles.clueButton} />
       </View>
-      <View style={styles.tools}>
-        <Pressable accessibilityRole="button" onPress={checkWord} style={({ pressed }) => [styles.tool, styles.check, pressed && common.pressed]}>
-          <Text style={styles.toolText}>✓  Перевірити слово</Text>
-        </Pressable>
-        <Pressable accessibilityRole="button" onPress={revealLetter} style={({ pressed }) => [styles.tool, styles.hint, pressed && common.pressed]}>
-          <Text style={styles.toolText}>Відкрити літеру · {saved.revealed.length ? `${letterHintCost} монета` : 'безкоштовно'}</Text>
-        </Pressable>
-      </View>
-      <Text accessibilityLiveRegion="polite" style={styles.feedback}>{message}</Text>
+      {league && <Pressable accessibilityRole="button" onPress={openHints}
+        style={({ pressed }) => [styles.hint, pressed && common.pressed]}>
+        <Text style={styles.hintText}>Підказка</Text>
+      </Pressable>}
+      {!!message && <Text accessibilityLiveRegion="polite" style={styles.feedback}>{message}</Text>}
       <View accessibilityLabel="Українська клавіатура" style={styles.keyboard}>
         {keyboard.map((keys, index) => <View key={keys} style={styles.keyRow}>
           {Array.from(keys, letter => <Key key={letter} label={letter} onPress={() => enter(selected, letter)} small={compact} />)}
@@ -289,6 +295,11 @@ export function PuzzleGame({ puzzle, collection, league }: { puzzle: Puzzle; col
         </View>)}
       </View>
     </View>}
+    {hintDialog && !won && <HintMenu dialog={hintDialog} progress={saved} coins={coins}
+      revealable={getRevealableCells(puzzle, activeWord, saved)} selected={selected}
+      onClose={() => setHintDialog(null)}
+      onChoose={kind => kind === 'word' ? setHintDialog('confirm-word') : applyHint(kind)}
+      onConfirm={() => applyHint('word')} />}
     {error && <Text accessibilityRole="alert" style={styles.feedback}>Не вдалося зберегти або відновити прогрес.</Text>}
   </Frame>;
 }
@@ -322,7 +333,6 @@ const styles = StyleSheet.create({
   activeWord: { backgroundColor: '#E4D4FF' },
   activeCell: { backgroundColor: colors.yellow, borderColor: '#E5A923' },
   solvedCell: { backgroundColor: '#AFE6BB' },
-  wrongCell: { borderColor: '#AF3757', backgroundColor: '#FFD5DA' },
   revealed: { backgroundColor: '#BFF0D7' },
   number: { position: 'absolute', top: 0, left: 2, color: '#543965', fontSize: 9, fontWeight: '800', lineHeight: 11 },
   smallNumber: { fontSize: 7.5, lineHeight: 9 },
@@ -332,11 +342,8 @@ const styles = StyleSheet.create({
   clueBody: { flex: 1, gap: 3 },
   direction: { color: '#6034A7', fontWeight: '900', fontSize: 11 },
   clueText: { color: colors.ink, fontSize: 15, fontWeight: '700', lineHeight: 19 },
-  tools: { flexDirection: 'row', gap: 7 },
-  tool: { flex: 1, minHeight: 42, alignItems: 'center', justifyContent: 'center', borderRadius: 11, paddingHorizontal: 6, paddingVertical: 6 },
-  toolText: { color: colors.ink, fontSize: 12, fontWeight: '800', textAlign: 'center' },
-  check: { backgroundColor: '#CBEFDC' },
-  hint: { backgroundColor: '#FFE8A9' },
+  hint: { minHeight: 44, alignItems: 'center', justifyContent: 'center', borderRadius: 11, padding: 6, backgroundColor: '#FFE8A9' },
+  hintText: { color: colors.ink, fontSize: 12, fontWeight: '800', textAlign: 'center' },
   feedback: { color: '#69487E', minHeight: 14, fontSize: 12, fontWeight: '700', textAlign: 'center', marginVertical: -4 },
   playPanel: { paddingHorizontal: 14, paddingTop: 6, paddingBottom: 6, gap: 6 },
   keyboard: { backgroundColor: '#ECE2F7', padding: 5, borderRadius: 13, rowGap: 5 },

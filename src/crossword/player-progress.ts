@@ -5,7 +5,6 @@ const legacyUnlockCount = 15;
 const previousSilverThreshold = 210;
 const previousGoldThreshold = 360;
 const historicalPoints: Readonly<Partial<Record<string, number>>> = previousPoints;
-export const letterHintCost = 1;
 
 export type PlayerProgress = {
   version: 6;

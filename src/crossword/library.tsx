@@ -1,11 +1,11 @@
-import { router, useFocusEffect } from 'expo-router';
+import { type Href, router, useFocusEffect } from 'expo-router';
 import { useCallback, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 
-import { colors, common, Frame, IconButton, Mark } from './design';
+import { colors, common, Frame, IconButton, Mark, tones } from './design';
 import { LeagueRow } from './league-ui';
 import { useProgress } from './progress';
-import { dailyPuzzle, isPuzzleComplete, puzzles } from './puzzles';
+import { dailyPuzzle, isPuzzleComplete, puzzles, vowelModeTitle } from './puzzles';
 
 export function Library({ archive = false }: { archive?: boolean }) {
   const [date, setDate] = useState(() => new Date());
@@ -70,18 +70,28 @@ export function Library({ archive = false }: { archive?: boolean }) {
       <View style={styles.leagues}>
         {leagueProgress.map(standing => <LeagueRow key={standing.league.id} standing={standing} />)}
       </View>
-      {!archive && <Pressable accessibilityRole="button" accessibilityLabel="Анаграми"
-        onPress={() => router.push('/anagrams')}
-        style={({ pressed }) => [styles.anagramCard, pressed && common.pressed]}>
-        <View style={styles.anagramIcon} aria-hidden><Text style={styles.anagramIconText}>А</Text></View>
-        <View style={styles.anagramCopy}>
-          <Text style={styles.anagramTitle}>Анаграми</Text>
-          <Text style={styles.anagramDescription}>Складай слова з перемішаних літер.</Text>
-        </View>
-        <Text aria-hidden style={styles.anagramArrow}>›</Text>
-      </Pressable>}
+      {!archive && <>
+        <ModeCard title="Анаграми" glyph="А" description="Складай слова з перемішаних літер." destination="/anagrams" />
+        <ModeCard title={vowelModeTitle} glyph="І" description="Відновлюй слова за приголосними."
+          destination="/vowels" paper={tones.mint.paper} />
+      </>}
     </ScrollView>
   </Frame>;
+}
+
+function ModeCard({ title, glyph, description, destination, paper = colors.lavender }: {
+  title: string; glyph: string; description: string; destination: Href; paper?: string;
+}) {
+  return <Pressable accessibilityRole="button" accessibilityLabel={title}
+    onPress={() => router.push(destination)}
+    style={({ pressed }) => [styles.modeCard, { backgroundColor: paper }, pressed && common.pressed]}>
+    <View style={styles.modeIcon} aria-hidden><Text style={styles.modeIconText}>{glyph}</Text></View>
+    <View style={styles.modeCopy}>
+      <Text style={styles.modeTitle}>{title}</Text>
+      <Text style={styles.modeDescription}>{description}</Text>
+    </View>
+    <Text aria-hidden style={styles.modeArrow}>›</Text>
+  </Pressable>;
 }
 
 function HeroArt() {
@@ -140,13 +150,13 @@ const styles = StyleSheet.create({
   artStar: { position: 'absolute', bottom: 39, left: 21, fontSize: 32, color: colors.yellow },
   artStarSmall: { position: 'absolute', top: 18, right: 26, fontSize: 25, color: '#F5CDF8' },
   sectionTitle: { color: colors.ink, fontSize: 24, fontWeight: '900', letterSpacing: -0.6, marginTop: 3 },
-  anagramCard: { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 72, padding: 12, borderRadius: 17, backgroundColor: colors.lavender },
-  anagramIcon: { width: 43, height: 43, alignItems: 'center', justifyContent: 'center', borderRadius: 12, backgroundColor: colors.white },
-  anagramIconText: { color: colors.purple, fontSize: 24, fontWeight: '900' },
-  anagramCopy: { flex: 1, gap: 3 },
-  anagramTitle: { color: colors.darkPurple, fontSize: 18, fontWeight: '900' },
-  anagramDescription: { color: colors.darkPurple, fontSize: 13, fontWeight: '600' },
-  anagramArrow: { color: colors.darkPurple, fontSize: 28, fontWeight: '800', paddingHorizontal: 4 },
+  modeCard: { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 72, padding: 12, borderRadius: 17 },
+  modeIcon: { width: 43, height: 43, alignItems: 'center', justifyContent: 'center', borderRadius: 12, backgroundColor: colors.white },
+  modeIconText: { color: colors.purple, fontSize: 24, fontWeight: '900' },
+  modeCopy: { flex: 1, gap: 3 },
+  modeTitle: { color: colors.darkPurple, fontSize: 18, fontWeight: '900' },
+  modeDescription: { color: colors.darkPurple, fontSize: 13, fontWeight: '600' },
+  modeArrow: { color: colors.darkPurple, fontSize: 28, fontWeight: '800', paddingHorizontal: 4 },
   leagues: { gap: 10 },
   error: { color: '#9A303E', fontSize: 13 },
 });

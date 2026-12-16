@@ -2,6 +2,7 @@ import source from './puzzles.json';
 import silverSource from './silver-puzzles.json';
 import goldSource from './gold-puzzles.json';
 import starterIds from './league-starters.json';
+import { vowelGrids } from './vowel-grid-data';
 
 export const keyboard = ['ЙЦУКЕНГШЩЗХ', 'ФІВАПРОЛДЖЄ', 'ЯЧСМИТЬБЮЇҐ'] as const;
 const alphabet = new Set(keyboard.join(''));
@@ -68,11 +69,18 @@ function makePuzzle(data: (typeof source)[number], league: LeagueDefinition) {
   if (!Object.hasOwn(difficulties, data.difficulty)) throw new Error('Unknown difficulty for puzzle ' + data.id);
   const difficulty = difficulties[data.difficulty as keyof typeof difficulties];
 
+  return {
+    id: data.id, title: data.title, collectionId: theme.id, category: theme.title, color: theme.color, difficulty, leagueId: league.id,
+    points: league.basePoints + 5 * difficulty.order,
+    ...makeGrid(data.id, data.entries, league.size, league.size),
+  };
+}
+
+function makeGrid(id: string, entries: readonly Entry[], rows: number, cols: number) {
   const cells: Record<string, Cell> = {};
   const numbers = new Map<string, number>();
   const words: Word[] = [];
-  const { size } = league;
-  for (const entry of [...data.entries].sort((a, b) => a.row - b.row || a.col - b.col)) {
+  for (const entry of [...entries].sort((a, b) => a.row - b.row || a.col - b.col)) {
     const start = cellKey(entry.row, entry.col);
     const number = numbers.get(start) ?? numbers.size + 1;
     numbers.set(start, number);
@@ -82,22 +90,38 @@ function makePuzzle(data: (typeof source)[number], league: LeagueDefinition) {
     Array.from(word.answer).forEach((letter, index) => {
       const row = entry.row + (direction === 'down' ? index : 0);
       const col = entry.col + (direction === 'across' ? index : 0);
-      if (row < 0 || col < 0 || row >= size || col >= size) throw new Error('Cell outside league grid for ' + data.id);
+      if (row < 0 || col < 0 || row >= rows || col >= cols) throw new Error('Cell outside grid for ' + id);
       const key = cellKey(row, col);
       const cell = cells[key] ?? (cells[key] = { key, letter, words: [] });
+      if (cell.letter !== letter) throw new Error('Conflicting letters at ' + key + ' in ' + id);
       if (index === 0) cell.number = number;
       cell.words.push(word);
       word.cells.push(key);
     });
   }
   return {
-    id: data.id, title: data.title, collectionId: theme.id, category: theme.title, color: theme.color, difficulty, leagueId: league.id,
-    points: league.basePoints + 5 * difficulty.order,
-    cells, rows: size, cols: size, words: [...words.filter(word => word.direction === 'across'), ...words.filter(word => word.direction === 'down')],
+    cells, rows, cols, words: [...words.filter(word => word.direction === 'across'), ...words.filter(word => word.direction === 'down')],
   };
 }
 
 export type Puzzle = ReturnType<typeof makePuzzle>;
+
+export function formatLetterCount(length: number) {
+  return length + (length === 1 ? ' літера' : length <= 4 ? ' літери' : ' літер');
+}
+
+export const vowelModeTitle = 'Додай голосні';
+
+export const vowelPuzzles = vowelGrids.map(({ id, title, color, rows, cols, entries }) => ({
+  id, title, color,
+  ...makeGrid(id, entries.map(entry => ({
+    ...entry,
+    clue: `${entry.answer.replace(/[АЕЄИІЇОУЮЯЬ]/g, '')} · ${formatLetterCount(entry.answer.length)}`,
+  })), rows, cols),
+}));
+
+export type VowelPuzzle = (typeof vowelPuzzles)[number];
+export type PlayablePuzzle = Puzzle | VowelPuzzle;
 
 function groupCollections(catalog: Puzzle[]) {
   return themes.map(theme => ({
@@ -133,6 +157,7 @@ export function dailyPuzzle(date: Date, leagueProgress: LeagueProgress[]) {
 export type Progress = {
   letters: Record<string, string>;
   revealed: string[];
+  freeRandomHintUsed?: boolean;
   lastPlayed?: number;
   complete?: boolean;
   earnedPoints?: number;
@@ -142,11 +167,11 @@ export type SavedProgress = Record<string, Progress>;
 
 export const emptyProgress: Progress = { letters: {}, revealed: [] };
 
-export function findSolvedWords(puzzle: Puzzle, progress: Progress) {
+export function findSolvedWords(puzzle: PlayablePuzzle, progress: Progress) {
   return puzzle.words.filter(word => word.cells.every(key => progress.letters[key] === puzzle.cells[key].letter));
 }
 
-export function isPuzzleComplete(puzzle: Puzzle, progress?: Progress) {
+export function isPuzzleComplete(puzzle: PlayablePuzzle, progress?: Progress) {
   return !!progress && (progress.complete === true || findSolvedWords(puzzle, progress).length === puzzle.words.length);
 }
 
@@ -215,7 +240,7 @@ export function readSavedPuzzles(value: unknown) {
   const saved = value as Record<string, Partial<Progress>>;
   // Legacy saves inserted each puzzle on its first edit and kept that order.
   const legacyOrder = new Map(Object.keys(saved).map((id, index) => [id, index + 1]));
-  for (const puzzle of puzzles) {
+  for (const puzzle of [...puzzles, ...vowelPuzzles]) {
     const entry = saved[puzzle.id];
     if (!entry || typeof entry !== 'object') continue;
     const letters: Progress['letters'] = {};
@@ -229,7 +254,8 @@ export function readSavedPuzzles(value: unknown) {
     const lastPlayed = typeof entry.lastPlayed === 'number' && Number.isSafeInteger(entry.lastPlayed) && entry.lastPlayed > 0
       ? entry.lastPlayed
       : Object.keys(letters).length > 0 ? legacyOrder.get(puzzle.id) : undefined;
-    const progress: Progress = { letters, revealed, lastPlayed, complete: entry.complete === true };
+    const freeRandomHintUsed = typeof entry.freeRandomHintUsed === 'boolean' ? entry.freeRandomHintUsed : revealed.length > 0;
+    const progress: Progress = { letters, revealed, freeRandomHintUsed, lastPlayed, complete: entry.complete === true };
     progress.complete = isPuzzleComplete(puzzle, progress);
     if (progress.complete && typeof entry.earnedPoints === 'number' && Number.isSafeInteger(entry.earnedPoints) && entry.earnedPoints > 0) {
       progress.earnedPoints = entry.earnedPoints;
