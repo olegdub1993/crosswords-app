@@ -1,12 +1,13 @@
 import { router } from 'expo-router';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
+import { ChipBalance } from '@/crossword/chip-wallet';
 import { colors, common, Frame, IconButton } from '@/crossword/design';
 import { ProfileCard } from '@/crossword/profile-card';
 import { useProgress } from '@/crossword/progress';
 
 export default function ProfileScreen() {
-  const { error, ready, coins, totalPoints } = useProgress();
+  const { error, ready, chipWallet, totalPoints } = useProgress();
 
   return <Frame>
     <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled" automaticallyAdjustKeyboardInsets>
@@ -17,13 +18,14 @@ export default function ProfileScreen() {
       <ProfileCard />
       {ready && <View style={styles.totals}>
         <View style={styles.total}>
-          <Text style={styles.totalLabel}>Бали ліг</Text>
+          <Text style={styles.totalLabel}>Майстерність</Text>
           <Text style={styles.totalValue}>{totalPoints}</Text>
         </View>
-        <View style={styles.total}>
-          <Text style={styles.totalLabel}>Монети</Text>
-          <Text style={styles.totalValue}>{coins}</Text>
-        </View>
+        <Pressable accessibilityRole="button" accessibilityLabel="Фішки й серія" onPress={() => router.push('/chips')}
+          style={({ pressed }) => [styles.total, pressed && common.pressed]}>
+          <Text style={styles.totalLabel}>Фішки й серія ›</Text>
+          <View style={styles.profileBalance}><ChipBalance balance={chipWallet.balance} /></View>
+        </Pressable>
       </View>}
       <Pressable accessibilityRole="button" onPress={() => router.push('/achievements')}
         style={({ pressed }) => [styles.achievements, pressed && common.pressed]}>
@@ -41,6 +43,7 @@ const styles = StyleSheet.create({
   title: { color: colors.ink, fontSize: 30, fontWeight: '900', letterSpacing: -0.8 },
   totals: { flexDirection: 'row', gap: 10 },
   total: { flex: 1, padding: 12, gap: 4, backgroundColor: colors.white, borderColor: colors.border, borderWidth: 1, borderRadius: 14 },
+  profileBalance: { alignSelf: 'flex-start' },
   totalLabel: { color: colors.muted, fontSize: 13, fontWeight: '700' },
   totalValue: { color: colors.ink, fontSize: 22, fontWeight: '900' },
   achievements: {

@@ -32,7 +32,7 @@ export function Library({ archive = false }: { archive?: boolean }) {
               <Text style={styles.progressStar}>✦</Text>
               <Text style={styles.progressText}>{done}/{puzzles.length}</Text>
             </View>
-          : <Pressable accessibilityRole="button" accessibilityLabel={ready ? `Профіль. ${pointsLabel}` : 'Профіль'}
+          : <Pressable accessibilityRole="button" accessibilityLabel={ready ? `Профіль. Майстерність · ${totalPoints}` : 'Профіль'}
               onPress={() => router.push('/profile')}
               style={({ pressed }) => [styles.progressChip, styles.profileButton, compactHeader && styles.compactProfileButton, pressed && common.pressed]}>
               <Text style={styles.profileLabel}>Профіль</Text>

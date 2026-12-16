@@ -1,15 +1,16 @@
 import { createContext, type PropsWithChildren, useCallback, useContext, useEffect, useRef, useState } from 'react';
 
-import { prepareHint, type HintKind } from './hints';
+import { claimChipReward, recordSolvedDay, type ChipReward, type ChipWallet } from './chip-economy';
+import { getHintOffer, prepareHint, type HintKind } from './hints';
 import { newPlayerProgress, readPlayerProgress, type PlayerProgress } from './player-progress';
-import { archivedPuzzles, earnedBadge, earnedMedal, emptyProgress, getLeaguesProgress, isPuzzleComplete, leagues, type CollectionId, type EarnedBadge, type EarnedMedal, type LeagueProgress, type PlayablePuzzle, type Progress, type Puzzle, type SavedProgress } from './puzzles';
+import { archivedPuzzles, earnedBadge, earnedMedal, emptyProgress, getLeaguesProgress, isPuzzleComplete, leagues, type CollectionId, type EarnedBadge, type EarnedMedal, type League, type LeagueProgress, type PlayablePuzzle, type Progress, type Puzzle, type SavedProgress } from './puzzles';
 import { loadProgress, saveProgress } from './storage';
 
-export type PuzzleAwards = { points?: number; badge?: EarnedBadge; medal?: EarnedMedal };
+export type PuzzleAwards = { points?: number; badge?: EarnedBadge; medal?: EarnedMedal; unlockedLeagues?: League[] };
 
 type ProgressSession = { player: PlayerProgress; lastPlayed: number };
 type Preview = { title: string; progress: SavedProgress };
-type RevealResult = { status: 'revealed'; keys: string[]; awards?: PuzzleAwards } | { status: 'unchanged' | 'no-coins' | 'storage-error' };
+type RevealResult = { status: 'revealed'; keys: string[]; awards?: PuzzleAwards } | { status: 'unchanged' | 'no-chips' | 'storage-error' };
 
 const ProgressContext = createContext<{
   ready: boolean;
@@ -18,7 +19,8 @@ const ProgressContext = createContext<{
   leagueProgress: LeagueProgress[];
   legacyBadges: readonly CollectionId[];
   totalPoints: number;
-  coins: number;
+  chipWallet: ChipWallet;
+  claimChips: (reward: ChipReward) => 'claimed' | 'unavailable' | 'storage-error';
   previewTitle: string | null;
   setPreview: (scenario: Preview | null) => void;
   visit: (puzzle: PlayablePuzzle) => void;
@@ -81,7 +83,7 @@ export function ProgressProvider({ children }: PropsWithChildren) {
     persist({ ...session.player, progress: { ...progress, [puzzle.id]: { ...saved, lastPlayed: session.lastPlayed } } });
   }, [persist]);
 
-  function applyChange(puzzle: PlayablePuzzle, value: Pick<Progress, 'letters' | 'revealed' | 'freeRandomHintUsed'>, coinCost?: number) {
+  function applyChange(puzzle: PlayablePuzzle, value: Pick<Progress, 'letters' | 'revealed' | 'freeRandomHintUsed'>, hintWallet?: ChipWallet) {
     const current = (preview.current ?? live.current).player;
     const previous = current.progress;
     const saved = previous[puzzle.id] ?? emptyProgress;
@@ -89,7 +91,9 @@ export function ProgressProvider({ children }: PropsWithChildren) {
     const complete = isPuzzleComplete(puzzle, value);
     const earnedPoints = complete && 'points' in puzzle ? puzzle.points : undefined;
     const next = { ...previous, [puzzle.id]: { ...saved, ...value, complete, earnedPoints } };
-    if (!persist({ ...current, progress: next, coins: current.coins - (coinCost ?? 0) }, coinCost !== undefined)) return false;
+    const wallet = hintWallet ?? current.chipWallet;
+    const chipWallet = complete && 'leagueId' in puzzle ? recordSolvedDay(wallet, Date.now()) : wallet;
+    if (!persist({ ...current, progress: next, chipWallet }, hintWallet !== undefined)) return false;
 
     if (complete) {
       if (!('leagueId' in puzzle)) return {};
@@ -97,7 +101,11 @@ export function ProgressProvider({ children }: PropsWithChildren) {
       const collection = league?.collections.find(item => item.id === puzzle.collectionId);
       const badge = collection && !earnedBadge(collection, previous) ? earnedBadge(collection, next) : undefined;
       const medal = league && !earnedMedal(league, previous, current.retainedMedals) ? earnedMedal(league, next) : undefined;
-      return { badge, medal, points: puzzle.points };
+      const previousLeagues = getLeaguesProgress(previous, current.retainedAccess);
+      const unlockedLeagues = getLeaguesProgress(next, current.retainedAccess)
+        .filter((standing, index) => standing.unlocked && !previousLeagues[index].unlocked)
+        .map(standing => standing.league);
+      return { badge, medal, points: puzzle.points, unlockedLeagues };
     }
   }
 
@@ -110,12 +118,26 @@ export function ProgressProvider({ children }: PropsWithChildren) {
     const saved = current.progress[puzzle.id] ?? emptyProgress;
     const hint = prepareHint(puzzle, saved, kind, wordId, selected);
     if (!hint) return { status: 'unchanged' };
-    if (current.coins < hint.cost) return { status: 'no-coins' };
-    const awards = applyChange(puzzle, hint.value, hint.cost);
+    const { chipWallet } = current;
+    const { cost, usesStock } = getHintOffer(kind, saved, chipWallet);
+    if (chipWallet.balance < cost) return { status: 'no-chips' };
+    const wallet = {
+      ...chipWallet, balance: chipWallet.balance - cost,
+      hints: usesStock ? { ...chipWallet.hints, [kind]: chipWallet.hints[kind] - 1 } : chipWallet.hints,
+    };
+    const awards = applyChange(puzzle, hint.value, wallet);
     return awards === false ? { status: 'storage-error' } : { status: 'revealed', keys: hint.keys, awards };
   }
 
-  const { progress, retainedAccess, retainedMedals, legacyBadges, coins } = player;
+  function claimChips(reward: ChipReward) {
+    if (!ready) return 'unavailable';
+    const current = (preview.current ?? live.current).player;
+    const chipWallet = claimChipReward(current.chipWallet, reward, Date.now());
+    if (!chipWallet) return 'unavailable';
+    return persist({ ...current, chipWallet }, true) ? 'claimed' : 'storage-error';
+  }
+
+  const { progress, retainedAccess, retainedMedals, legacyBadges, chipWallet } = player;
   const leagueProgress = getLeaguesProgress(progress, retainedAccess, retainedMedals);
   const archivePoints = archivedPuzzles.reduce((total, puzzle) => {
     const saved = progress[puzzle.id];
@@ -123,7 +145,7 @@ export function ProgressProvider({ children }: PropsWithChildren) {
   }, 0);
   const totalPoints = leagueProgress.reduce((total, standing) => total + standing.points, archivePoints);
   return <ProgressContext.Provider value={{
-    ready, error: previewTitle === null && error, progress, leagueProgress, legacyBadges, totalPoints, coins,
+    ready, error: previewTitle === null && error, progress, leagueProgress, legacyBadges, totalPoints, chipWallet, claimChips,
     previewTitle, setPreview, visit, update, reveal,
   }}>{children}</ProgressContext.Provider>;
 }

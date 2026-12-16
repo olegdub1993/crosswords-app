@@ -1,3 +1,4 @@
+import { hintPrices, type ChipWallet } from './chip-economy';
 import { isPuzzleComplete, type PlayablePuzzle, type Progress, type Word } from './puzzles';
 
 export type HintKind = 'random' | 'cell' | 'word';
@@ -6,12 +7,10 @@ function usedFreeRandomHint(progress: Progress) {
   return progress.freeRandomHintUsed ?? (progress.revealed.length > 0);
 }
 
-export function getHintCost(kind: HintKind, progress: Progress) {
-  switch (kind) {
-    case 'random': return usedFreeRandomHint(progress) ? 1 : 0;
-    case 'cell': return 2;
-    case 'word': return 5;
-  }
+export function getHintOffer(kind: HintKind, progress: Progress, wallet: ChipWallet) {
+  const free = kind === 'random' && !usedFreeRandomHint(progress);
+  const usesStock = !free && wallet.hints[kind] > 0;
+  return { cost: free || usesStock ? 0 : hintPrices[kind], free, usesStock };
 }
 
 export function getRevealableCells(puzzle: PlayablePuzzle, word: Word, progress: Progress) {
@@ -29,7 +28,6 @@ export function prepareHint(puzzle: PlayablePuzzle, progress: Progress, kind: Hi
   for (const key of keys) letters[key] = puzzle.cells[key].letter;
   return {
     keys,
-    cost: getHintCost(kind, progress),
     value: {
       letters,
       revealed: [...progress.revealed, ...keys],

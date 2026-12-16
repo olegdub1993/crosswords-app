@@ -101,11 +101,11 @@ export function AwardBadge({ badge, large = false, tone }: {
 }
 
 const medalIcons: Record<LeagueId, ImageSourcePropType> = {
-  bronze: require('../../assets/medals/bronze.png'),
-  silver: require('../../assets/medals/silver.png'),
-  gold: require('../../assets/medals/gold.png'),
-  master: require('../../assets/medals/gold.png'),
-  virtuoso: require('../../assets/medals/gold.png'),
+  bronze: require('../../assets/medals/workshop-student.png'),
+  silver: require('../../assets/medals/workshop-apprentice.png'),
+  gold: require('../../assets/medals/workshop-expert.png'),
+  master: require('../../assets/medals/workshop-master.png'),
+  virtuoso: require('../../assets/medals/workshop-virtuoso.png'),
 };
 
 export function MedalIcon({ leagueId, size = 36, muted = false }: {

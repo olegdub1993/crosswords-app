@@ -1,3 +1,4 @@
+import { migrateChipWallet, newChipWallet, readChipWallet, type ChipWallet } from './chip-economy';
 import legacyStarterIds from './league-starters.json';
 import previousPoints from './previous-crossword-points.json';
 import { allCrosswords, collections, getLeaguesProgress, leagues, readSavedPuzzles, type CollectionId, type LeagueId, type SavedProgress } from './puzzles';
@@ -9,16 +10,16 @@ const originalLeagues = ['bronze', 'silver', 'gold'] as const;
 const versionSevenThresholds: Record<LeagueId, number> = { bronze: 0, silver: 220, gold: 540, master: 960, virtuoso: 1420 };
 
 export type PlayerProgress = {
-  version: 8;
+  version: 9;
   progress: SavedProgress;
   retainedAccess: LeagueId[];
   retainedMedals: LeagueId[];
   legacyBadges: CollectionId[];
-  coins: number;
+  chipWallet: ChipWallet;
 };
 
 export function newPlayerProgress(progress: SavedProgress = {}): PlayerProgress {
-  return { version: 8, progress, retainedAccess: [], retainedMedals: [], legacyBadges: [], coins: 5 };
+  return { version: 9, progress, retainedAccess: [], retainedMedals: [], legacyBadges: [], chipWallet: newChipWallet() };
 }
 
 function readLegacyScores(value: unknown): SavedProgress {
@@ -67,7 +68,7 @@ function retainVersionSevenAccess(progress: SavedProgress, access: LeagueId[]) {
 export function readPlayerProgress(raw: string | null): PlayerProgress {
   if (!raw) return newPlayerProgress();
   const document = JSON.parse(raw);
-  const version = [2, 3, 4, 5, 6, 7, 8].includes(document?.version) ? document.version : 1;
+  const version = [2, 3, 4, 5, 6, 7, 8, 9].includes(document?.version) ? document.version : 1;
   const saved = version === 1 ? document : document.progress;
   const progress = version >= 5 ? readSavedPuzzles(saved) : readLegacyScores(saved);
   const access = version > 1 ? readLeagueIds(document.retainedAccess) : [];
@@ -87,7 +88,7 @@ export function readPlayerProgress(raw: string | null): PlayerProgress {
   const storedBadges: unknown = version >= 6 ? document.legacyBadges : undefined;
   const legacyBadges = version < 6 ? readLegacyBadges(progress)
     : collections.filter(({ id }) => Array.isArray(storedBadges) && storedBadges.includes(id)).map(({ id }) => id);
-  const coins = version === 1 ? newPlayerProgress().coins
-    : Number.isSafeInteger(document.coins) && document.coins >= 0 ? document.coins : 0;
-  return { version: 8, progress, retainedAccess, retainedMedals, legacyBadges, coins };
+  const chipWallet = version >= 9 ? readChipWallet(document.chipWallet)
+    : version === 1 ? newChipWallet() : migrateChipWallet(document.coins);
+  return { version: 9, progress, retainedAccess, retainedMedals, legacyBadges, chipWallet };
 }

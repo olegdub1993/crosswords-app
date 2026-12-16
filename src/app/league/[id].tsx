@@ -36,7 +36,7 @@ export default function LeagueScreen() {
         <Text accessibilityRole="header" style={styles.title}>{league.title}</Text>
         {unlocked ? <>
           <Text style={styles.status}>{league.size} × {league.size} · Розв’язано {starterCompleted} із {league.starterIds.length}</Text>
-          <Text style={styles.status}>Бали ліги · {points}</Text>
+          <Text style={styles.status}>Майстерність · {points}</Text>
           {medal && <AwardMedal medal={medal} />}
         </> : <>
           <Text style={styles.status}>До відкриття · {unlockProgress} із {league.pointsToUnlock} балів</Text>
