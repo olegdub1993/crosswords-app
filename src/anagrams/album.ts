@@ -1,10 +1,7 @@
-import { anagrams, type Anagram } from './data';
+import { atticAnagrams, cityAnagrams, type Anagram } from './data';
 
 export const anagramModeTitle = 'Анаграми';
-export const anagramAlbumTitle = 'Альбом марок';
-export const anagramSeriesTitle = 'Місто після заходу';
-
-const stamps = [
+const cityStamps = [
   { id: 'printshop', title: 'Вікно друкарні' },
   { id: 'square', title: 'Ліхтарі площі' },
   { id: 'cafe', title: 'Тиха кав’ярня' },
@@ -17,18 +14,39 @@ const stamps = [
   { id: 'dawn', title: 'Місто на світанку' },
 ] as const;
 
-export type StampId = (typeof stamps)[number]['id'];
+const atticStamps = [
+  { id: 'attic-suitcase', title: 'Валіза' },
+  { id: 'attic-camera', title: 'Фотоапарат' },
+  { id: 'attic-radio', title: 'Радіо' },
+  { id: 'attic-typewriter', title: 'Друкарська машинка' },
+  { id: 'attic-cassette', title: 'Касета' },
+  { id: 'attic-globe', title: 'Глобус' },
+  { id: 'attic-binoculars', title: 'Бінокль' },
+  { id: 'attic-sewing', title: 'Швейна машинка' },
+  { id: 'attic-gramophone', title: 'Патефон' },
+  { id: 'attic-chest', title: 'Скриня' },
+] as const;
+
+export type StampId = (typeof cityStamps | typeof atticStamps)[number]['id'];
 const puzzlesPerCollection = 10;
 
-export const stampCollections = stamps.map((stamp, index) => ({
-  ...stamp, order: index + 1,
-  puzzles: anagrams.slice(index * puzzlesPerCollection, (index + 1) * puzzlesPerCollection),
-}));
+function makeCollections(stamps: readonly { id: StampId; title: string }[], puzzles: readonly Anagram[]) {
+  return stamps.map((stamp, index) => ({
+    ...stamp, order: index + 1,
+    puzzles: puzzles.slice(index * puzzlesPerCollection, (index + 1) * puzzlesPerCollection),
+  }));
+}
+
+export const stampCollections = makeCollections(cityStamps, cityAnagrams);
 export type StampCollection = (typeof stampCollections)[number];
 
 export const stampAlbums = [
-  { id: 'city-after-dark', title: anagramSeriesTitle, collections: stampCollections },
+  { id: 'city-after-dark', title: 'Місто після заходу', collections: stampCollections },
+  { id: 'attic-finds', title: 'Знахідки на горищі', collections: makeCollections(atticStamps, atticAnagrams) },
 ] as const;
+
+export type StampAlbum = (typeof stampAlbums)[number];
+export const allStampCollections = stampAlbums.flatMap(album => album.collections);
 export const stampSketchPages = 5;
 
 export type AnagramWords = Readonly<Partial<Record<string, readonly string[]>>>;
@@ -57,9 +75,9 @@ export type AlbumSection = ReturnType<typeof stampProgress> & {
   lock?: SectionLock;
 };
 
-export function albumSections(solvedWords: AnagramWords): AlbumSection[] {
+export function albumSections(solvedWords: AnagramWords, collections: readonly StampCollection[] = stampCollections): AlbumSection[] {
   const sections: AlbumSection[] = [];
-  for (const collection of stampCollections) {
+  for (const collection of collections) {
     const prerequisite = collection.order === 3 && sections[0].completed >= sections[1].completed
       ? sections[0] : sections.at(-1);
     const lock = collection.order > 2 && prerequisite && (prerequisite.lock || prerequisite.completed < sectionUnlockPages)
@@ -86,8 +104,17 @@ export function albumProgress(solvedWords: AnagramWords, collections: readonly S
 }
 
 export function findAnagramInAlbum(id: string | undefined) {
-  for (const collection of stampCollections) {
-    const index = collection.puzzles.findIndex(puzzle => puzzle.id === id);
-    if (index !== -1) return { collection, index, anagram: collection.puzzles[index] };
+  for (const album of stampAlbums) {
+    for (const collection of album.collections) {
+      const index = collection.puzzles.findIndex(puzzle => puzzle.id === id);
+      if (index !== -1) return { album, collection, index, anagram: collection.puzzles[index] };
+    }
+  }
+}
+
+export function findStampSection(id: string, solvedWords: AnagramWords) {
+  for (const album of stampAlbums) {
+    const collection = album.collections.find(item => item.id === id);
+    if (collection) return { album, section: albumSections(solvedWords, album.collections)[collection.order - 1] };
   }
 }

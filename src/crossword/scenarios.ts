@@ -1,6 +1,6 @@
 import type { Href } from 'expo-router';
 
-import { anagramAlbumTitle, sectionUnlockPages, stampCollections, type AnagramWords } from '@/anagrams/album';
+import { sectionUnlockPages, stampAlbums, stampSketchPages, type AnagramWords, type StampAlbum } from '@/anagrams/album';
 import type { Anagram } from '@/anagrams/data';
 
 import { allCrosswords, leagues, type League, type LeagueId, type SavedProgress } from './puzzles';
@@ -93,39 +93,52 @@ const leagueProgressScenarios = leagues.map((league, index) => {
 });
 
 function albumScenario(
-  title: string, completedPages: readonly Anagram[], partialPage?: Anagram, destination: Href = '/anagrams',
+  title: string, destination: Href, completedPages: readonly Anagram[], partialPage?: Anagram,
 ): Scenario {
   const anagramWords = Object.fromEntries(completedPages.map(({ id, words }) => [id, words.map(word => word.id)]));
   if (partialPage) anagramWords[partialPage.id] = partialPage.words.slice(0, -1).map(word => word.id);
   return { title, destination, completed: [], anagramWords };
 }
 
-const [firstStamp, secondStamp, thirdStamp] = stampCollections;
-const allStampPages = stampCollections.flatMap(collection => collection.puzzles);
-const lastPage = allStampPages.at(-1)!;
-const stampScenarios = [
-  albumScenario('Порожній альбом · 0 із 10 марок', []),
-  albumScenario(
-    `До відкриття розділу · ${sectionUnlockPages - 1} із ${sectionUnlockPages} сторінок`,
-    firstStamp.puzzles.slice(0, sectionUnlockPages - 1),
-    firstStamp.puzzles[sectionUnlockPages - 1],
-  ),
-  albumScenario(
-    'Здобута марка, ескіз і остання сторінка',
-    [...firstStamp.puzzles, ...secondStamp.puzzles.slice(0, 5), ...thirdStamp.puzzles.slice(0, -1)],
-    thirdStamp.puzzles.at(-1),
-  ),
-  albumScenario(
-    'Останнє слово до десятої марки',
-    allStampPages.slice(0, -1),
-    lastPage,
-    { pathname: '/anagrams/[id]', params: { id: lastPage.id } },
-  ),
-  albumScenario('Усі 10 марок · панорама міста', allStampPages),
-];
+function stampAlbumScenarios(album: StampAlbum, rewardTitle: string): Scenario[] {
+  const [first, second, third] = album.collections;
+  const pages = album.collections.flatMap(collection => collection.puzzles);
+  const lastPage = pages.at(-1)!;
+  const collection: Href = { pathname: '/anagrams/album/[id]', params: { id: album.id } };
+
+  return [
+    albumScenario('Порожній альбом · 0 із 10 марок', collection, []),
+    albumScenario(
+      `До відкриття розділу · ${sectionUnlockPages - 1} із ${sectionUnlockPages} сторінок`,
+      collection, first.puzzles.slice(0, sectionUnlockPages - 1), first.puzzles[sectionUnlockPages - 1],
+    ),
+    albumScenario(
+      'Здобута марка, ескіз і остання сторінка',
+      collection, [...first.puzzles, ...second.puzzles.slice(0, stampSketchPages), ...third.puzzles.slice(0, -1)],
+      third.puzzles.at(-1),
+    ),
+    albumScenario(
+      'Останнє слово до десятої марки',
+      { pathname: '/anagrams/[id]', params: { id: lastPage.id } }, pages.slice(0, -1), lastPage,
+    ),
+    albumScenario(`Усі 10 марок · ${rewardTitle}`, collection, pages),
+  ];
+}
+
+const [cityAlbum, atticAlbum] = stampAlbums;
 
 export const scenarioGroups: { title: string; scenarios: Scenario[] }[] = [
-  { title: anagramAlbumTitle, scenarios: stampScenarios },
+  {
+    title: 'Колекції анаграм',
+    scenarios: [
+      albumScenario('Дві колекції · місто 1 із 10, горище 5 із 10', '/anagrams', [
+        ...cityAlbum.collections[0].puzzles,
+        ...atticAlbum.collections.slice(0, 5).flatMap(collection => collection.puzzles),
+      ]),
+    ],
+  },
+  { title: cityAlbum.title, scenarios: stampAlbumScenarios(cityAlbum, 'панорама міста') },
+  { title: atticAlbum.title, scenarios: stampAlbumScenarios(atticAlbum, 'ілюстрація горища') },
   {
     title: 'Бейджі в досягненнях',
     scenarios: [

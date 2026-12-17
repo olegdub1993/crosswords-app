@@ -3,7 +3,7 @@ import { useState } from 'react';
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { stampAlbums, stampProgress, stampSketchPages, type StampCollection, type StampId } from '@/anagrams/album';
-import { CitySkyline, Stamp, stampColors, StampPopup } from '@/anagrams/album-ui';
+import { AlbumCoverArt, albumCoverColors, AlbumReward, Stamp, stampColors, StampPopup } from '@/anagrams/album-ui';
 import { colors, common, Frame, IconButton } from '@/crossword/design';
 import { useProgress } from '@/crossword/progress';
 
@@ -28,8 +28,8 @@ export default function StampAlbumScreen() {
       <IconButton label="До досягнень" icon="‹" onPress={() => router.dismissTo('/achievements')} />
       {!ready ? <ActivityIndicator accessibilityLabel="Завантажуємо альбом" color={colors.purple} />
         : album ? <>
-          <View style={styles.cover}>
-            <CitySkyline />
+          <View style={[styles.cover, { backgroundColor: albumCoverColors[album.id] }]}>
+            <AlbumCoverArt id={album.id} />
             <View style={styles.coverCopy}>
               <Text accessibilityRole="header" style={styles.title}>{album.title}</Text>
               <Text style={styles.count}>{earnedCount} із {entries.length} марок</Text>
@@ -49,6 +49,7 @@ export default function StampAlbumScreen() {
               </Pressable>;
             })}
           </View>
+          <AlbumReward id={album.id} earned={earnedCount === entries.length} />
         </> : <Text accessibilityRole="header" style={styles.missing}>Альбом не знайдено</Text>}
     </ScrollView>
     {ready && selected && <StampDetails entry={selected} onClose={() => setSelectedId(undefined)} />}
@@ -65,7 +66,7 @@ function StampDetails({ entry, onClose }: { entry: StampEntry; onClose: () => vo
 
 const styles = StyleSheet.create({
   content: { padding: 18, gap: 13 },
-  cover: { minHeight: 138, padding: 16, borderRadius: 18, overflow: 'hidden', justifyContent: 'center', backgroundColor: stampColors.forest },
+  cover: { minHeight: 138, padding: 16, borderRadius: 18, overflow: 'hidden', justifyContent: 'center' },
   coverCopy: { width: '59%', alignItems: 'flex-start', gap: 8 },
   title: { color: stampColors.ivory, fontSize: 28, lineHeight: 33, fontWeight: '900', letterSpacing: -0.6 },
   count: { color: stampColors.forest, backgroundColor: '#F9E4A2', paddingHorizontal: 9, paddingVertical: 5, borderRadius: 8, fontSize: 12, fontWeight: '800' },

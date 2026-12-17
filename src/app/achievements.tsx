@@ -2,8 +2,8 @@ import { router } from 'expo-router';
 import { useState } from 'react';
 import { ActivityIndicator, Modal, Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 
-import { albumProgress, stampAlbums } from '@/anagrams/album';
-import { CitySkyline, stampColors } from '@/anagrams/album-ui';
+import { albumProgress, stampAlbums, type StampAlbum } from '@/anagrams/album';
+import { AlbumCoverArt, albumCoverColors, stampColors } from '@/anagrams/album-ui';
 import { badgeTiers, colors, common, Frame, IconButton, MedalIcon, MedalPlate, ThemeBadgeIcon, tones } from '@/crossword/design';
 import { CardProgressBar } from '@/crossword/league-ui';
 import { useProgress } from '@/crossword/progress';
@@ -104,7 +104,7 @@ export default function AchievementsScreen() {
   </Frame>;
 }
 
-function StampAlbumCard({ album, earned }: { album: (typeof stampAlbums)[number]; earned: number }) {
+function StampAlbumCard({ album, earned }: { album: StampAlbum; earned: number }) {
   const [width, setWidth] = useState(0);
   const total = album.collections.length;
   const count = `${earned} із ${total} марок`;
@@ -115,22 +115,22 @@ function StampAlbumCard({ album, earned }: { album: (typeof stampAlbums)[number]
     onPress={() => router.push({ pathname: '/stamp-albums/[id]', params: { id: album.id } })}
     onLayout={({ nativeEvent }) => setWidth(nativeEvent.layout.width)}
     style={({ pressed }) => [styles.albumCard, pressed && common.pressed]}>
-    <StampAlbumFace title={album.title} count={count} monochrome={!complete} />
+    <StampAlbumFace album={album} count={count} monochrome={!complete} />
     {earned > 0 && !complete && width > 0 && <View aria-hidden pointerEvents="none"
       style={[styles.albumReveal, { width: width * earned / total }]}>
-      <StampAlbumFace title={album.title} count={count} width={width} />
+      <StampAlbumFace album={album} count={count} width={width} />
     </View>}
   </Pressable>;
 }
 
-function StampAlbumFace({ title, count, monochrome = false, width }: {
-  title: string; count: string; monochrome?: boolean; width?: number;
+function StampAlbumFace({ album, count, monochrome = false, width }: {
+  album: StampAlbum; count: string; monochrome?: boolean; width?: number;
 }) {
-  return <View aria-hidden style={[styles.albumFace, monochrome && styles.albumMonochrome,
-    width !== undefined && { width, height: '100%' }]}>
-    <CitySkyline monochrome={monochrome} />
+  return <View aria-hidden style={[styles.albumFace, { backgroundColor: albumCoverColors[album.id] },
+    monochrome && styles.albumMonochrome, width !== undefined && { width, height: '100%' }]}>
+    <AlbumCoverArt id={album.id} monochrome={monochrome} />
     <View style={styles.albumCopy}>
-      <Text style={[styles.albumTitle, monochrome && styles.albumMonochromeText]}>{title}</Text>
+      <Text style={[styles.albumTitle, monochrome && styles.albumMonochromeText]}>{album.title}</Text>
       <View style={styles.albumMeta}>
         <Text style={[styles.albumCount, monochrome && styles.albumMonochromeCount]}>{count}</Text>
         <Text style={[styles.albumArrow, monochrome && styles.albumMonochromeText]}>→</Text>
@@ -184,7 +184,7 @@ const styles = StyleSheet.create({
   section: { gap: 9 },
   sectionTitle: { color: colors.ink, fontSize: 21, fontWeight: '900', letterSpacing: -0.35 },
   albumCard: { borderRadius: 18, overflow: 'hidden' },
-  albumFace: { minHeight: 128, justifyContent: 'center', padding: 15, backgroundColor: stampColors.forest },
+  albumFace: { minHeight: 128, justifyContent: 'center', padding: 15 },
   albumMonochrome: { backgroundColor: '#363636' },
   albumMonochromeText: { color: '#F5F5F5' },
   albumMonochromeCount: { color: '#303030', backgroundColor: '#E5E5E5' },

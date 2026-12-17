@@ -19,7 +19,7 @@ export function readAnagramWords(value: unknown): AnagramWords {
 export function findPlayableAnagram(solvedWords: AnagramWords, id: string, wordId: string) {
   const entry = findAnagramInAlbum(id);
   if (!entry?.anagram.words.some(word => word.id === wordId)) return;
-  if (albumSections(solvedWords)[entry.collection.order - 1].lock) return;
+  if (albumSections(solvedWords, entry.album.collections)[entry.collection.order - 1].lock) return;
   return entry.anagram;
 }
 

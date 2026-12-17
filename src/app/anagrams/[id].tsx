@@ -11,7 +11,7 @@ export default function AnagramScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const entry = findAnagramInAlbum(id);
   const { anagramWords, ready } = useProgress();
-  const section = entry && albumSections(anagramWords)[entry.collection.order - 1];
+  const section = entry && albumSections(anagramWords, entry.album.collections)[entry.collection.order - 1];
 
   function backToCollection() {
     if (entry) router.dismissTo({ pathname: '/anagrams/collection/[id]', params: { id: entry.collection.id } });
@@ -35,7 +35,7 @@ export default function AnagramScreen() {
       hasNext={!!next} onContinue={continuePlaying} earnedStamp={section.earned ? entry.collection : undefined} />;
   }
 
-  return <AlbumFrame backLabel={entry ? 'До розділу' : 'До альбому марок'} onBack={backToCollection}>
+  return <AlbumFrame backLabel={entry ? 'До розділу' : 'До колекцій анаграм'} onBack={backToCollection}>
     {!ready ? <ActivityIndicator accessibilityLabel="Завантажуємо прогрес" color={colors.purple} />
       : entry && section?.lock ? <>
         {heading}

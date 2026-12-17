@@ -1,7 +1,7 @@
 import { router, useLocalSearchParams } from 'expo-router';
 import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-native';
 
-import { albumSections, isAnagramComplete, type AlbumSection, type AnagramWords } from '@/anagrams/album';
+import { findStampSection, isAnagramComplete, stampSketchPages, type AlbumSection, type AnagramWords } from '@/anagrams/album';
 import { AlbumFrame, AnagramMiniGrid, SectionLockIcon, SectionLockNotice, Stamp, StampMeter, stampColors } from '@/anagrams/album-ui';
 import { anagramGridSize } from '@/anagrams/data';
 import { anagramChipReward } from '@/anagrams/progress';
@@ -13,11 +13,19 @@ import { useProgress } from '@/crossword/progress';
 export default function AnagramCollectionScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const { anagramWords, ready } = useProgress();
-  const section = albumSections(anagramWords).find(item => item.collection.id === id);
+  const entry = findStampSection(id, anagramWords);
 
-  return <AlbumFrame backLabel="До альбому марок" onBack={() => router.dismissTo('/anagrams')}>
+  function backToAlbum() {
+    if (entry) {
+      router.dismissTo({ pathname: '/anagrams/album/[id]', params: { id: entry.album.id } });
+    } else {
+      router.dismissTo('/anagrams');
+    }
+  }
+
+  return <AlbumFrame backLabel="До колекції анаграм" onBack={backToAlbum}>
     {!ready ? <ActivityIndicator accessibilityLabel="Завантажуємо прогрес" color={colors.purple} />
-      : section ? <SectionContent section={section} anagramWords={anagramWords} />
+      : entry ? <SectionContent section={entry.section} anagramWords={anagramWords} />
       : <Text accessibilityRole="header" style={styles.title}>Розділ не знайдено</Text>}
   </AlbumFrame>;
 }
@@ -31,7 +39,7 @@ function SectionContent({ section, anagramWords }: { section: AlbumSection; anag
         <Text style={styles.sequence}>Розділ {collection.order}</Text>
         <Text accessibilityRole="header" style={styles.title}>{collection.title}</Text>
         {!lock && <>
-          <Text style={styles.progressText}>{completed} із {total} сторінок{earned ? ' · Марку здобуто' : completed >= 5 ? ' · Ескіз відкрито' : ''}</Text>
+          <Text style={styles.progressText}>{completed} із {total} сторінок{earned ? ' · Марку здобуто' : completed >= stampSketchPages ? ' · Ескіз відкрито' : ''}</Text>
           <StampMeter completed={completed} total={total} />
         </>}
       </View>

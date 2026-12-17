@@ -2,7 +2,7 @@ import { type Href, router, useFocusEffect } from 'expo-router';
 import { useCallback, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 
-import { albumProgress, anagramModeTitle } from '@/anagrams/album';
+import { albumProgress, allStampCollections, anagramModeTitle } from '@/anagrams/album';
 
 import { colors, common, Frame, IconButton, Mark, tones } from './design';
 import { LeagueRow } from './league-ui';
@@ -78,7 +78,7 @@ export function Library({ archive = false }: { archive?: boolean }) {
 
 function PuzzleSection() {
   const { progress, ready, anagramWords, anagramLoadFailed } = useProgress();
-  const anagramsProgress = albumProgress(anagramWords);
+  const anagramsProgress = albumProgress(anagramWords, allStampCollections);
   const vowelsProgress = getVowelCollectionProgress(currentVowelCollection, progress);
 
   return <View style={styles.puzzleSection}>

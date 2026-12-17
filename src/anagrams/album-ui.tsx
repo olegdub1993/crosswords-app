@@ -1,3 +1,4 @@
+import { Image as ExpoImage } from 'expo-image';
 import { SymbolView } from 'expo-symbols';
 import { router } from 'expo-router';
 import type { PropsWithChildren, ReactNode } from 'react';
@@ -7,7 +8,7 @@ import { ChipBalance } from '@/crossword/chip-wallet';
 import { colors, common, Frame, IconButton } from '@/crossword/design';
 import { useProgress } from '@/crossword/progress';
 
-import { sectionUnlockPages, stampSketchPages, type SectionLock, type StampCollection, type StampId } from './album';
+import { sectionUnlockPages, stampSketchPages, type SectionLock, type StampAlbum, type StampCollection, type StampId } from './album';
 import type { Anagram } from './data';
 
 export const stampColors = { forest: '#193E34', green: '#2C765E', mint: '#E4F1E7', ivory: '#FFF4D7' };
@@ -23,6 +24,16 @@ const stampArt: Record<StampId, readonly [ImageSourcePropType, ImageSourcePropTy
   bridge: [require('../../assets/anagram-stamps/bridge-sketch.png'), require('../../assets/anagram-stamps/bridge.png')],
   train: [require('../../assets/anagram-stamps/train-sketch.png'), require('../../assets/anagram-stamps/train.png')],
   dawn: [require('../../assets/anagram-stamps/dawn-sketch.png'), require('../../assets/anagram-stamps/dawn.png')],
+  'attic-suitcase': [require('../../assets/anagram-stamps/attic-suitcase-sketch.png'), require('../../assets/anagram-stamps/attic-suitcase.png')],
+  'attic-camera': [require('../../assets/anagram-stamps/attic-camera-sketch.png'), require('../../assets/anagram-stamps/attic-camera.png')],
+  'attic-radio': [require('../../assets/anagram-stamps/attic-radio-sketch.png'), require('../../assets/anagram-stamps/attic-radio.png')],
+  'attic-typewriter': [require('../../assets/anagram-stamps/attic-typewriter-sketch.png'), require('../../assets/anagram-stamps/attic-typewriter.png')],
+  'attic-cassette': [require('../../assets/anagram-stamps/attic-cassette-sketch.png'), require('../../assets/anagram-stamps/attic-cassette.png')],
+  'attic-globe': [require('../../assets/anagram-stamps/attic-globe-sketch.png'), require('../../assets/anagram-stamps/attic-globe.png')],
+  'attic-binoculars': [require('../../assets/anagram-stamps/attic-binoculars-sketch.png'), require('../../assets/anagram-stamps/attic-binoculars.png')],
+  'attic-sewing': [require('../../assets/anagram-stamps/attic-sewing-sketch.png'), require('../../assets/anagram-stamps/attic-sewing.png')],
+  'attic-gramophone': [require('../../assets/anagram-stamps/attic-gramophone-sketch.png'), require('../../assets/anagram-stamps/attic-gramophone.png')],
+  'attic-chest': [require('../../assets/anagram-stamps/attic-chest-sketch.png'), require('../../assets/anagram-stamps/attic-chest.png')],
 };
 
 export function AlbumFrame({ backLabel, onBack, toolbarAction, children }: PropsWithChildren<{
@@ -157,7 +168,53 @@ const buildings = [
   { left: '80%', height: 69, width: '17%' },
 ] as const;
 
-export function CitySkyline({ monochrome = false }: { monochrome?: boolean }) {
+export const albumCoverColors: Record<StampAlbum['id'], string> = {
+  'city-after-dark': stampColors.forest,
+  'attic-finds': '#563929',
+};
+
+const atticCoverStamps = [
+  { id: 'attic-radio', left: '5%', angle: '-13deg' },
+  { id: 'attic-camera', left: '54%', angle: '12deg' },
+  { id: 'attic-suitcase', left: '30%', angle: '-3deg' },
+] as const;
+
+export function AlbumCoverArt({ id, monochrome = false }: { id: StampAlbum['id']; monochrome?: boolean }) {
+  if (id === 'city-after-dark') return <CitySkyline monochrome={monochrome} />;
+
+  return <View aria-hidden pointerEvents="none" style={styles.atticCoverArt}>
+    {atticCoverStamps.map(stamp => <Image key={stamp.id} source={stampArt[stamp.id][monochrome ? 0 : 1]}
+      resizeMode="contain" style={[styles.atticCoverStamp, { left: stamp.left, transform: [{ rotate: stamp.angle }] }]} />)}
+  </View>;
+}
+
+const albumRewards: Record<StampAlbum['id'], { art: number; title: string; description: string; lockedText: string }> = {
+  'city-after-dark': {
+    art: require('../../assets/anagram-stamps/city-panorama.jpg'),
+    title: 'Панорама міста',
+    description: 'Місто після заходу сонця. Ліхтарі освітлюють міст, яким їде трамвай.',
+    lockedText: 'За всі 10 марок відкривається панорама міста.',
+  },
+  'attic-finds': {
+    art: require('../../assets/anagram-stamps/attic-panorama.jpg'),
+    title: 'Горище зі знахідками',
+    description: 'Сонячне горище зі скринею, валізою, фотоапаратом, радіо, друкарською і швейною машинками, касетою, глобусом, біноклем і патефоном.',
+    lockedText: 'За всі 10 марок відкривається ілюстрація горища.',
+  },
+};
+
+export function AlbumReward({ id, earned }: { id: StampAlbum['id']; earned: boolean }) {
+  const reward = albumRewards[id];
+  if (!earned) return <Text style={styles.rewardLocked}>{reward.lockedText}</Text>;
+
+  return <View style={styles.albumReward}>
+    <ExpoImage source={reward.art} accessible accessibilityLabel={reward.description}
+      contentFit="cover" style={[styles.albumRewardArt, { backgroundColor: albumCoverColors[id] }]} />
+    <Text accessibilityRole="header" style={styles.albumRewardTitle}>{reward.title}</Text>
+  </View>;
+}
+
+function CitySkyline({ monochrome = false }: { monochrome?: boolean }) {
   return <View aria-hidden pointerEvents="none" style={styles.skyline}>
     <View style={[styles.moon, monochrome && styles.monochromeMoon]} />
     {buildings.map(({ left, height, width }, index) => <View key={left}
@@ -208,6 +265,14 @@ const styles = StyleSheet.create({
   miniPlayableCell: { backgroundColor: '#835CBD' },
   miniSolvedCell: { backgroundColor: '#579278' },
   miniActiveCell: { backgroundColor: '#6337B4' },
+  atticCoverArt: { position: 'absolute', right: 9, width: '44%', height: 98, justifyContent: 'center' },
+  atticCoverStamp: { position: 'absolute', width: '41%', height: '87%' },
+  albumReward: {
+    borderRadius: 18, padding: 7, borderWidth: 1, borderColor: '#E6D7B5', backgroundColor: '#FFF9E9',
+  },
+  albumRewardArt: { width: '100%', aspectRatio: 1.5, borderRadius: 11 },
+  albumRewardTitle: { color: stampColors.forest, fontSize: 20, fontWeight: '900', paddingHorizontal: 8, paddingVertical: 9 },
+  rewardLocked: { color: colors.muted, fontSize: 12, lineHeight: 17, fontWeight: '600' },
   skyline: { width: '46%', height: 110, position: 'absolute', right: 8, bottom: 17 },
   moon: { position: 'absolute', right: '13%', top: 4, width: 36, height: 36, borderRadius: 18, backgroundColor: '#F8DE9F', borderWidth: 4, borderColor: '#D9C98C' },
   building: { position: 'absolute', bottom: 0, borderColor: '#90B19A', borderWidth: 1, borderRadius: 2, backgroundColor: '#235247', alignItems: 'center', paddingTop: 6 },

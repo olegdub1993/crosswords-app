@@ -1,4 +1,5 @@
-import catalog from './stamp-puzzles.json';
+import atticCatalog from './attic-puzzles.json';
+import cityCatalog from './stamp-puzzles.json';
 
 type Entry = {
   id: string;
@@ -52,8 +53,6 @@ export function anagramGridSize({ grid }: Anagram) {
   return `${grid.length} × ${grid[0].length}`;
 }
 
-const clues: Readonly<Record<string, string>> = catalog.clues;
-
 function shuffleLetters(answer: string, id: string) {
   const letters = [...answer];
   let seed = 0;
@@ -70,14 +69,21 @@ function shuffleLetters(answer: string, id: string) {
   return letters.join('');
 }
 
-const levels: Level[] = [...legacyLevels, ...catalog.levels.map(({ id, size, entries }) => ({
-  id, size,
-  entries: (entries as [string, number, number, Entry['direction']][]).map(([answer, row, col, direction]) => ({
-    id: `${row}-${col}-${direction}`, answer, row, col, direction, clue: clues[answer], letters: shuffleLetters(answer, id),
-  })),
-}))];
+type PuzzleCatalog = {
+  clues: Readonly<Record<string, string>>;
+  levels: { id: string; size: number; entries: (string | number)[][] }[];
+};
 
-export const anagrams: readonly Anagram[] = levels.map(({ id, entries, size = 0 }) => {
+function catalogLevels({ clues, levels }: PuzzleCatalog): Level[] {
+  return levels.map(({ id, size, entries }) => ({
+    id, size,
+    entries: (entries as [string, number, number, Entry['direction']][]).map(([answer, row, col, direction]) => ({
+      id: `${row}-${col}-${direction}`, answer, row, col, direction, clue: clues[answer], letters: shuffleLetters(answer, id),
+    })),
+  }));
+}
+
+function buildAnagram({ id, entries, size = 0 }: Level): Anagram {
   const starts = new Map<string, number>();
   for (const { row, col } of [...entries].sort((left, right) => left.row - right.row || left.col - right.col)) {
     const key = `${row}-${col}`;
@@ -107,4 +113,8 @@ export const anagrams: readonly Anagram[] = levels.map(({ id, entries, size = 0 
     Array.from({ length: Math.max(cols, size) }, (_, col) => cells.get(`${row}-${col}`)),
   );
   return { id, words, grid };
-});
+}
+
+export const cityAnagrams = [...legacyLevels, ...catalogLevels(cityCatalog)].map(buildAnagram);
+export const atticAnagrams = catalogLevels(atticCatalog).map(buildAnagram);
+export const anagrams: readonly Anagram[] = [...cityAnagrams, ...atticAnagrams];
