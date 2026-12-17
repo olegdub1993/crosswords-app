@@ -2,8 +2,8 @@ import { router } from 'expo-router';
 import { useState } from 'react';
 import { ActivityIndicator, Modal, Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 
-import { albumProgress, anagramAlbumTitle, stampCollections, stampProgress } from '@/anagrams/album';
-import { Stamp } from '@/anagrams/album-ui';
+import { albumProgress, stampAlbums } from '@/anagrams/album';
+import { CitySkyline, stampColors } from '@/anagrams/album-ui';
 import { badgeTiers, colors, common, Frame, IconButton, MedalIcon, MedalPlate, ThemeBadgeIcon, tones } from '@/crossword/design';
 import { CardProgressBar } from '@/crossword/league-ui';
 import { useProgress } from '@/crossword/progress';
@@ -14,7 +14,6 @@ export default function AchievementsScreen() {
   const { progress, ready, error, leagueProgress, legacyBadges, anagramWords, anagramLoadFailed } = useProgress();
   const [selectedMedal, setSelectedMedal] = useState<LeagueId | null>(null);
   const medalDetails = leagueProgress.find(({ league }) => league.id === selectedMedal);
-  const album = albumProgress(anagramWords);
   const badges = collections.flatMap(({ id, badge }) => {
     const tiers = leagueProgress.flatMap(({ league }) => {
       const collection = findBadgeCollection(league, id);
@@ -81,26 +80,10 @@ export default function AchievementsScreen() {
           </View>) : <Text style={styles.empty}>Розв’яжи всі кросворди однієї теми в будь-якій лізі, щоб здобути першу відзнаку.</Text>}
         </View>
         <View style={styles.section}>
-          <Text accessibilityRole="header" style={styles.sectionTitle}>{anagramAlbumTitle}</Text>
-          <Pressable accessibilityRole="button" onPress={() => router.push('/anagrams')}
-            style={({ pressed }) => [styles.medalRow, pressed && common.pressed]}>
-            <View style={styles.medalCopy}>
-              <Text style={styles.medalTitle}>Відкрити альбом</Text>
-              <Text style={styles.status}>{album.earned} із {stampCollections.length} марок</Text>
-            </View>
-            <Text aria-hidden style={styles.arrow}>›</Text>
-          </Pressable>
+          <Text accessibilityRole="header" style={styles.sectionTitle}>Альбоми марок</Text>
+          {stampAlbums.map(album => <StampAlbumCard key={album.id} album={album}
+            earned={albumProgress(anagramWords, album.collections).earned} />)}
           {anagramLoadFailed && <Text accessibilityRole="alert" style={styles.error}>Частину прогресу анаграм не вдалося відновити.</Text>}
-          {stampCollections.map(collection => {
-            const { completed, total, earned } = stampProgress(collection, anagramWords);
-            return earned && <View key={collection.id} style={styles.medalRow}>
-              <Stamp id={collection.id} completed={completed} total={total} size={38} />
-              <View style={styles.medalCopy}>
-                <Text style={styles.medalTitle}>{collection.title}</Text>
-                <Text style={styles.status}>Марку здобуто</Text>
-              </View>
-            </View>;
-          })}
         </View>
         <View style={styles.section}>
           <Text accessibilityRole="header" style={styles.sectionTitle}>Бейджі за головоломки</Text>
@@ -119,6 +102,41 @@ export default function AchievementsScreen() {
     </ScrollView>
     {medalDetails && <MedalDetails standing={medalDetails} onClose={() => setSelectedMedal(null)} />}
   </Frame>;
+}
+
+function StampAlbumCard({ album, earned }: { album: (typeof stampAlbums)[number]; earned: number }) {
+  const [width, setWidth] = useState(0);
+  const total = album.collections.length;
+  const count = `${earned} із ${total} марок`;
+  const complete = earned === total;
+
+  return <Pressable accessibilityRole="button"
+    accessibilityLabel={`${album.title}. ${count}`} accessibilityHint="Відкрити альбом"
+    onPress={() => router.push({ pathname: '/stamp-albums/[id]', params: { id: album.id } })}
+    onLayout={({ nativeEvent }) => setWidth(nativeEvent.layout.width)}
+    style={({ pressed }) => [styles.albumCard, pressed && common.pressed]}>
+    <StampAlbumFace title={album.title} count={count} monochrome={!complete} />
+    {earned > 0 && !complete && width > 0 && <View aria-hidden pointerEvents="none"
+      style={[styles.albumReveal, { width: width * earned / total }]}>
+      <StampAlbumFace title={album.title} count={count} width={width} />
+    </View>}
+  </Pressable>;
+}
+
+function StampAlbumFace({ title, count, monochrome = false, width }: {
+  title: string; count: string; monochrome?: boolean; width?: number;
+}) {
+  return <View aria-hidden style={[styles.albumFace, monochrome && styles.albumMonochrome,
+    width !== undefined && { width, height: '100%' }]}>
+    <CitySkyline monochrome={monochrome} />
+    <View style={styles.albumCopy}>
+      <Text style={[styles.albumTitle, monochrome && styles.albumMonochromeText]}>{title}</Text>
+      <View style={styles.albumMeta}>
+        <Text style={[styles.albumCount, monochrome && styles.albumMonochromeCount]}>{count}</Text>
+        <Text style={[styles.albumArrow, monochrome && styles.albumMonochromeText]}>→</Text>
+      </View>
+    </View>
+  </View>;
 }
 
 function MedalDetails({ standing, onClose }: { standing: LeagueProgress; onClose: () => void }) {
@@ -165,6 +183,17 @@ const styles = StyleSheet.create({
   title: { flex: 1, color: colors.ink, fontSize: 30, fontWeight: '900', letterSpacing: -0.8 },
   section: { gap: 9 },
   sectionTitle: { color: colors.ink, fontSize: 21, fontWeight: '900', letterSpacing: -0.35 },
+  albumCard: { borderRadius: 18, overflow: 'hidden' },
+  albumFace: { minHeight: 128, justifyContent: 'center', padding: 15, backgroundColor: stampColors.forest },
+  albumMonochrome: { backgroundColor: '#363636' },
+  albumMonochromeText: { color: '#F5F5F5' },
+  albumMonochromeCount: { color: '#303030', backgroundColor: '#E5E5E5' },
+  albumReveal: { position: 'absolute', top: 0, bottom: 0, left: 0, overflow: 'hidden' },
+  albumCopy: { width: '58%', gap: 8 },
+  albumTitle: { color: stampColors.ivory, fontSize: 23, fontWeight: '900', letterSpacing: -0.4 },
+  albumMeta: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 8 },
+  albumCount: { color: stampColors.forest, backgroundColor: '#F9E4A2', paddingHorizontal: 8, paddingVertical: 4, borderRadius: 8, fontSize: 12, fontWeight: '800' },
+  albumArrow: { color: stampColors.ivory, fontSize: 17, fontWeight: '800' },
   medalRow: {
     flexDirection: 'row', alignItems: 'center', gap: 12, padding: 10, borderRadius: 16,
     borderWidth: 1, borderColor: colors.border, backgroundColor: colors.white,

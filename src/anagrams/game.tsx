@@ -6,7 +6,8 @@ import { ChipIcon } from '@/crossword/chip-wallet';
 import { useProgress } from '@/crossword/progress';
 import { colors, common, HintButton, tones } from '@/crossword/design';
 
-import { AlbumFrame, stampColors } from './album-ui';
+import type { StampCollection } from './album';
+import { AlbumFrame, stampColors, StampPopup } from './album-ui';
 import type { Anagram, AnagramWord } from './data';
 import { anagramHintPrice } from './progress';
 
@@ -35,17 +36,19 @@ function getTiles(word: AnagramWord | undefined, filled: ReadonlyMap<string, str
   return tiles;
 }
 
-export function AnagramGame({ anagram, heading, onBack, onContinue, hasNext, stampEarned }: {
-  anagram: Anagram; heading: ReactNode; onBack: () => void; onContinue: () => void; hasNext: boolean; stampEarned: boolean;
+export function AnagramGame({ anagram, heading, onBack, onContinue, hasNext, earnedStamp }: {
+  anagram: Anagram; heading: ReactNode; onBack: () => void; onContinue: () => void; hasNext: boolean; earnedStamp?: StampCollection;
 }) {
   const { anagramWords, anagramHints, completeAnagramWord, revealAnagramHint } = useProgress();
   const solved = new Set(anagramWords[anagram.id]);
   const [reward, setReward] = useState(0);
+  const [stampDismissed, setStampDismissed] = useState(false);
   const openWords = anagram.words.filter(word => !solved.has(word.id));
   const [attempt, setAttempt] = useState(() => startAttempt(openWords[0]?.id));
   const currentAttempt = useRef(attempt);
   const word = openWords.find(item => item.id === attempt.wordId);
   const won = openWords.length === 0;
+  const newStamp = won && reward > 0 && !stampDismissed ? earnedStamp : undefined;
   const hintPurchased = !!word && anagramHints[anagram.id]?.includes(word.id);
 
   const filled = new Map<string, string>();
@@ -108,52 +111,57 @@ export function AnagramGame({ anagram, heading, onBack, onContinue, hasNext, sta
     });
   }
 
-  return <AlbumFrame backLabel="До розділу" onBack={onBack} toolbarAction={word && <HintButton
-    expanded={attempt.hintVisible} price={hintPurchased ? undefined : anagramHintPrice} onPress={toggleHint} />}>
-    {heading}
-    <Text accessibilityLiveRegion="polite" style={styles.progress}>Слова · {anagram.words.length - openWords.length} із {anagram.words.length}</Text>
-    {word && hintPurchased && attempt.hintVisible && <Text accessibilityLiveRegion="polite" style={styles.hint}>{word.clue}</Text>}
-    {attempt.hintError && <Text accessibilityRole="alert" style={styles.error}>
-      {attempt.hintError === 'no-chips' ? `Для підказки потрібно ${formatChips(anagramHintPrice)}.`
-        : 'Не вдалося зберегти підказку. Спробуй ще раз.'}
-    </Text>}
-    <AnagramBoard anagram={anagram} filled={filled} placed={placed} word={word} solved={solved}
-      incorrect={incorrect} onCellPress={pressCell} />
-    {word && <>
-      <Text style={styles.wordTitle}>
-        {word.number} {word.direction === 'across' ? '→ По горизонталі' : '↓ По вертикалі'}
-      </Text>
-      <View style={styles.tiles}>
-        {tiles.map(tile => {
-          if (attempt.selected.some(item => item.id === tile.id)) return <View key={tile.id} style={styles.tile} />;
-          return <Pressable key={tile.id} accessibilityRole="button"
-            accessibilityLabel={`Вибрати ${tile.letter}, плитка ${tile.id + 1}`}
-            onPress={() => selectTile(tile)}
-            style={({ pressed }) => [styles.tile, styles.bankTile, pressed && common.pressed]}>
-            <Text style={styles.tileLetter}>{tile.letter}</Text>
-          </Pressable>;
-        })}
-      </View>
-      {incorrect && <Text accessibilityRole="alert" style={styles.error}>
-        Слово не збігається. Торкнись літери в сітці, щоб повернути її в набір.
+  return <>
+    <AlbumFrame backLabel="До розділу" onBack={onBack} toolbarAction={word && <HintButton
+      expanded={attempt.hintVisible} price={hintPurchased ? undefined : anagramHintPrice} onPress={toggleHint} />}>
+      {heading}
+      <Text accessibilityLiveRegion="polite" style={styles.progress}>Слова · {anagram.words.length - openWords.length} із {anagram.words.length}</Text>
+      {word && hintPurchased && attempt.hintVisible && <Text accessibilityLiveRegion="polite" style={styles.hint}>{word.clue}</Text>}
+      {attempt.hintError && <Text accessibilityRole="alert" style={styles.error}>
+        {attempt.hintError === 'no-chips' ? `Для підказки потрібно ${formatChips(anagramHintPrice)}.`
+          : 'Не вдалося зберегти підказку. Спробуй ще раз.'}
       </Text>}
-      {attempt.saveFailed && <>
-        <Text accessibilityRole="alert" style={styles.error}>Не вдалося зберегти слово.</Text>
-        <Pressable accessibilityRole="button" onPress={() => saveWord(word, currentAttempt.current)} style={common.button}>
-          <Text style={common.buttonText}>Спробувати зберегти ще раз</Text>
+      <AnagramBoard anagram={anagram} filled={filled} placed={placed} word={word} solved={solved}
+        incorrect={incorrect} onCellPress={pressCell} />
+      {word && <>
+        <Text style={styles.wordTitle}>
+          {word.number} {word.direction === 'across' ? '→ По горизонталі' : '↓ По вертикалі'}
+        </Text>
+        <View style={styles.tiles}>
+          {tiles.map(tile => {
+            if (attempt.selected.some(item => item.id === tile.id)) return <View key={tile.id} style={styles.tile} />;
+            return <Pressable key={tile.id} accessibilityRole="button"
+              accessibilityLabel={`Вибрати ${tile.letter}, плитка ${tile.id + 1}`}
+              onPress={() => selectTile(tile)}
+              style={({ pressed }) => [styles.tile, styles.bankTile, pressed && common.pressed]}>
+              <Text style={styles.tileLetter}>{tile.letter}</Text>
+            </Pressable>;
+          })}
+        </View>
+        {incorrect && <Text accessibilityRole="alert" style={styles.error}>
+          Слово не збігається. Торкнись літери в сітці, щоб повернути її в набір.
+        </Text>}
+        {attempt.saveFailed && <>
+          <Text accessibilityRole="alert" style={styles.error}>Не вдалося зберегти слово.</Text>
+          <Pressable accessibilityRole="button" onPress={() => saveWord(word, currentAttempt.current)} style={common.button}>
+            <Text style={common.buttonText}>Спробувати зберегти ще раз</Text>
+          </Pressable>
+        </>}
+      </>}
+      {won && <>
+        <Text accessibilityLiveRegion="polite" style={styles.success}>Усі слова розв’язано!</Text>
+        {reward > 0 && <View style={styles.reward}><ChipIcon /><Text style={styles.rewardText}>+{formatChips(reward)} до балансу</Text></View>}
+        <Pressable accessibilityRole="button" onPress={onContinue}
+          style={({ pressed }) => [common.button, pressed && common.pressed]}>
+          <Text style={common.buttonText}>{hasNext ? 'Наступна сторінка' : 'До розділу'}</Text>
         </Pressable>
       </>}
-    </>}
-    {won && <>
-      <Text accessibilityLiveRegion="polite" style={styles.success}>Усі слова розв’язано!</Text>
-      {reward > 0 && <View style={styles.reward}><ChipIcon /><Text style={styles.rewardText}>+{formatChips(reward)} до балансу</Text></View>}
-      {stampEarned && <Text style={styles.success}>Марку здобуто!</Text>}
-      <Pressable accessibilityRole="button" onPress={onContinue}
-        style={({ pressed }) => [common.button, pressed && common.pressed]}>
-        <Text style={common.buttonText}>{hasNext ? 'Наступна сторінка' : 'До розділу'}</Text>
-      </Pressable>
-    </>}
-  </AlbumFrame>;
+    </AlbumFrame>
+    {newStamp && <StampPopup collection={newStamp} completed={newStamp.puzzles.length} title="Марку здобуто!"
+      onClose={() => setStampDismissed(true)} onContinue={onBack}>
+      <Text style={styles.stampRewardName}>{newStamp.title}</Text>
+    </StampPopup>}
+  </>;
 }
 
 function AnagramBoard({ anagram, filled, placed, word, solved, incorrect, onCellPress }: {
@@ -218,4 +226,5 @@ const styles = StyleSheet.create({
   reward: { flexDirection: 'row', alignItems: 'center', gap: 8, padding: 10, borderRadius: 10, backgroundColor: tones.yellow.detail },
   rewardText: { color: tones.yellow.dark, fontSize: 14, fontWeight: '800' },
   success: { color: tones.mint.dark, fontSize: 18, fontWeight: '800' },
+  stampRewardName: { color: stampColors.forest, fontSize: 16, fontWeight: '800', textAlign: 'center' },
 });

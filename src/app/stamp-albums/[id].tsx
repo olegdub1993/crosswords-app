@@ -1,0 +1,81 @@
+import { router, useLocalSearchParams } from 'expo-router';
+import { useState } from 'react';
+import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+
+import { stampAlbums, stampProgress, stampSketchPages, type StampCollection, type StampId } from '@/anagrams/album';
+import { CitySkyline, Stamp, stampColors, StampPopup } from '@/anagrams/album-ui';
+import { colors, common, Frame, IconButton } from '@/crossword/design';
+import { useProgress } from '@/crossword/progress';
+
+type StampEntry = ReturnType<typeof stampProgress> & { collection: StampCollection; label: string };
+
+export default function StampAlbumScreen() {
+  const { id } = useLocalSearchParams<{ id: string }>();
+  const { anagramWords, anagramLoadFailed, ready } = useProgress();
+  const [selectedId, setSelectedId] = useState<StampId>();
+  const album = stampAlbums.find(item => item.id === id);
+  const entries = album?.collections.map(collection => {
+    const progress = stampProgress(collection, anagramWords);
+    const label = progress.earned ? 'Марку здобуто'
+      : progress.completed >= stampSketchPages ? 'Ескіз відкрито' : 'Ще не здобуто';
+    return { collection, ...progress, label };
+  }) ?? [];
+  const earnedCount = entries.filter(entry => entry.earned).length;
+  const selected = entries.find(entry => entry.collection.id === selectedId);
+
+  return <Frame>
+    <ScrollView contentContainerStyle={styles.content}>
+      <IconButton label="До досягнень" icon="‹" onPress={() => router.dismissTo('/achievements')} />
+      {!ready ? <ActivityIndicator accessibilityLabel="Завантажуємо альбом" color={colors.purple} />
+        : album ? <>
+          <View style={styles.cover}>
+            <CitySkyline />
+            <View style={styles.coverCopy}>
+              <Text accessibilityRole="header" style={styles.title}>{album.title}</Text>
+              <Text style={styles.count}>{earnedCount} із {entries.length} марок</Text>
+            </View>
+          </View>
+          {anagramLoadFailed && <Text accessibilityRole="alert" style={styles.error}>Частину прогресу марок не вдалося відновити.</Text>}
+          <View style={styles.grid}>
+            {entries.map(entry => {
+              const { collection, completed, total, earned, label } = entry;
+              return <Pressable key={collection.id} accessibilityRole="button"
+                accessibilityLabel={`${collection.title}. ${label}`} accessibilityHint="Збільшити марку"
+                onPress={() => setSelectedId(collection.id)}
+                style={({ pressed }) => [styles.card, earned && styles.earnedCard, pressed && common.pressed]}>
+                <Stamp id={collection.id} completed={completed} total={total} size={66} />
+                <Text style={styles.stampTitle}>{collection.title}</Text>
+                <Text style={[styles.stampStatus, earned && styles.earnedStatus]}>{label}</Text>
+              </Pressable>;
+            })}
+          </View>
+        </> : <Text accessibilityRole="header" style={styles.missing}>Альбом не знайдено</Text>}
+    </ScrollView>
+    {ready && selected && <StampDetails entry={selected} onClose={() => setSelectedId(undefined)} />}
+  </Frame>;
+}
+
+function StampDetails({ entry, onClose }: { entry: StampEntry; onClose: () => void }) {
+  const { collection, completed, total, earned, label } = entry;
+  return <StampPopup collection={collection} completed={completed} title={collection.title} onClose={onClose}>
+    <Text style={[styles.detailStatus, earned && styles.earnedStatus]}>{label}</Text>
+    {!earned && <Text style={styles.stampStatus}>Розв’язано {completed} із {total} сторінок</Text>}
+  </StampPopup>;
+}
+
+const styles = StyleSheet.create({
+  content: { padding: 18, gap: 13 },
+  cover: { minHeight: 138, padding: 16, borderRadius: 18, overflow: 'hidden', justifyContent: 'center', backgroundColor: stampColors.forest },
+  coverCopy: { width: '59%', alignItems: 'flex-start', gap: 8 },
+  title: { color: stampColors.ivory, fontSize: 28, lineHeight: 33, fontWeight: '900', letterSpacing: -0.6 },
+  count: { color: stampColors.forest, backgroundColor: '#F9E4A2', paddingHorizontal: 9, paddingVertical: 5, borderRadius: 8, fontSize: 12, fontWeight: '800' },
+  grid: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', rowGap: 9 },
+  card: { width: '49%', minHeight: 146, justifyContent: 'center', alignItems: 'center', gap: 5, padding: 9, borderRadius: 13, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.white },
+  earnedCard: { borderColor: '#C7E1D1', backgroundColor: '#F2F8F1' },
+  stampTitle: { color: colors.ink, fontSize: 14, fontWeight: '800', textAlign: 'center' },
+  stampStatus: { color: colors.muted, fontSize: 12, fontWeight: '700', textAlign: 'center' },
+  earnedStatus: { color: stampColors.forest },
+  missing: { color: colors.ink, fontSize: 24, fontWeight: '900' },
+  error: { color: '#9A303E', fontSize: 13 },
+  detailStatus: { color: colors.muted, fontSize: 14, fontWeight: '800', textAlign: 'center' },
+});

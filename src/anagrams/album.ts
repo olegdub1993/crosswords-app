@@ -26,6 +26,11 @@ export const stampCollections = stamps.map((stamp, index) => ({
 }));
 export type StampCollection = (typeof stampCollections)[number];
 
+export const stampAlbums = [
+  { id: 'city-after-dark', title: anagramSeriesTitle, collections: stampCollections },
+] as const;
+export const stampSketchPages = 5;
+
 export type AnagramWords = Readonly<Partial<Record<string, readonly string[]>>>;
 
 export function isAnagramComplete(anagram: Anagram, solvedWords: AnagramWords) {
@@ -69,8 +74,8 @@ export function albumSections(solvedWords: AnagramWords): AlbumSection[] {
   return sections;
 }
 
-export function albumProgress(solvedWords: AnagramWords) {
-  return stampCollections.reduce((album, collection) => {
+export function albumProgress(solvedWords: AnagramWords, collections: readonly StampCollection[] = stampCollections) {
+  return collections.reduce((album, collection) => {
     const status = stampProgress(collection, solvedWords);
     return {
       completed: album.completed + status.completed,

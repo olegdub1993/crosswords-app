@@ -1,5 +1,8 @@
 import type { Href } from 'expo-router';
 
+import { anagramAlbumTitle, sectionUnlockPages, stampCollections, type AnagramWords } from '@/anagrams/album';
+import type { Anagram } from '@/anagrams/data';
+
 import { allCrosswords, leagues, type League, type LeagueId, type SavedProgress } from './puzzles';
 
 type Scenario = {
@@ -7,6 +10,7 @@ type Scenario = {
   destination: Href;
   completed: readonly string[];
   finalPuzzleId?: string;
+  anagramWords?: AnagramWords;
 };
 
 const [students, apprentices] = leagues;
@@ -88,7 +92,40 @@ const leagueProgressScenarios = leagues.map((league, index) => {
   };
 });
 
+function albumScenario(
+  title: string, completedPages: readonly Anagram[], partialPage?: Anagram, destination: Href = '/anagrams',
+): Scenario {
+  const anagramWords = Object.fromEntries(completedPages.map(({ id, words }) => [id, words.map(word => word.id)]));
+  if (partialPage) anagramWords[partialPage.id] = partialPage.words.slice(0, -1).map(word => word.id);
+  return { title, destination, completed: [], anagramWords };
+}
+
+const [firstStamp, secondStamp, thirdStamp] = stampCollections;
+const allStampPages = stampCollections.flatMap(collection => collection.puzzles);
+const lastPage = allStampPages.at(-1)!;
+const stampScenarios = [
+  albumScenario('Порожній альбом · 0 із 10 марок', []),
+  albumScenario(
+    `До відкриття розділу · ${sectionUnlockPages - 1} із ${sectionUnlockPages} сторінок`,
+    firstStamp.puzzles.slice(0, sectionUnlockPages - 1),
+    firstStamp.puzzles[sectionUnlockPages - 1],
+  ),
+  albumScenario(
+    'Здобута марка, ескіз і остання сторінка',
+    [...firstStamp.puzzles, ...secondStamp.puzzles.slice(0, 5), ...thirdStamp.puzzles.slice(0, -1)],
+    thirdStamp.puzzles.at(-1),
+  ),
+  albumScenario(
+    'Останнє слово до десятої марки',
+    allStampPages.slice(0, -1),
+    lastPage,
+    { pathname: '/anagrams/[id]', params: { id: lastPage.id } },
+  ),
+  albumScenario('Усі 10 марок · панорама міста', allStampPages),
+];
+
 export const scenarioGroups: { title: string; scenarios: Scenario[] }[] = [
+  { title: anagramAlbumTitle, scenarios: stampScenarios },
   {
     title: 'Бейджі в досягненнях',
     scenarios: [

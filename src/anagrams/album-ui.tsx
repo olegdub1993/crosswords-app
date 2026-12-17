@@ -1,13 +1,13 @@
 import { SymbolView } from 'expo-symbols';
 import { router } from 'expo-router';
 import type { PropsWithChildren, ReactNode } from 'react';
-import { Image, type ImageSourcePropType, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Image, type ImageSourcePropType, Modal, Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 
 import { ChipBalance } from '@/crossword/chip-wallet';
 import { colors, common, Frame, IconButton } from '@/crossword/design';
 import { useProgress } from '@/crossword/progress';
 
-import { sectionUnlockPages, type SectionLock, type StampCollection, type StampId } from './album';
+import { sectionUnlockPages, stampSketchPages, type SectionLock, type StampCollection, type StampId } from './album';
 import type { Anagram } from './data';
 
 export const stampColors = { forest: '#193E34', green: '#2C765E', mint: '#E4F1E7', ivory: '#FFF4D7' };
@@ -53,16 +53,16 @@ export function StampMeter({ completed, total }: { completed: number; total: num
   </View>;
 }
 
-export function Stamp({ id, completed, total, size, locked = false }: {
-  id: StampId; completed: number; total: number; size: number; locked?: boolean;
+export function Stamp({ id, completed, total, size, locked = false, showMark = true }: {
+  id: StampId; completed: number; total: number; size: number; locked?: boolean; showMark?: boolean;
 }) {
   const earned = completed === total;
-  const hidden = completed < 5;
+  const hidden = completed < stampSketchPages;
   const art = stampArt[id][earned ? 1 : 0];
   const markSize = Math.round(size * (locked ? 0.55 : 0.29));
   return <View aria-hidden style={[styles.stamp, { width: size, height: Math.round(size * 194 / 160) }]}>
     <Image source={art} resizeMode="contain" style={[styles.stampArt, hidden && styles.silhouette]} />
-    {(locked || earned || hidden) && <View style={[
+    {showMark && (locked || earned || hidden) && <View style={[
       styles.mark, locked ? styles.stampLock : earned ? styles.postmark : styles.unrevealed,
       { width: markSize, height: markSize, borderRadius: markSize / 2 },
     ]}>
@@ -70,6 +70,36 @@ export function Stamp({ id, completed, total, size, locked = false }: {
         : <Text allowFontScaling={false} style={[styles.markText, { fontSize: Math.round(markSize * 0.64) }]}>{earned ? '✓' : '?'}</Text>}
     </View>}
   </View>;
+}
+
+export function StampPopup({ collection, completed, title, onClose, onContinue, children }: PropsWithChildren<{
+  collection: StampCollection; completed: number; title: string; onClose: () => void; onContinue?: () => void;
+}>) {
+  const { height } = useWindowDimensions();
+
+  return <Modal transparent animationType="fade" onRequestClose={onClose}>
+    <View style={styles.popupBackdrop}>
+      <View accessibilityViewIsModal onAccessibilityEscape={onClose} style={[styles.popup, { maxHeight: height - 32 }]}>
+        <ScrollView style={styles.popupBody} contentContainerStyle={styles.popupContent} bounces={false}>
+          <View style={styles.popupArt}>
+            <Stamp id={collection.id} completed={completed} total={collection.puzzles.length} size={156} showMark={false} />
+          </View>
+          <Text accessibilityRole="header" style={styles.popupTitle}>{title}</Text>
+          {children}
+        </ScrollView>
+        <View style={styles.popupActions}>
+          <Pressable accessibilityRole="button" onPress={onContinue ?? onClose}
+            style={({ pressed }) => [common.button, pressed && common.pressed]}>
+            <Text style={common.buttonText}>{onContinue ? 'До розділу' : 'Закрити'}</Text>
+          </Pressable>
+          {onContinue && <Pressable accessibilityRole="button" onPress={onClose}
+            style={({ pressed }) => [styles.popupSecondary, pressed && common.pressed]}>
+            <Text style={styles.popupSecondaryText}>До сітки</Text>
+          </Pressable>}
+        </View>
+      </View>
+    </View>
+  </Modal>;
 }
 
 export function SectionLockIcon({ size = 12 }: { size?: number }) {
@@ -127,13 +157,15 @@ const buildings = [
   { left: '80%', height: 69, width: '17%' },
 ] as const;
 
-export function CitySkyline({ full = false }: { full?: boolean }) {
-  return <View aria-hidden pointerEvents="none" style={[styles.skyline, full && styles.fullSkyline]}>
-    <View style={styles.moon} />
-    {buildings.map(({ left, height, width }, index) => <View key={left} style={[styles.building, { left, height, width }]}>
+export function CitySkyline({ monochrome = false }: { monochrome?: boolean }) {
+  return <View aria-hidden pointerEvents="none" style={styles.skyline}>
+    <View style={[styles.moon, monochrome && styles.monochromeMoon]} />
+    {buildings.map(({ left, height, width }, index) => <View key={left}
+      style={[styles.building, monochrome && styles.monochromeBuilding, { left, height, width }]}>
       <View style={styles.windows}>
         {Array.from({ length: height >= 45 ? 4 : 2 }, (_, window) =>
-          <View key={window} style={[styles.window, index % 2 === 1 && styles.goldWindow]} />)}
+          <View key={window} style={[styles.window, index % 2 === 1 && styles.goldWindow,
+            monochrome && styles.monochromeWindow]} />)}
       </View>
     </View>)}
   </View>;
@@ -153,6 +185,15 @@ const styles = StyleSheet.create({
   postmark: { right: 1, bottom: '9%', backgroundColor: '#EEE3F2E6' },
   unrevealed: { right: '33%', bottom: '40%', backgroundColor: stampColors.ivory, borderColor: '#BCA879' },
   markText: { color: colors.darkPurple, fontWeight: '900', includeFontPadding: false },
+  popupBackdrop: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: 16, backgroundColor: '#261C377D' },
+  popup: { width: '100%', maxWidth: 344, borderRadius: 20, overflow: 'hidden', backgroundColor: colors.background },
+  popupBody: { flexGrow: 0, flexShrink: 1 },
+  popupContent: { alignItems: 'center', gap: 8, padding: 15 },
+  popupArt: { minHeight: 213, width: '100%', alignItems: 'center', justifyContent: 'center', borderRadius: 12, backgroundColor: '#E4EFE4' },
+  popupTitle: { color: colors.ink, fontSize: 24, fontWeight: '900', textAlign: 'center' },
+  popupActions: { marginHorizontal: 15, marginBottom: 15, gap: 3 },
+  popupSecondary: { minHeight: 44, alignItems: 'center', justifyContent: 'center' },
+  popupSecondaryText: { color: colors.darkPurple, fontSize: 14, fontWeight: '800' },
   lockNotice: { padding: 12, gap: 7, borderRadius: 14, borderWidth: 1, borderColor: '#D9C9EE', backgroundColor: '#F1E9FA' },
   lockTitle: { flexDirection: 'row', alignItems: 'center', gap: 7 },
   lockHeading: { color: colors.darkPurple, fontSize: 14, fontWeight: '800' },
@@ -168,10 +209,12 @@ const styles = StyleSheet.create({
   miniSolvedCell: { backgroundColor: '#579278' },
   miniActiveCell: { backgroundColor: '#6337B4' },
   skyline: { width: '46%', height: 110, position: 'absolute', right: 8, bottom: 17 },
-  fullSkyline: { width: '93%', right: 13, bottom: 12 },
   moon: { position: 'absolute', right: '13%', top: 4, width: 36, height: 36, borderRadius: 18, backgroundColor: '#F8DE9F', borderWidth: 4, borderColor: '#D9C98C' },
   building: { position: 'absolute', bottom: 0, borderColor: '#90B19A', borderWidth: 1, borderRadius: 2, backgroundColor: '#235247', alignItems: 'center', paddingTop: 6 },
   windows: { width: 16, gap: 4, flexDirection: 'row', flexWrap: 'wrap' },
   window: { width: 5, height: 7, borderRadius: 1, backgroundColor: '#B1C9A9' },
   goldWindow: { backgroundColor: '#EACB86' },
+  monochromeMoon: { backgroundColor: '#E3E3E3', borderColor: '#C9C9C9' },
+  monochromeBuilding: { backgroundColor: '#505050', borderColor: '#A2A2A2' },
+  monochromeWindow: { backgroundColor: '#CCCCCC' },
 });

@@ -28,7 +28,9 @@ export default function ScenariosScreen() {
         {group.scenarios.map(scenario => <Pressable key={scenario.title} accessibilityRole="button"
           disabled={!ready} accessibilityState={{ disabled: !ready }}
           onPress={() => {
-            setPreview({ title: scenario.title, progress: createScenarioProgress(scenario) });
+            setPreview({
+              title: scenario.title, progress: createScenarioProgress(scenario), anagramWords: scenario.anagramWords,
+            });
             router.replace(scenario.destination);
           }}
           style={({ pressed }) => [styles.row, (pressed || !ready) && common.pressed]}>

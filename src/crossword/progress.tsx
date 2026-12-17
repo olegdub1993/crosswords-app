@@ -12,7 +12,7 @@ import { loadAnagramWordCompletion, loadLegacyAnagramCompletion, loadProgress, s
 export type PuzzleAwards = { points?: number; badge?: EarnedBadge; medal?: EarnedMedal; unlockedLeagues?: League[] };
 
 type ProgressSession = { player: PlayerProgress; lastPlayed: number };
-type Preview = { title: string; progress: SavedProgress };
+type Preview = { title: string; progress: SavedProgress; anagramWords?: AnagramWords };
 type RevealResult = { status: 'revealed'; keys: string[]; awards?: PuzzleAwards } | { status: 'unchanged' | 'no-chips' | 'storage-error' };
 
 type AnagramHintResult = 'revealed' | 'no-chips' | 'storage-error' | 'unavailable';
@@ -71,7 +71,10 @@ export function ProgressProvider({ children }: PropsWithChildren) {
 
   const setPreview = useCallback((scenario: Preview | null) => {
     if (!__DEV__) return;
-    preview.current = scenario ? { player: newPlayerProgress(scenario.progress), lastPlayed: 0 } : null;
+    preview.current = scenario ? {
+      player: { ...newPlayerProgress(scenario.progress), anagramWords: scenario.anagramWords ?? {} },
+      lastPlayed: 0,
+    } : null;
     setPreviewTitle(scenario?.title ?? null);
     setPlayer(preview.current?.player ?? live.current.player);
   }, []);

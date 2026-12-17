@@ -32,7 +32,7 @@ export default function AnagramScreen() {
 
   if (ready && entry && section && !section.lock) {
     return <AnagramGame key={entry.anagram.id} anagram={entry.anagram} heading={heading} onBack={backToCollection}
-      hasNext={!!next} onContinue={continuePlaying} stampEarned={section.earned} />;
+      hasNext={!!next} onContinue={continuePlaying} earnedStamp={section.earned ? entry.collection : undefined} />;
   }
 
   return <AlbumFrame backLabel={entry ? 'До розділу' : 'До альбому марок'} onBack={backToCollection}>

@@ -1,22 +1,25 @@
+import { Image } from 'expo-image';
 import { router } from 'expo-router';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
-import { albumProgress, albumSections, anagramAlbumTitle, anagramSeriesTitle, sectionUnlockPages } from '@/anagrams/album';
+import { albumProgress, albumSections, anagramSeriesTitle, sectionUnlockPages } from '@/anagrams/album';
 import { AlbumFrame, CitySkyline, Stamp, StampMeter, stampColors } from '@/anagrams/album-ui';
 import { colors, common } from '@/crossword/design';
 import { useProgress } from '@/crossword/progress';
 
-export default function AnagramAlbumScreen() {
+export default function AnagramCatalogScreen() {
   const { anagramWords, anagramLoadFailed } = useProgress();
   const { completed, total, earned } = albumProgress(anagramWords);
   const sections = albumSections(anagramWords);
 
   return <AlbumFrame backLabel="Назад" onBack={() => router.canGoBack() ? router.back() : router.replace('/')}>
-    <Text accessibilityRole="header" style={styles.title}>{anagramAlbumTitle}</Text>
+    <View style={styles.heading}>
+      <Text accessibilityRole="header" style={styles.title}>Колекція анаграм</Text>
+      <Text style={styles.description}>Розв’яжи всі анаграми розділу, щоб здобути його марку.</Text>
+    </View>
     <View style={styles.cover}>
       <CitySkyline />
       <View style={styles.coverCopy}>
-        <Text style={styles.seriesLabel}>Серія марок</Text>
         <Text accessibilityRole="header" style={styles.series}>{anagramSeriesTitle}</Text>
         <Text style={styles.medallion}>{earned} із {sections.length} марок</Text>
       </View>
@@ -43,16 +46,22 @@ export default function AnagramAlbumScreen() {
       })}
     </View>
     {earned === sections.length
-      ? <View style={[styles.cover, styles.panorama]}><CitySkyline full /><Text style={styles.series}>Панорама міста</Text></View>
+      ? <View style={styles.panorama}>
+        <Image source={require('../../../assets/anagram-stamps/city-panorama.jpg')}
+          accessible accessibilityLabel="Місто після заходу сонця. Ліхтарі освітлюють міст, яким їде трамвай."
+          contentFit="cover" style={styles.panoramaArt} />
+        <Text accessibilityRole="header" style={styles.panoramaTitle}>Панорама міста</Text>
+      </View>
       : <Text style={styles.footer}>За всі {sections.length} марок відкривається панорама міста.</Text>}
   </AlbumFrame>;
 }
 
 const styles = StyleSheet.create({
+  heading: { gap: 4 },
   title: { color: colors.ink, fontSize: 30, fontWeight: '900', letterSpacing: -0.75 },
+  description: { color: colors.muted, fontSize: 14, lineHeight: 19 },
   cover: { minHeight: 152, padding: 15, borderRadius: 18, backgroundColor: stampColors.forest, overflow: 'hidden', justifyContent: 'center' },
   coverCopy: { width: '59%', gap: 5, alignItems: 'flex-start' },
-  seriesLabel: { color: '#D1EADE', fontSize: 12, fontWeight: '700' },
   series: { color: stampColors.ivory, fontSize: 28, lineHeight: 33, fontWeight: '900', letterSpacing: -0.65 },
   medallion: { color: stampColors.forest, backgroundColor: '#F9E4A2', paddingVertical: 5, paddingHorizontal: 8, borderRadius: 7, fontSize: 12, fontWeight: '800' },
   progress: { gap: 6 },
@@ -65,7 +74,9 @@ const styles = StyleSheet.create({
   cardCopy: { flex: 1, gap: 3 },
   cardTitle: { color: colors.ink, fontSize: 13, fontWeight: '800' },
   cardStatus: { color: stampColors.forest, fontSize: 11, fontWeight: '700' },
-  panorama: { justifyContent: 'flex-start' },
+  panorama: { borderRadius: 18, padding: 7, borderWidth: 1, borderColor: '#E6D7B5', backgroundColor: '#FFF9E9' },
+  panoramaArt: { width: '100%', aspectRatio: 1.5, borderRadius: 11, backgroundColor: '#24374C' },
+  panoramaTitle: { color: stampColors.forest, fontSize: 20, fontWeight: '900', paddingHorizontal: 8, paddingVertical: 9 },
   footer: { color: colors.muted, fontSize: 12, lineHeight: 17, fontWeight: '600' },
   error: { color: '#9A303E', fontSize: 14 },
 });
