@@ -23,6 +23,8 @@ export default function LeagueScreen() {
   if (!standing.unlocked && standing !== nextLocked) return <LockedLeague standing={standing} />;
 
   const { league, unlocked, starterCompleted, medal, points, prerequisite } = standing;
+  const tone = tones[league.tone];
+  const summaryTextColor = { color: tone.dark };
   const previousLeague = leagueProgress[leagueProgress.indexOf(standing) - 1]?.league;
   const previousThemes = new Set(previousLeague?.collections.map(collection => collection.id));
   const newThemes = new Set(previousLeague ? league.collections
@@ -32,15 +34,15 @@ export default function LeagueScreen() {
   return <Frame>
     <ScrollView contentContainerStyle={styles.content}>
       <IconButton label="Назад" icon="‹" onPress={goBack} />
-      <View style={[styles.summary, unlocked && medal && styles.summaryWithMedal]}>
+      <View style={[styles.summary, { backgroundColor: tone.paper }, unlocked && medal && styles.summaryWithMedal]}>
         <View style={[styles.summaryCopy, unlocked && medal && styles.summaryText]}>
-          <Text accessibilityRole="header" style={styles.title}>{league.title}</Text>
+          <Text accessibilityRole="header" style={[styles.title, summaryTextColor]}>{league.title}</Text>
           {unlocked ? <>
-            <Text style={styles.status}>{league.size} × {league.size} · Розв’язано {starterCompleted} із {league.starterIds.length}</Text>
-            <Text style={styles.status}>Майстерність · {points}</Text>
+            <Text style={[styles.status, summaryTextColor]}>{league.size} × {league.size} · Розв’язано {starterCompleted} із {league.starterIds.length}</Text>
+            <Text style={[styles.status, summaryTextColor]}>Майстерність · {points}</Text>
           </> : <>
-            <Text style={styles.status}>До відкриття · {unlockProgress} із {league.pointsToUnlock} балів</Text>
-            <CardProgressBar completed={unlockProgress} total={league.pointsToUnlock} tone={tones[league.tone]} />
+            <Text style={[styles.status, summaryTextColor]}>До відкриття · {unlockProgress} із {league.pointsToUnlock} балів</Text>
+            <CardProgressBar completed={unlockProgress} total={league.pointsToUnlock} tone={tone} />
             {previousLeague && <Pressable accessibilityRole="button"
               onPress={() => router.push({ pathname: '/league/[id]', params: { id: previousLeague.id } })}
               style={({ pressed }) => [common.button, styles.previousLeagueButton, pressed && common.pressed]}>
@@ -50,7 +52,7 @@ export default function LeagueScreen() {
         </View>
         {unlocked && medal && <View style={styles.medal}>
           <MedalPlate leagueId={medal.leagueId} size={82} />
-          <Text style={styles.medalTitle}>{medal.title}</Text>
+          <Text style={[styles.medalTitle, summaryTextColor]}>{medal.title}</Text>
         </View>}
       </View>
       <Text accessibilityRole="header" style={styles.section}>{unlocked ? 'Обери тему' : 'Теми ліги'}</Text>
@@ -63,14 +65,14 @@ export default function LeagueScreen() {
 const styles = StyleSheet.create({
   content: { padding: 18, gap: 14 },
   center: { flex: 1 },
-  summary: { backgroundColor: colors.lavender, borderRadius: 18, padding: 15 },
+  summary: { borderRadius: 18, padding: 15 },
   summaryWithMedal: { flexDirection: 'row', alignItems: 'center', gap: 12 },
   summaryCopy: { gap: 6 },
   summaryText: { flex: 1, minWidth: 0 },
   medal: { width: 92, alignItems: 'center', gap: 4 },
-  medalTitle: { color: colors.ink, fontSize: 12, fontWeight: '800', textAlign: 'center' },
+  medalTitle: { fontSize: 12, fontWeight: '800', textAlign: 'center' },
   previousLeagueButton: { alignSelf: 'flex-start', marginTop: 5 },
   title: { color: colors.ink, fontSize: 30, fontWeight: '900', letterSpacing: -0.7 },
-  status: { color: colors.muted, fontSize: 14, fontWeight: '700' },
+  status: { fontSize: 14, fontWeight: '700' },
   section: { color: colors.ink, fontSize: 21, fontWeight: '900' },
 });
