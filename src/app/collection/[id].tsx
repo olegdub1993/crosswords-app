@@ -1,7 +1,7 @@
 import { router, useLocalSearchParams } from 'expo-router';
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
-import { AwardBadge, badgeTiers, colors, common, Frame, IconButton, tones } from '@/crossword/design';
+import { AwardBadge, badgeTiers, colors, common, Frame, IconButton, ThemePictogram, tones } from '@/crossword/design';
 import { LockedLeague } from '@/crossword/league-ui';
 import { useProgress } from '@/crossword/progress';
 import { getBadgeProgress, getCollectionProgress, isPuzzleComplete } from '@/crossword/puzzles';
@@ -47,7 +47,7 @@ export default function CollectionScreen() {
             <Text style={[styles.progress, { color: tone.dark }]}>Відзнака «{badgeTiers[league.id].label}» · {badgeProgress.completed} із {badgeProgress.total}</Text>}
         </View>
         <View aria-hidden style={[styles.heroTile, { backgroundColor: tone.detail, borderColor: tone.art }]}>
-          <Text style={[styles.glyph, { color: tone.dark }]}>{collection.glyph}</Text>
+          <ThemePictogram collectionId={collection.id} size={42} color={tone.dark} />
         </View>
       </View>
       {resume && <Pressable accessibilityRole="button" onPress={() => openPuzzle(resume.id)}
@@ -97,7 +97,6 @@ const styles = StyleSheet.create({
   title: { fontSize: 32, fontWeight: '900', letterSpacing: -0.9 },
   progress: { fontSize: 14, fontWeight: '700' },
   heroTile: { width: 57, height: 57, borderRadius: 14, borderBottomWidth: 3, alignItems: 'center', justifyContent: 'center', transform: [{ rotate: '9deg' }] },
-  glyph: { fontSize: 34, fontWeight: '900' },
   list: { gap: 9 },
   row: { minHeight: 67, flexDirection: 'row', alignItems: 'center', gap: 11, padding: 10, backgroundColor: colors.white, borderColor: colors.border, borderWidth: 1, borderRadius: 16 },
   completedRow: { backgroundColor: tones.mint.detail, borderColor: tones.mint.art },
