@@ -1,7 +1,7 @@
 import { router, useLocalSearchParams } from 'expo-router';
 import { ActivityIndicator, ScrollView, StyleSheet, Text } from 'react-native';
 
-import { anagrams } from '@/anagrams/data';
+import { anagramCollectionPuzzles } from '@/anagrams/data';
 import { AnagramGame } from '@/anagrams/game';
 import { useAnagramProgress } from '@/anagrams/progress';
 import { colors, Frame, IconButton } from '@/crossword/design';
@@ -12,9 +12,9 @@ function goToAnagrams() {
 
 export default function AnagramScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
-  const index = anagrams.findIndex(anagram => anagram.id === id);
-  const anagram = anagrams[index];
-  const next = anagrams[index + 1];
+  const index = anagramCollectionPuzzles.findIndex(anagram => anagram.id === id);
+  const anagram = anagramCollectionPuzzles[index];
+  const next = anagramCollectionPuzzles[index + 1];
   const { ready } = useAnagramProgress();
 
   function continuePlaying() {
@@ -27,7 +27,7 @@ export default function AnagramScreen() {
       <IconButton label="До анаграм" icon="‹" onPress={goToAnagrams} />
       {!anagram ? <Text accessibilityRole="header" style={styles.title}>Анаграму не знайдено</Text>
         : <>
-          <Text accessibilityRole="header" style={styles.title}>Анаграма {index + 1} із {anagrams.length}</Text>
+          <Text accessibilityRole="header" style={styles.title}>Анаграма {index + 1} із {anagramCollectionPuzzles.length}</Text>
           {ready ? <AnagramGame key={anagram.id} anagram={anagram} hasNext={!!next} onContinue={continuePlaying} />
             : <ActivityIndicator accessibilityLabel="Завантажуємо прогрес" color={colors.purple} />}
         </>}

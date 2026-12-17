@@ -1,3 +1,5 @@
+import { currentAnagramCollection, getCollectionTasks } from '@/crossword/puzzle-collections';
+
 type Entry = {
   id: string;
   answer: string;
@@ -74,3 +76,5 @@ export const anagrams: readonly Anagram[] = levels.map(({ id, entries }) => {
   );
   return { id, words, grid };
 });
+
+export const anagramCollectionPuzzles = getCollectionTasks(currentAnagramCollection, anagrams);

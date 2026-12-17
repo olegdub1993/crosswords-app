@@ -1,7 +1,7 @@
 import { router, useFocusEffect } from 'expo-router';
 import { SymbolView } from 'expo-symbols';
-import { type ComponentRef, useCallback, useEffect, useRef, useState } from 'react';
-import { AccessibilityInfo, Platform, Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
+import { type ComponentRef, useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { AccessibilityInfo, Animated, Platform, Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 
 import { formatChips } from './chip-economy';
 import { ChipBalance } from './chip-wallet';
@@ -17,32 +17,43 @@ const cellGap = 3;
 const screenBottomPadding = 15;
 const boardInset = 2 * boardPadding - cellGap;
 const minOverviewCellSize = 24;
+const pulseRise = 95;
+const pulseFall = 165;
+const pulseStep = 28;
+const lastPulseStep = 8;
+const AnimatedCell = Animated.createAnimatedComponent(Pressable);
 
 type PuzzleGameProps =
   | { puzzle: Puzzle; collection?: Collection; league: League }
   | { puzzle: VowelPuzzle; collection?: never; league?: never };
 
 export function PuzzleGame({ puzzle, collection, league }: PuzzleGameProps) {
-  const { progress, visit, update, reveal, error, chipWallet } = useProgress();
+  const { progress, visit, updateLetter, reveal, error, chipWallet } = useProgress();
   const { width, height } = useWindowDimensions();
   const saved = progress[puzzle.id] ?? emptyProgress;
+  const solvedWords = useMemo(() => findSolvedWords(puzzle, saved), [puzzle, saved]);
+  const solvedCells = new Set(solvedWords.flatMap(word => word.cells));
+  const lockedCells = new Set([...saved.revealed, ...solvedCells]);
   const [activeWord, setActiveWord] = useState(puzzle.words[0]);
-  const [selected, setSelected] = useState(() => firstBlank(puzzle.words[0]));
+  const [selected, setSelected] = useState(() => firstEditableCell(puzzle.words[0]));
   const [message, setMessage] = useState('');
   const [hintDialog, setHintDialog] = useState<HintDialog | null>(null);
   const hintApplied = useRef(false);
   const [awards, setAwards] = useState<PuzzleAwards>();
   const [resultMode, setResultMode] = useState<'celebrate' | 'review' | null>(null);
   const [reduceMotion, setReduceMotion] = useState(true);
+  const [cellScales] = useState(() => Object.fromEntries(
+    Object.keys(puzzle.cells).map(key => [key, new Animated.Value(1)]),
+  ));
+  const previousSolvedWords = useRef(solvedWords);
+  const stopPulse = useRef<() => void>(null);
   const [zoomed, setZoomed] = useState(false);
   const vertical = useRef<ComponentRef<typeof ScrollView>>(null);
   const horizontal = useRef<ComponentRef<typeof ScrollView>>(null);
   const [boardTop, setBoardTop] = useState(0);
   const [viewportHeight, setViewportHeight] = useState(0);
   const offsets = useRef({ x: 0, y: 0 });
-  const solvedWords = findSolvedWords(puzzle, saved);
   const done = solvedWords.length;
-  const solvedCells = new Set(solvedWords.flatMap(word => word.cells));
   const won = isPuzzleComplete(puzzle, saved);
   useFocusEffect(useCallback(() => { visit(puzzle); }, [puzzle, visit]));
   const compact = height < 740;
@@ -65,20 +76,57 @@ export function PuzzleGame({ puzzle, collection, league }: PuzzleGameProps) {
     return () => {
       active = false;
       subscription?.remove();
+      stopPulse.current?.();
     };
   }, []);
 
-  function firstBlank(word: Word) {
-    return word.cells.find(key => !saved.letters[key]) ?? word.cells[0];
+  useEffect(() => {
+    const newWords = solvedWords.filter(word => !previousSolvedWords.current.includes(word));
+    previousSolvedWords.current = solvedWords;
+    if (reduceMotion) {
+      stopPulse.current?.();
+      return;
+    }
+    if (!newWords.length) return;
+
+    stopPulse.current?.();
+    const scales = [...new Set(newWords.flatMap(word => word.cells))].map(key => cellScales[key]);
+    const useNativeDriver = Platform.OS !== 'web';
+    const wave = Animated.parallel(scales.map((scale, index) => Animated.sequence([
+      Animated.timing(scale, {
+        toValue: 1.1, duration: pulseRise, delay: Math.min(index, lastPulseStep) * pulseStep, useNativeDriver,
+      }),
+      Animated.timing(scale, { toValue: 1, duration: pulseFall, useNativeDriver }),
+    ])));
+    stopPulse.current = () => {
+      wave.stop();
+      scales.forEach(scale => scale.setValue(1));
+      stopPulse.current = null;
+    };
+    wave.start(({ finished }) => {
+      if (finished) stopPulse.current = null;
+    });
+  }, [cellScales, reduceMotion, solvedWords]);
+
+  function firstEditableCell(word: Word) {
+    return word.cells.find(key => !lockedCells.has(key) && !saved.letters[key])
+      ?? word.cells.find(key => !lockedCells.has(key)) ?? word.cells[0];
   }
 
-  function activate(word: Word, key = firstBlank(word)) {
+  function activate(word: Word, key = firstEditableCell(word)) {
     setActiveWord(word);
     setSelected(key);
     setMessage('');
   }
 
   function select(cell: Cell) {
+    if (solvedCells.has(cell.key)) {
+      const crossing = cell.words.find(word => !solvedWords.includes(word));
+      if (crossing) {
+        activate(crossing);
+        return;
+      }
+    }
     const alternate = cell.words.find(word => word.id !== activeWord.id);
     if (selected === cell.key && alternate) {
       activate(alternate, cell.key);
@@ -103,33 +151,24 @@ export function PuzzleGame({ puzzle, collection, league }: PuzzleGameProps) {
 
   function enter(key: string, letter: string) {
     if (won) return;
-    const locked = saved.revealed.includes(key);
-    const updated = { ...saved.letters };
-    if (!locked) {
-      updated[key] = letter;
-      const completedAwards = update(puzzle, { letters: updated, revealed: saved.revealed });
+    if (!lockedCells.has(key)) {
+      const completedAwards = updateLetter(puzzle, key, letter);
       if (completedAwards) finish(completedAwards);
     }
-    advance(key, updated);
-    setMessage('');
-  }
-
-  function advance(key: string, letters: Record<string, string>) {
     const index = activeWord.cells.indexOf(key);
-    const next = activeWord.cells.slice(index + 1).find(cell => !saved.revealed.includes(cell));
-    const blank = activeWord.cells.find(cell => !letters[cell]);
+    const next = activeWord.cells.slice(index + 1).find(cell => !lockedCells.has(cell));
+    const blank = activeWord.cells.find(cell => cell !== key && !lockedCells.has(cell) && !saved.letters[cell]);
     setSelected(next ?? blank ?? key);
+    setMessage('');
   }
 
   function erase() {
     if (won) return;
     const index = activeWord.cells.indexOf(selected);
-    const before = activeWord.cells.slice(0, index).reverse().find(key => !saved.revealed.includes(key));
-    const key = saved.letters[selected] && !saved.revealed.includes(selected) ? selected : before;
+    const before = activeWord.cells.slice(0, index).reverse().find(key => !lockedCells.has(key));
+    const key = saved.letters[selected] && !lockedCells.has(selected) ? selected : before;
     if (!key) return;
-    const letters = { ...saved.letters };
-    delete letters[key];
-    update(puzzle, { letters, revealed: saved.revealed });
+    updateLetter(puzzle, key);
     setSelected(key);
     setMessage('');
   }
@@ -271,15 +310,15 @@ export function PuzzleGame({ puzzle, collection, league }: PuzzleGameProps) {
                   const revealed = saved.revealed.includes(key);
                   const solved = won || solvedCells.has(key);
                   const letter = saved.letters[key];
-                  return <Pressable key={key} accessibilityRole="button" accessibilityState={{ selected: active, disabled: won }}
+                  return <AnimatedCell key={key} accessibilityRole="button" accessibilityState={{ selected: active, disabled: won }}
                     accessibilityLabel={`Рядок ${row + 1}, клітинка ${col + 1}${cell.number ? ', слово ' + cell.number : ''}, ${letter || 'порожньо'}`}
-                    accessibilityHint={solved ? 'Належить до розв’язаного слова' : undefined}
+                    accessibilityHint={solved ? 'Літера розв’язаного слова захищена від редагування' : undefined}
                     disabled={won} onPress={() => select(cell)}
                     style={[styles.cell, size, revealed && styles.revealed, inWord && styles.activeWord,
-                      active && styles.activeCell, solved && styles.solvedCell]}>
+                      active && styles.activeCell, solved && styles.solvedCell, { transform: [{ scale: cellScales[key] }] }]}>
                     {cell.number && <Text style={[styles.number, cellSize < 26 && styles.smallNumber]}>{cell.number}</Text>}
                     <Text style={[styles.letter, { fontSize: Math.max(12, cellSize * 0.56) }]}>{letter}</Text>
-                  </Pressable>;
+                  </AnimatedCell>;
                 })}
               </View>,
             )}

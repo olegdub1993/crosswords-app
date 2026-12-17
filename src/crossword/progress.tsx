@@ -3,7 +3,7 @@ import { createContext, type PropsWithChildren, useCallback, useContext, useEffe
 import { claimChipReward, recordSolvedDay, type ChipReward, type ChipWallet } from './chip-economy';
 import { getHintOffer, prepareHint, type HintKind } from './hints';
 import { newPlayerProgress, readPlayerProgress, type PlayerProgress } from './player-progress';
-import { archivedPuzzles, earnedBadge, earnedMedal, emptyProgress, getLeaguesProgress, isPuzzleComplete, leagues, type CollectionId, type EarnedBadge, type EarnedMedal, type League, type LeagueProgress, type PlayablePuzzle, type Progress, type Puzzle, type SavedProgress } from './puzzles';
+import { archivedPuzzles, earnedBadge, earnedMedal, emptyProgress, findSolvedWords, getLeaguesProgress, isPuzzleComplete, leagues, type CollectionId, type EarnedBadge, type EarnedMedal, type League, type LeagueProgress, type PlayablePuzzle, type Progress, type Puzzle, type SavedProgress } from './puzzles';
 import { loadProgress, saveProgress } from './storage';
 
 export type PuzzleAwards = { points?: number; badge?: EarnedBadge; medal?: EarnedMedal; unlockedLeagues?: League[] };
@@ -24,7 +24,7 @@ const ProgressContext = createContext<{
   previewTitle: string | null;
   setPreview: (scenario: Preview | null) => void;
   visit: (puzzle: PlayablePuzzle) => void;
-  update: (puzzle: PlayablePuzzle, value: Pick<Progress, 'letters' | 'revealed'>) => PuzzleAwards | undefined;
+  updateLetter: (puzzle: PlayablePuzzle, key: string, letter?: string) => PuzzleAwards | undefined;
   reveal: (puzzle: Puzzle, kind: HintKind, wordId: string, selected: string) => RevealResult;
 } | null>(null);
 
@@ -109,8 +109,16 @@ export function ProgressProvider({ children }: PropsWithChildren) {
     }
   }
 
-  function update(puzzle: PlayablePuzzle, value: Pick<Progress, 'letters' | 'revealed'>) {
-    return applyChange(puzzle, value) || undefined;
+  function updateLetter(puzzle: PlayablePuzzle, key: string, letter?: string) {
+    const current = (preview.current ?? live.current).player;
+    const saved = current.progress[puzzle.id] ?? emptyProgress;
+    if (!puzzle.cells[key] || saved.letters[key] === letter || saved.revealed.includes(key)) return;
+    if (findSolvedWords(puzzle, saved).some(word => word.cells.includes(key))) return;
+
+    const letters = { ...saved.letters };
+    if (letter === undefined) delete letters[key];
+    else letters[key] = letter;
+    return applyChange(puzzle, { letters, revealed: saved.revealed }) || undefined;
   }
 
   function reveal(puzzle: Puzzle, kind: HintKind, wordId: string, selected: string): RevealResult {
@@ -146,7 +154,7 @@ export function ProgressProvider({ children }: PropsWithChildren) {
   const totalPoints = leagueProgress.reduce((total, standing) => total + standing.points, archivePoints);
   return <ProgressContext.Provider value={{
     ready, error: previewTitle === null && error, progress, leagueProgress, legacyBadges, totalPoints, chipWallet, claimChips,
-    previewTitle, setPreview, visit, update, reveal,
+    previewTitle, setPreview, visit, updateLetter, reveal,
   }}>{children}</ProgressContext.Provider>;
 }
 

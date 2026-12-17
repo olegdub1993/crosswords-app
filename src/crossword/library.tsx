@@ -2,10 +2,13 @@ import { type Href, router, useFocusEffect } from 'expo-router';
 import { useCallback, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 
+import { useAnagramProgress } from '@/anagrams/progress';
+
 import { colors, common, Frame, IconButton, Mark, tones } from './design';
 import { LeagueRow } from './league-ui';
 import { useProgress } from './progress';
-import { dailyPuzzle, isPuzzleComplete, puzzles, vowelModeTitle } from './puzzles';
+import { anagramModeTitle, currentAnagramCollection, currentVowelCollection, formatPuzzleProgress, getAnagramCollectionProgress } from './puzzle-collections';
+import { dailyPuzzle, getVowelCollectionProgress, isPuzzleComplete, puzzles, vowelModeTitle } from './puzzles';
 
 export function Library({ archive = false }: { archive?: boolean }) {
   const [date, setDate] = useState(() => new Date());
@@ -68,25 +71,38 @@ export function Library({ archive = false }: { archive?: boolean }) {
       <View style={styles.leagues}>
         {leagueProgress.map(standing => <LeagueRow key={standing.league.id} standing={standing} />)}
       </View>
-      {!archive && <>
-        <ModeCard title="Анаграми" glyph="А" description="Складай слова з перемішаних літер." destination="/anagrams" />
-        <ModeCard title={vowelModeTitle} glyph="І" description="Відновлюй слова за приголосними."
-          destination="/vowels" paper={tones.mint.paper} />
-      </>}
+      {!archive && <PuzzleSection />}
     </ScrollView>
   </Frame>;
 }
 
-function ModeCard({ title, glyph, description, destination, paper = colors.lavender }: {
-  title: string; glyph: string; description: string; destination: Href; paper?: string;
+function PuzzleSection() {
+  const { solvedWords, ready: anagramsReady, loadFailed } = useAnagramProgress();
+  const { progress, ready } = useProgress();
+  const anagramsProgress = getAnagramCollectionProgress(currentAnagramCollection, solvedWords);
+  const vowelsProgress = getVowelCollectionProgress(currentVowelCollection, progress);
+
+  return <View style={styles.puzzleSection}>
+    <Text accessibilityRole="header" style={styles.sectionTitle}>Головоломки</Text>
+    <ModeCard title={anagramModeTitle} glyph="А" description="Складай слова з перемішаних літер."
+      destination="/anagrams" progressText={anagramsReady ? formatPuzzleProgress(anagramsProgress) : undefined} />
+    <ModeCard title={vowelModeTitle} glyph="І" description="Відновлюй слова за приголосними."
+      destination="/vowels" paper={tones.mint.paper} progressText={ready ? formatPuzzleProgress(vowelsProgress) : undefined} />
+    {loadFailed && <Text accessibilityRole="alert" style={styles.error}>Частину прогресу анаграм не вдалося відновити.</Text>}
+  </View>;
+}
+
+function ModeCard({ title, glyph, description, destination, progressText, paper = colors.lavender }: {
+  title: string; glyph: string; description: string; destination: Href; progressText?: string; paper?: string;
 }) {
-  return <Pressable accessibilityRole="button" accessibilityLabel={title}
+  return <Pressable accessibilityRole="button" accessibilityLabel={progressText ? `${title}. Розв’язано ${progressText}` : title}
     onPress={() => router.push(destination)}
     style={({ pressed }) => [styles.modeCard, { backgroundColor: paper }, pressed && common.pressed]}>
     <View style={styles.modeIcon} aria-hidden><Text style={styles.modeIconText}>{glyph}</Text></View>
     <View style={styles.modeCopy}>
       <Text style={styles.modeTitle}>{title}</Text>
       <Text style={styles.modeDescription}>{description}</Text>
+      {progressText && <Text style={styles.modeProgress}>{progressText}</Text>}
     </View>
     <Text aria-hidden style={styles.modeArrow}>›</Text>
   </Pressable>;
@@ -148,12 +164,14 @@ const styles = StyleSheet.create({
   artStar: { position: 'absolute', bottom: 39, left: 21, fontSize: 32, color: colors.yellow },
   artStarSmall: { position: 'absolute', top: 18, right: 26, fontSize: 25, color: '#F5CDF8' },
   sectionTitle: { color: colors.ink, fontSize: 24, fontWeight: '900', letterSpacing: -0.6, marginTop: 3 },
+  puzzleSection: { gap: 10 },
   modeCard: { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 72, padding: 12, borderRadius: 17 },
   modeIcon: { width: 43, height: 43, alignItems: 'center', justifyContent: 'center', borderRadius: 12, backgroundColor: colors.white },
   modeIconText: { color: colors.purple, fontSize: 24, fontWeight: '900' },
   modeCopy: { flex: 1, gap: 3 },
   modeTitle: { color: colors.darkPurple, fontSize: 18, fontWeight: '900' },
   modeDescription: { color: colors.darkPurple, fontSize: 13, fontWeight: '600' },
+  modeProgress: { color: colors.darkPurple, fontSize: 14, fontWeight: '900', fontVariant: ['tabular-nums'] },
   modeArrow: { color: colors.darkPurple, fontSize: 28, fontWeight: '800', paddingHorizontal: 4 },
   leagues: { gap: 10 },
   error: { color: '#9A303E', fontSize: 13 },

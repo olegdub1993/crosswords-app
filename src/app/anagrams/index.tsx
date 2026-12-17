@@ -1,25 +1,26 @@
 import { router } from 'expo-router';
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
-import { anagrams } from '@/anagrams/data';
+import { anagramCollectionPuzzles } from '@/anagrams/data';
 import { useAnagramProgress } from '@/anagrams/progress';
 import { colors, common, Frame, IconButton, tones } from '@/crossword/design';
+import { anagramModeTitle, currentAnagramCollection, formatPuzzleProgress, getAnagramCollectionProgress } from '@/crossword/puzzle-collections';
 
 export default function AnagramsScreen() {
   const { solvedWords, ready, loadFailed } = useAnagramProgress();
-  const completed = anagrams.filter(({ id, words }) => solvedWords.get(id)?.size === words.length).length;
+  const collectionProgress = getAnagramCollectionProgress(currentAnagramCollection, solvedWords);
 
   return <Frame>
     <ScrollView contentContainerStyle={styles.content}>
       <IconButton label="На головну" icon="‹" onPress={() => router.dismissTo('/')} />
       <View style={styles.hero}>
-        <Text accessibilityRole="header" style={styles.title}>Анаграми</Text>
-        {ready && <Text style={styles.progress}>Розв’язано {completed} із {anagrams.length}</Text>}
+        <Text accessibilityRole="header" style={styles.title}>{anagramModeTitle}</Text>
+        {ready && <Text style={styles.progress}>Розв’язано {formatPuzzleProgress(collectionProgress)}</Text>}
       </View>
       {!ready && <ActivityIndicator accessibilityLabel="Завантажуємо прогрес" color={colors.purple} />}
       {loadFailed && <Text accessibilityRole="alert" style={styles.error}>Частину прогресу не вдалося відновити.</Text>}
-      {ready && anagrams.map(({ id, words }, index) => {
-        const wordCount = solvedWords.get(id)?.size ?? 0;
+      {ready && anagramCollectionPuzzles.map(({ id, words }, index) => {
+        const wordCount = words.filter(word => solvedWords.get(id)?.has(word.id)).length;
         const solved = wordCount === words.length;
         const label = `Анаграма ${index + 1}`;
         const status = solved ? 'Розв’язано' : `Слова · ${wordCount} із ${words.length}`;

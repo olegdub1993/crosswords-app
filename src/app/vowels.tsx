@@ -3,11 +3,12 @@ import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { common, Frame, IconButton, tones } from '@/crossword/design';
 import { useProgress } from '@/crossword/progress';
-import { isPuzzleComplete, vowelModeTitle, vowelPuzzles } from '@/crossword/puzzles';
+import { currentVowelCollection, formatPuzzleProgress } from '@/crossword/puzzle-collections';
+import { getVowelCollectionProgress, isPuzzleComplete, vowelModeTitle, vowelPuzzles } from '@/crossword/puzzles';
 
 export default function VowelsScreen() {
   const { progress, error } = useProgress();
-  const completed = vowelPuzzles.filter(puzzle => isPuzzleComplete(puzzle, progress[puzzle.id])).length;
+  const collectionProgress = getVowelCollectionProgress(currentVowelCollection, progress);
 
   return <Frame>
     <ScrollView contentContainerStyle={styles.content}>
@@ -15,7 +16,7 @@ export default function VowelsScreen() {
       <View style={styles.hero}>
         <Text accessibilityRole="header" style={styles.title}>{vowelModeTitle}</Text>
         <Text style={styles.description}>Віднови ціле слово за приголосними й кількістю літер.</Text>
-        <Text style={styles.progress}>Розв’язано {completed} із {vowelPuzzles.length}</Text>
+        <Text style={styles.progress}>Розв’язано {formatPuzzleProgress(collectionProgress)}</Text>
       </View>
       {error && <Text accessibilityRole="alert" style={styles.error}>Не вдалося зберегти або відновити прогрес.</Text>}
       {vowelPuzzles.map(puzzle => {

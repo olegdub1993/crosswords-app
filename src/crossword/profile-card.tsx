@@ -89,7 +89,6 @@ export function ProfileCard() {
               onPress={() => setDraft({ ...draft, avatar })}
               style={({ pressed }) => [styles.option, selected && styles.selected, pressed && common.pressed]}>
               <Image aria-hidden source={avatars[avatar].image} style={styles.portrait} />
-              <Text style={styles.optionLabel}>{avatars[avatar].label}</Text>
               {selected && <View aria-hidden style={styles.checkmark}><Text style={styles.checkmarkText}>✓</Text></View>}
             </Pressable>;
           })}
@@ -133,10 +132,9 @@ const styles = StyleSheet.create({
   label: { color: colors.ink, fontSize: 14, fontWeight: '800' },
   input: { minHeight: 48, borderRadius: 12, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.background, paddingHorizontal: 12, paddingVertical: 8, color: colors.ink, fontSize: 16, fontWeight: '700' },
   options: { flexDirection: 'row', gap: 8 },
-  option: { flex: 1, minWidth: 0, alignItems: 'center', gap: 5, position: 'relative', paddingHorizontal: 6, paddingVertical: 9, borderRadius: 14, borderWidth: 2, borderColor: colors.border, backgroundColor: colors.background },
+  option: { flex: 1, minWidth: 0, alignItems: 'center', position: 'relative', paddingHorizontal: 6, paddingVertical: 9, borderRadius: 14, borderWidth: 2, borderColor: colors.border, backgroundColor: colors.background },
   selected: { borderColor: colors.purple, backgroundColor: '#F1E9FF' },
   portrait: { width: 56, height: 56, borderRadius: 28 },
-  optionLabel: { color: colors.ink, fontSize: 13, fontWeight: '800', textAlign: 'center' },
   checkmark: { position: 'absolute', top: 6, right: 6, width: 19, height: 19, borderRadius: 10, backgroundColor: colors.purple, alignItems: 'center', justifyContent: 'center' },
   checkmarkText: { color: colors.white, fontSize: 11, fontWeight: '900' },
   actions: { flexDirection: 'row', gap: 8 },

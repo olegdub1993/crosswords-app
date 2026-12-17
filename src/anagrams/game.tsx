@@ -85,7 +85,7 @@ export function AnagramGame({ anagram, onContinue, hasNext }: {
   }
 
   return <>
-    <Text accessibilityLiveRegion="polite" style={styles.progress}>Слова · {solved.size} із {anagram.words.length}</Text>
+    <Text accessibilityLiveRegion="polite" style={styles.progress}>Слова · {anagram.words.length - openWords.length} із {anagram.words.length}</Text>
     <AnagramBoard anagram={anagram} filled={filled} placed={placed} word={word} solved={solved}
       incorrect={incorrect} onCellPress={pressCell} />
     {word && <>

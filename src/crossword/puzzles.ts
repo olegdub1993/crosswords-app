@@ -3,6 +3,7 @@ import silverSource from './silver-puzzles.json';
 import goldSource from './gold-puzzles.json';
 import masterSource from './master-puzzles.json';
 import virtuosoSource from './virtuoso-puzzles.json';
+import { currentVowelCollection, getCollectionTasks, getPuzzleCollectionProgress, vowelCollections } from './puzzle-collections';
 import { vowelGrids } from './vowel-grid-data';
 
 export const keyboard = ['ЙЦУКЕНГШЩЗХ', 'ФІВАПРОЛДЖЄ', 'ЯЧСМИТЬБЮЇҐ'] as const;
@@ -137,13 +138,17 @@ export function formatLetterCount(length: number) {
 
 export const vowelModeTitle = 'Додай голосні';
 
-export const vowelPuzzles = vowelGrids.map(({ id, title, color, rows, cols, entries }) => ({
+const allVowelPuzzles = vowelGrids.map(({ id, title, color, rows, cols, entries }) => ({
   id, title, color,
   ...makeGrid(id, entries.map(entry => ({
     ...entry,
     clue: `${entry.answer.replace(/[АЕЄИІЇОУЮЯЬ]/g, '')} · ${formatLetterCount(entry.answer.length)}`,
   })), rows, cols),
 }));
+
+export const vowelPuzzles = getCollectionTasks(currentVowelCollection, allVowelPuzzles);
+const vowelPuzzlesById = new Map<string, VowelPuzzle>(allVowelPuzzles.map(puzzle => [puzzle.id, puzzle]));
+const badgeVowelTaskIds = new Set(vowelCollections.flatMap(collection => collection.tasks.map(task => task.id)));
 
 export type VowelPuzzle = (typeof vowelPuzzles)[number];
 export type PlayablePuzzle = Puzzle | VowelPuzzle;
@@ -208,6 +213,13 @@ export function findSolvedWords(puzzle: PlayablePuzzle, progress: Progress) {
 
 export function isPuzzleComplete(puzzle: PlayablePuzzle, progress?: Progress) {
   return !!progress && (progress.complete === true || findSolvedWords(puzzle, progress).length === puzzle.words.length);
+}
+
+export function getVowelCollectionProgress(collection: (typeof vowelCollections)[number], progress: SavedProgress) {
+  return getPuzzleCollectionProgress(collection, ({ id }) => {
+    const puzzle = vowelPuzzlesById.get(id);
+    return puzzle ? isPuzzleComplete(puzzle, progress[id]) : progress[id]?.complete === true;
+  });
 }
 
 export function getBadgeProgress(collection: LeagueCollection, progress: SavedProgress) {
@@ -275,7 +287,7 @@ export function readSavedPuzzles(value: unknown) {
   const saved = value as Record<string, Partial<Progress>>;
   // Legacy saves inserted each puzzle on its first edit and kept that order.
   const legacyOrder = new Map(Object.keys(saved).map((id, index) => [id, index + 1]));
-  for (const puzzle of [...allCrosswords, ...vowelPuzzles]) {
+  for (const puzzle of [...allCrosswords, ...allVowelPuzzles]) {
     const entry = saved[puzzle.id];
     if (!entry || typeof entry !== 'object') continue;
     const letters: Progress['letters'] = {};
@@ -296,6 +308,10 @@ export function readSavedPuzzles(value: unknown) {
       progress.earnedPoints = entry.earnedPoints;
     }
     result[puzzle.id] = progress;
+  }
+  // Collectible badges still count completed tasks whose grids have retired.
+  for (const id of badgeVowelTaskIds) {
+    if (!result[id] && saved[id]?.complete === true) result[id] = { ...emptyProgress, complete: true };
   }
   return result;
 }
