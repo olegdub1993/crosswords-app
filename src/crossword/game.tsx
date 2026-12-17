@@ -1,11 +1,10 @@
 import { router, useFocusEffect } from 'expo-router';
-import { SymbolView } from 'expo-symbols';
 import { type ComponentRef, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { AccessibilityInfo, Animated, Platform, Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 
 import { formatChips } from './chip-economy';
 import { ChipBalance } from './chip-wallet';
-import { colors, common, Frame, IconButton } from './design';
+import { colors, common, Frame, HintButton, IconButton } from './design';
 import { HintMenu, type HintDialog } from './hint-menu';
 import { getRevealableCells, type HintKind } from './hints';
 import { type PuzzleAwards, useProgress } from './progress';
@@ -274,12 +273,7 @@ export function PuzzleGame({ puzzle, collection, league }: PuzzleGameProps) {
           onPress={() => setHintDialog('wallet')} style={({ pressed }) => [styles.balanceButton, pressed && common.pressed]}>
           <ChipBalance balance={chipWallet.balance} compact />
         </Pressable>}
-        {league && !won && <Pressable accessibilityRole="button" accessibilityLabel="Підказка"
-          accessibilityState={{ expanded: hintDialog !== null }} onPress={openHints}
-          style={({ pressed }) => [styles.hintButton, pressed && common.pressed]}>
-          <SymbolView aria-hidden name={{ ios: 'lightbulb', android: 'lightbulb', web: 'lightbulb' }}
-            size={22} tintColor={colors.darkPurple} />
-        </Pressable>}
+        {league && !won && <HintButton expanded={hintDialog !== null} onPress={openHints} />}
       </View>
       <View accessibilityRole="progressbar" accessibilityLabel="Розгадані слова"
         aria-valuemin={0} aria-valuenow={done} aria-valuemax={puzzle.words.length} style={styles.track}>
@@ -384,7 +378,6 @@ const styles = StyleSheet.create({
   title: { color: colors.ink, fontSize: 22, fontWeight: '900', letterSpacing: -0.55 },
   category: { color: colors.muted, fontSize: 13, fontWeight: '600' },
   balanceButton: { minHeight: 44, justifyContent: 'center' },
-  hintButton: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center', borderRadius: 14, backgroundColor: '#FFE8A9' },
   track: { flexDirection: 'row', height: 5, gap: 4, marginBottom: 1 },
   trackSegment: { flex: 1, backgroundColor: '#EADFF4', borderRadius: 4 },
   filled: { backgroundColor: colors.purple },

@@ -25,17 +25,22 @@ export default function AnagramScreen() {
     else backToCollection();
   }
 
+  const heading = entry && <View style={styles.heading}>
+    <Text style={styles.subtitle}>{entry.collection.title}</Text>
+    <Text accessibilityRole="header" style={styles.title}>Сторінка {entry.index + 1} із {entry.collection.puzzles.length}</Text>
+  </View>;
+
+  if (ready && entry && section && !section.lock) {
+    return <AnagramGame key={entry.anagram.id} anagram={entry.anagram} heading={heading} onBack={backToCollection}
+      hasNext={!!next} onContinue={continuePlaying} stampEarned={section.earned} />;
+  }
+
   return <AlbumFrame backLabel={entry ? 'До розділу' : 'До альбому марок'} onBack={backToCollection}>
     {!ready ? <ActivityIndicator accessibilityLabel="Завантажуємо прогрес" color={colors.purple} />
-      : !entry || !section ? <Text accessibilityRole="header" style={styles.title}>Сторінку не знайдено</Text> : <>
-        <View style={styles.heading}>
-          <Text style={styles.subtitle}>{entry.collection.title}</Text>
-          <Text accessibilityRole="header" style={styles.title}>Сторінка {entry.index + 1} із {entry.collection.puzzles.length}</Text>
-        </View>
-        {section.lock ? <SectionLockNotice section={entry.collection} lock={section.lock} />
-          : <AnagramGame key={entry.anagram.id} anagram={entry.anagram}
-            hasNext={!!next} onContinue={continuePlaying} stampEarned={section.earned} />}
-      </>}
+      : entry && section?.lock ? <>
+        {heading}
+        <SectionLockNotice section={entry.collection} lock={section.lock} />
+      </> : <Text accessibilityRole="header" style={styles.title}>Сторінку не знайдено</Text>}
   </AlbumFrame>;
 }
 

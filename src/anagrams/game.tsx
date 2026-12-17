@@ -1,11 +1,12 @@
-import { useRef, useState } from 'react';
+import { type ReactNode, useRef, useState } from 'react';
 import { Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 
 import { formatChips } from '@/crossword/chip-economy';
 import { ChipIcon } from '@/crossword/chip-wallet';
 import { useProgress } from '@/crossword/progress';
-import { colors, common, tones } from '@/crossword/design';
+import { colors, common, HintButton, tones } from '@/crossword/design';
 
+import { AlbumFrame, stampColors } from './album-ui';
 import type { Anagram, AnagramWord } from './data';
 
 type Tile = { id: number; letter: string };
@@ -30,8 +31,8 @@ function getTiles(word: AnagramWord | undefined, filled: ReadonlyMap<string, str
   return tiles;
 }
 
-export function AnagramGame({ anagram, onContinue, hasNext, stampEarned }: {
-  anagram: Anagram; onContinue: () => void; hasNext: boolean; stampEarned: boolean;
+export function AnagramGame({ anagram, heading, onBack, onContinue, hasNext, stampEarned }: {
+  anagram: Anagram; heading: ReactNode; onBack: () => void; onContinue: () => void; hasNext: boolean; stampEarned: boolean;
 }) {
   const { anagramWords, completeAnagramWord } = useProgress();
   const solved = new Set(anagramWords[anagram.id]);
@@ -88,22 +89,21 @@ export function AnagramGame({ anagram, onContinue, hasNext, stampEarned }: {
     if (nextId) updateAttempt(startAttempt(nextId));
   }
 
-  return <>
+  return <AlbumFrame backLabel="До розділу" onBack={onBack} toolbarAction={word && <HintButton
+    expanded={attempt.hintVisible}
+    onPress={() => {
+      const current = currentAttempt.current;
+      updateAttempt({ ...current, hintVisible: !current.hintVisible });
+    }} />}>
+    {heading}
     <Text accessibilityLiveRegion="polite" style={styles.progress}>Слова · {anagram.words.length - openWords.length} із {anagram.words.length}</Text>
+    {word && attempt.hintVisible && <Text accessibilityLiveRegion="polite" style={styles.hint}>{word.clue}</Text>}
     <AnagramBoard anagram={anagram} filled={filled} placed={placed} word={word} solved={solved}
       incorrect={incorrect} onCellPress={pressCell} />
     {word && <>
-      <View style={styles.wordHeader}>
-        <Text style={styles.wordTitle}>
-          {word.number} {word.direction === 'across' ? '→ По горизонталі' : '↓ По вертикалі'}
-        </Text>
-        <Pressable accessibilityRole="button" accessibilityState={{ expanded: attempt.hintVisible }}
-          onPress={() => updateAttempt({ ...currentAttempt.current, hintVisible: !currentAttempt.current.hintVisible })}
-          style={({ pressed }) => [styles.hintButton, pressed && common.pressed]}>
-          <Text style={styles.hintButtonText}>{attempt.hintVisible ? 'Сховати підказку' : 'Показати підказку'}</Text>
-        </Pressable>
-      </View>
-      {attempt.hintVisible && <Text accessibilityLiveRegion="polite" style={styles.hint}>{word.clue}</Text>}
+      <Text style={styles.wordTitle}>
+        {word.number} {word.direction === 'across' ? '→ По горизонталі' : '↓ По вертикалі'}
+      </Text>
       <View style={styles.tiles}>
         {tiles.map(tile => {
           if (attempt.selected.some(item => item.id === tile.id)) return <View key={tile.id} style={styles.tile} />;
@@ -134,7 +134,7 @@ export function AnagramGame({ anagram, onContinue, hasNext, stampEarned }: {
         <Text style={common.buttonText}>{hasNext ? 'Наступна сторінка' : 'До розділу'}</Text>
       </Pressable>
     </>}
-  </>;
+  </AlbumFrame>;
 }
 
 function AnagramBoard({ anagram, filled, placed, word, solved, incorrect, onCellPress }: {
@@ -155,7 +155,7 @@ function AnagramBoard({ anagram, filled, placed, word, solved, incorrect, onCell
     {anagram.grid.map((row, rowIndex) => <View key={rowIndex} style={styles.boardRow}>
       {row.map((cell, colIndex) => {
         const dimensions = { width: size, height: size };
-        if (!cell) return <View key={colIndex} style={dimensions} />;
+        if (!cell) return <View key={colIndex} style={[styles.block, dimensions]} />;
         const fixed = filled.get(cell.key);
         const tile = placed.get(cell.key);
         const letter = fixed ?? tile?.letter;
@@ -179,20 +179,18 @@ function AnagramBoard({ anagram, filled, placed, word, solved, incorrect, onCell
 
 const styles = StyleSheet.create({
   progress: { color: colors.muted, fontSize: 15, fontWeight: '700' },
-  board: { alignSelf: 'center', gap: cellGap, padding: boardPadding, borderRadius: 16, backgroundColor: colors.darkPurple },
+  board: { alignSelf: 'center', gap: cellGap, padding: boardPadding, borderRadius: 16, backgroundColor: stampColors.forest },
   boardRow: { flexDirection: 'row', gap: cellGap },
-  cell: { borderWidth: 2, borderColor: 'transparent', borderRadius: 5, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.white },
-  activeCell: { backgroundColor: colors.lavender, borderColor: tones.lilac.art },
-  fixedCell: { backgroundColor: tones.mint.paper },
-  activeFixedCell: { borderColor: tones.mint.art },
+  block: { borderRadius: 4, backgroundColor: '#285145' },
+  cell: { borderWidth: 2, borderColor: 'transparent', borderRadius: 5, alignItems: 'center', justifyContent: 'center', backgroundColor: '#FFFBF1' },
+  activeCell: { backgroundColor: '#DCF0E5', borderColor: '#70AC90' },
+  fixedCell: { backgroundColor: '#A9DEBF' },
+  activeFixedCell: { borderColor: stampColors.green },
   incorrectCell: { borderColor: '#A23839', backgroundColor: tones.peach.paper },
   cellNumber: { position: 'absolute', top: 0, left: 2, color: colors.muted, fontSize: 9, fontWeight: '800' },
-  cellLetter: { color: colors.ink, fontWeight: '900' },
-  wordHeader: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 8, justifyContent: 'space-between' },
-  wordTitle: { color: colors.darkPurple, fontSize: 14, fontWeight: '800' },
-  hintButton: { minHeight: 44, paddingHorizontal: 10, borderRadius: 12, justifyContent: 'center', backgroundColor: tones.lilac.detail },
-  hintButtonText: { color: colors.purple, fontSize: 13, fontWeight: '800' },
-  hint: { color: colors.ink, backgroundColor: tones.lilac.detail, borderRadius: 13, padding: 12, fontSize: 15, lineHeight: 21 },
+  cellLetter: { color: stampColors.forest, fontWeight: '900' },
+  wordTitle: { color: stampColors.forest, fontSize: 14, fontWeight: '800' },
+  hint: { color: stampColors.forest, backgroundColor: stampColors.mint, borderRadius: 13, padding: 12, fontSize: 15, lineHeight: 21 },
   tiles: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', gap: 4 },
   tile: { flexBasis: 44, flexGrow: 1, maxWidth: 54, minHeight: 48, paddingVertical: 6, alignItems: 'center', justifyContent: 'center', borderRadius: 10 },
   bankTile: { backgroundColor: tones.yellow.paper, borderColor: tones.yellow.art, borderWidth: 1, borderBottomWidth: 3 },

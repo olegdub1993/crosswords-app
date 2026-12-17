@@ -1,6 +1,6 @@
 import { SymbolView } from 'expo-symbols';
 import { router } from 'expo-router';
-import type { PropsWithChildren } from 'react';
+import type { PropsWithChildren, ReactNode } from 'react';
 import { Image, type ImageSourcePropType, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { ChipBalance } from '@/crossword/chip-wallet';
@@ -25,16 +25,21 @@ const stampArt: Record<StampId, readonly [ImageSourcePropType, ImageSourcePropTy
   dawn: [require('../../assets/anagram-stamps/dawn-sketch.png'), require('../../assets/anagram-stamps/dawn.png')],
 };
 
-export function AlbumFrame({ backLabel, onBack, children }: PropsWithChildren<{ backLabel: string; onBack: () => void }>) {
+export function AlbumFrame({ backLabel, onBack, toolbarAction, children }: PropsWithChildren<{
+  backLabel: string; onBack: () => void; toolbarAction?: ReactNode;
+}>) {
   const { chipWallet } = useProgress();
   return <Frame>
     <ScrollView contentContainerStyle={styles.content}>
       <View style={styles.toolbar}>
         <IconButton label={backLabel} icon="‹" onPress={onBack} />
-        <Pressable accessibilityRole="button" accessibilityHint="Відкрити гаманець"
-          onPress={() => router.push('/chips')} style={({ pressed }) => [styles.wallet, pressed && common.pressed]}>
-          <ChipBalance balance={chipWallet.balance} />
-        </Pressable>
+        <View style={styles.toolbarActions}>
+          <Pressable accessibilityRole="button" accessibilityHint="Відкрити гаманець"
+            onPress={() => router.push('/chips')} style={({ pressed }) => [styles.wallet, pressed && common.pressed]}>
+            <ChipBalance balance={chipWallet.balance} />
+          </Pressable>
+          {toolbarAction}
+        </View>
       </View>
       {children}
     </ScrollView>
@@ -137,6 +142,7 @@ export function CitySkyline({ full = false }: { full?: boolean }) {
 const styles = StyleSheet.create({
   content: { paddingHorizontal: 16, paddingTop: 13, paddingBottom: 28, gap: 11 },
   toolbar: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: 8 },
+  toolbarActions: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   wallet: { minHeight: 44, justifyContent: 'center' },
   meter: { height: 6, width: '100%', overflow: 'hidden', borderRadius: 6, backgroundColor: '#E8F5EB' },
   fill: { height: '100%', borderRadius: 6, backgroundColor: stampColors.green },

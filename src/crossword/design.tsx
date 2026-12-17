@@ -140,6 +140,15 @@ export function IconButton({ label, icon, onPress, style, disabled = false }: {
   </Pressable>;
 }
 
+export function HintButton({ expanded, onPress }: { expanded: boolean; onPress: () => void }) {
+  return <Pressable accessibilityRole="button" accessibilityLabel="Підказка"
+    aria-expanded={expanded} onPress={onPress}
+    style={({ pressed }) => [styles.hintButton, pressed && common.pressed]}>
+    <SymbolView aria-hidden name={{ ios: 'lightbulb', android: 'lightbulb', web: 'lightbulb' }}
+      size={22} tintColor={colors.darkPurple} />
+  </Pressable>;
+}
+
 export const common = StyleSheet.create({
   button: { minHeight: 46, paddingHorizontal: 16, paddingVertical: 10, borderRadius: 14, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.purple, flexDirection: 'row', gap: 10 },
   buttonText: { color: colors.white, fontSize: 15, fontWeight: '800' },
@@ -163,6 +172,7 @@ const styles = StyleSheet.create({
   awardText: { flexShrink: 1, color: '#573715', fontSize: 11, fontWeight: '800', lineHeight: 15 },
   largeAward: { gap: 8, paddingHorizontal: 11, paddingVertical: 7, borderRadius: 13 },
   largeAwardText: { fontSize: 14, lineHeight: 19 },
+  hintButton: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center', borderRadius: 14, backgroundColor: '#FFE8A9' },
   iconButton: { width: 44, height: 44, borderRadius: 14, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.white, borderColor: colors.border, borderWidth: 1 },
   icon: { color: colors.ink, fontSize: 25, fontWeight: '700', lineHeight: 31 },
   dim: { opacity: 0.45 },
