@@ -1,55 +1,71 @@
 import { router } from 'expo-router';
-import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
 
-import { anagramCollectionPuzzles } from '@/anagrams/data';
-import { useAnagramProgress } from '@/anagrams/progress';
-import { colors, common, Frame, IconButton, tones } from '@/crossword/design';
-import { anagramModeTitle, currentAnagramCollection, formatPuzzleProgress, getAnagramCollectionProgress } from '@/crossword/puzzle-collections';
+import { albumProgress, albumSections, anagramAlbumTitle, anagramSeriesTitle, sectionUnlockPages } from '@/anagrams/album';
+import { AlbumFrame, CitySkyline, Stamp, StampMeter, stampColors } from '@/anagrams/album-ui';
+import { colors, common } from '@/crossword/design';
+import { useProgress } from '@/crossword/progress';
 
-export default function AnagramsScreen() {
-  const { solvedWords, ready, loadFailed } = useAnagramProgress();
-  const collectionProgress = getAnagramCollectionProgress(currentAnagramCollection, solvedWords);
+export default function AnagramAlbumScreen() {
+  const { anagramWords, anagramLoadFailed } = useProgress();
+  const { completed, total, earned } = albumProgress(anagramWords);
+  const sections = albumSections(anagramWords);
 
-  return <Frame>
-    <ScrollView contentContainerStyle={styles.content}>
-      <IconButton label="На головну" icon="‹" onPress={() => router.dismissTo('/')} />
-      <View style={styles.hero}>
-        <Text accessibilityRole="header" style={styles.title}>{anagramModeTitle}</Text>
-        {ready && <Text style={styles.progress}>Розв’язано {formatPuzzleProgress(collectionProgress)}</Text>}
+  return <AlbumFrame backLabel="Назад" onBack={() => router.canGoBack() ? router.back() : router.replace('/')}>
+    <Text accessibilityRole="header" style={styles.title}>{anagramAlbumTitle}</Text>
+    <View style={styles.cover}>
+      <CitySkyline />
+      <View style={styles.coverCopy}>
+        <Text style={styles.seriesLabel}>Серія марок</Text>
+        <Text accessibilityRole="header" style={styles.series}>{anagramSeriesTitle}</Text>
+        <Text style={styles.medallion}>{earned} із {sections.length} марок</Text>
       </View>
-      {!ready && <ActivityIndicator accessibilityLabel="Завантажуємо прогрес" color={colors.purple} />}
-      {loadFailed && <Text accessibilityRole="alert" style={styles.error}>Частину прогресу не вдалося відновити.</Text>}
-      {ready && anagramCollectionPuzzles.map(({ id, words }, index) => {
-        const wordCount = words.filter(word => solvedWords.get(id)?.has(word.id)).length;
-        const solved = wordCount === words.length;
-        const label = `Анаграма ${index + 1}`;
-        const status = solved ? 'Розв’язано' : `Слова · ${wordCount} із ${words.length}`;
-        return <Pressable key={id} accessibilityRole="button" accessibilityLabel={`${label}. ${status}`}
-          onPress={() => router.push({ pathname: '/anagrams/[id]', params: { id } })}
-          style={({ pressed }) => [styles.row, pressed && common.pressed]}>
-          {solved && <View aria-hidden style={styles.check}><Text style={styles.checkText}>✓</Text></View>}
-          <View style={styles.rowCopy}>
-            <Text style={styles.name}>{label}</Text>
-            <Text style={styles.status}>{status}</Text>
+    </View>
+    <View style={styles.progress}>
+      <Text style={styles.progressText}>Розв’язано {completed} із {total} анаграм</Text>
+      <StampMeter completed={completed} total={total} />
+    </View>
+    {anagramLoadFailed && <Text accessibilityRole="alert" style={styles.error}>Частину прогресу анаграм не вдалося відновити.</Text>}
+    <View style={styles.grid}>
+      {sections.map(({ collection, completed, total, earned, lock }) => {
+        const status = lock ? `До відкриття · ${lock.completed} із ${sectionUnlockPages}` : `${completed} із ${total}`;
+        const label = [collection.title, lock && 'Розділ закрито', status, earned && 'Марку здобуто'].filter(Boolean).join('. ');
+        return <Pressable key={collection.id} accessibilityRole="button" accessibilityLabel={label}
+          onPress={() => router.push({ pathname: '/anagrams/collection/[id]', params: { id: collection.id } })}
+          style={({ pressed }) => [styles.card, lock ? styles.locked : earned && styles.earned, pressed && common.pressed]}>
+          <Stamp id={collection.id} completed={completed} total={total} size={34} locked={!!lock} />
+          <View style={styles.cardCopy}>
+            <Text style={styles.cardTitle}>{collection.title}</Text>
+            <Text style={[styles.cardStatus, lock && styles.lockStatus]}>{earned && !lock ? '✓ ' : ''}{status}</Text>
+            {lock && <StampMeter completed={lock.completed} total={sectionUnlockPages} />}
           </View>
-          <Text aria-hidden style={styles.arrow}>›</Text>
         </Pressable>;
       })}
-    </ScrollView>
-  </Frame>;
+    </View>
+    {earned === sections.length
+      ? <View style={[styles.cover, styles.panorama]}><CitySkyline full /><Text style={styles.series}>Панорама міста</Text></View>
+      : <Text style={styles.footer}>За всі {sections.length} марок відкривається панорама міста.</Text>}
+  </AlbumFrame>;
 }
 
 const styles = StyleSheet.create({
-  content: { padding: 18, gap: 10 },
-  hero: { padding: 18, borderRadius: 22, backgroundColor: tones.lilac.paper, gap: 5, marginBottom: 4 },
-  title: { color: colors.darkPurple, fontSize: 32, fontWeight: '900', letterSpacing: -0.9 },
-  progress: { color: colors.darkPurple, fontSize: 15, fontWeight: '700' },
-  row: { minHeight: 64, flexDirection: 'row', gap: 11, alignItems: 'center', borderWidth: 1, borderColor: colors.border, backgroundColor: colors.white, borderRadius: 16, padding: 12 },
-  rowCopy: { flex: 1, gap: 2 },
-  name: { color: colors.ink, fontSize: 17, fontWeight: '800' },
-  status: { color: colors.muted, fontSize: 13, fontWeight: '600' },
-  check: { width: 34, height: 34, alignItems: 'center', justifyContent: 'center', borderRadius: 10, backgroundColor: tones.mint.paper },
-  checkText: { color: tones.mint.dark, fontSize: 17, fontWeight: '900' },
-  arrow: { color: colors.darkPurple, fontSize: 27, fontWeight: '800', marginHorizontal: 5 },
+  title: { color: colors.ink, fontSize: 30, fontWeight: '900', letterSpacing: -0.75 },
+  cover: { minHeight: 152, padding: 15, borderRadius: 18, backgroundColor: stampColors.forest, overflow: 'hidden', justifyContent: 'center' },
+  coverCopy: { width: '59%', gap: 5, alignItems: 'flex-start' },
+  seriesLabel: { color: '#D1EADE', fontSize: 12, fontWeight: '700' },
+  series: { color: stampColors.ivory, fontSize: 28, lineHeight: 33, fontWeight: '900', letterSpacing: -0.65 },
+  medallion: { color: stampColors.forest, backgroundColor: '#F9E4A2', paddingVertical: 5, paddingHorizontal: 8, borderRadius: 7, fontSize: 12, fontWeight: '800' },
+  progress: { gap: 6 },
+  progressText: { color: stampColors.forest, fontSize: 13, fontWeight: '800' },
+  grid: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', rowGap: 7 },
+  card: { width: '49%', minHeight: 65, padding: 7, borderRadius: 12, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.white, flexDirection: 'row', alignItems: 'center', gap: 7 },
+  locked: { backgroundColor: '#F7F1FA' },
+  lockStatus: { color: colors.darkPurple },
+  earned: { backgroundColor: stampColors.mint, borderColor: '#A8C9B7' },
+  cardCopy: { flex: 1, gap: 3 },
+  cardTitle: { color: colors.ink, fontSize: 13, fontWeight: '800' },
+  cardStatus: { color: stampColors.forest, fontSize: 11, fontWeight: '700' },
+  panorama: { justifyContent: 'flex-start' },
+  footer: { color: colors.muted, fontSize: 12, lineHeight: 17, fontWeight: '600' },
   error: { color: '#9A303E', fontSize: 14 },
 });

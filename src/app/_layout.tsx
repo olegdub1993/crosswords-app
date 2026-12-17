@@ -2,7 +2,6 @@ import { Stack } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { ActivityIndicator, StyleSheet, Text, View } from 'react-native';
 
-import { AnagramProgressProvider } from '@/anagrams/progress';
 import { colors, Mark } from '@/crossword/design';
 import { ProgressProvider, useProgress } from '@/crossword/progress';
 
@@ -10,7 +9,7 @@ const splashLogoSize = 152;
 
 export default function RootLayout() {
   return <ProgressProvider>
-    <AnagramProgressProvider><AppContent /></AnagramProgressProvider>
+    <AppContent />
   </ProgressProvider>;
 }
 

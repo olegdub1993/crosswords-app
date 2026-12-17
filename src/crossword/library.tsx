@@ -2,12 +2,12 @@ import { type Href, router, useFocusEffect } from 'expo-router';
 import { useCallback, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 
-import { useAnagramProgress } from '@/anagrams/progress';
+import { albumProgress, anagramModeTitle } from '@/anagrams/album';
 
 import { colors, common, Frame, IconButton, Mark, tones } from './design';
 import { LeagueRow } from './league-ui';
 import { useProgress } from './progress';
-import { anagramModeTitle, currentAnagramCollection, currentVowelCollection, formatPuzzleProgress, getAnagramCollectionProgress } from './puzzle-collections';
+import { currentVowelCollection, formatPuzzleProgress } from './puzzle-collections';
 import { dailyPuzzle, getVowelCollectionProgress, isPuzzleComplete, puzzles, vowelModeTitle } from './puzzles';
 
 export function Library({ archive = false }: { archive?: boolean }) {
@@ -77,18 +77,17 @@ export function Library({ archive = false }: { archive?: boolean }) {
 }
 
 function PuzzleSection() {
-  const { solvedWords, ready: anagramsReady, loadFailed } = useAnagramProgress();
-  const { progress, ready } = useProgress();
-  const anagramsProgress = getAnagramCollectionProgress(currentAnagramCollection, solvedWords);
+  const { progress, ready, anagramWords, anagramLoadFailed } = useProgress();
+  const anagramsProgress = albumProgress(anagramWords);
   const vowelsProgress = getVowelCollectionProgress(currentVowelCollection, progress);
 
   return <View style={styles.puzzleSection}>
     <Text accessibilityRole="header" style={styles.sectionTitle}>Головоломки</Text>
     <ModeCard title={anagramModeTitle} glyph="А" description="Складай слова з перемішаних літер."
-      destination="/anagrams" progressText={anagramsReady ? formatPuzzleProgress(anagramsProgress) : undefined} />
+      destination="/anagrams" progressText={ready ? formatPuzzleProgress(anagramsProgress) : undefined} />
     <ModeCard title={vowelModeTitle} glyph="І" description="Відновлюй слова за приголосними."
       destination="/vowels" paper={tones.mint.paper} progressText={ready ? formatPuzzleProgress(vowelsProgress) : undefined} />
-    {loadFailed && <Text accessibilityRole="alert" style={styles.error}>Частину прогресу анаграм не вдалося відновити.</Text>}
+    {anagramLoadFailed && <Text accessibilityRole="alert" style={styles.error}>Частину прогресу анаграм не вдалося відновити.</Text>}
   </View>;
 }
 

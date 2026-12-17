@@ -1,14 +1,15 @@
 import { useRef, useState } from 'react';
 import { Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 
+import { formatChips } from '@/crossword/chip-economy';
+import { ChipIcon } from '@/crossword/chip-wallet';
+import { useProgress } from '@/crossword/progress';
 import { colors, common, tones } from '@/crossword/design';
 
 import type { Anagram, AnagramWord } from './data';
-import { useAnagramProgress } from './progress';
 
 type Tile = { id: number; letter: string };
 type Attempt = { wordId?: string; selected: Tile[]; hintVisible: boolean; saveFailed: boolean };
-const emptySolved = new Set<string>();
 const boardPadding = 8;
 const cellGap = 3;
 
@@ -29,11 +30,12 @@ function getTiles(word: AnagramWord | undefined, filled: ReadonlyMap<string, str
   return tiles;
 }
 
-export function AnagramGame({ anagram, onContinue, hasNext }: {
-  anagram: Anagram; onContinue: () => void; hasNext: boolean;
+export function AnagramGame({ anagram, onContinue, hasNext, stampEarned }: {
+  anagram: Anagram; onContinue: () => void; hasNext: boolean; stampEarned: boolean;
 }) {
-  const { solvedWords, completeWord } = useAnagramProgress();
-  const solved = solvedWords.get(anagram.id) ?? emptySolved;
+  const { anagramWords, completeAnagramWord } = useProgress();
+  const solved = new Set(anagramWords[anagram.id]);
+  const [reward, setReward] = useState(0);
   const openWords = anagram.words.filter(word => !solved.has(word.id));
   const [attempt, setAttempt] = useState(() => startAttempt(openWords[0]?.id));
   const currentAttempt = useRef(attempt);
@@ -55,10 +57,12 @@ export function AnagramGame({ anagram, onContinue, hasNext }: {
   }
 
   function saveWord(answered: AnagramWord, completedAttempt: Attempt) {
-    if (!completeWord(anagram.id, answered.id)) {
+    const chips = completeAnagramWord(anagram.id, answered.id);
+    if (chips === false) {
       updateAttempt({ ...completedAttempt, saveFailed: true });
       return;
     }
+    if (chips > 0) setReward(chips);
     const nextWord = openWords.find(item => item.id !== answered.id);
     updateAttempt(startAttempt(nextWord?.id));
   }
@@ -68,7 +72,7 @@ export function AnagramGame({ anagram, onContinue, hasNext }: {
     if (!word || current.wordId !== word.id || current.selected.some(item => item.id === tile.id)) return;
     const updated = { ...current, selected: [...current.selected, tile] };
     const answer = word.cells.map(key => filled.get(key) ?? updated.selected[emptyCells.indexOf(key)]?.letter).join('');
-    if (answer === word.answer) saveWord(word, updated);
+    if (updated.selected.length === tiles.length && answer === word.answer) saveWord(word, updated);
     else updateAttempt(updated);
   }
 
@@ -123,9 +127,11 @@ export function AnagramGame({ anagram, onContinue, hasNext }: {
     </>}
     {won && <>
       <Text accessibilityLiveRegion="polite" style={styles.success}>Усі слова розв’язано!</Text>
+      {reward > 0 && <View style={styles.reward}><ChipIcon /><Text style={styles.rewardText}>+{formatChips(reward)} до балансу</Text></View>}
+      {stampEarned && <Text style={styles.success}>Марку здобуто!</Text>}
       <Pressable accessibilityRole="button" onPress={onContinue}
         style={({ pressed }) => [common.button, pressed && common.pressed]}>
-        <Text style={common.buttonText}>{hasNext ? 'Наступна анаграма' : 'До анаграм'}</Text>
+        <Text style={common.buttonText}>{hasNext ? 'Наступна сторінка' : 'До розділу'}</Text>
       </Pressable>
     </>}
   </>;
@@ -192,5 +198,7 @@ const styles = StyleSheet.create({
   bankTile: { backgroundColor: tones.yellow.paper, borderColor: tones.yellow.art, borderWidth: 1, borderBottomWidth: 3 },
   tileLetter: { color: colors.ink, fontSize: 24, fontWeight: '900' },
   error: { color: '#9A303E', fontSize: 15, fontWeight: '600' },
+  reward: { flexDirection: 'row', alignItems: 'center', gap: 8, padding: 10, borderRadius: 10, backgroundColor: tones.yellow.detail },
+  rewardText: { color: tones.yellow.dark, fontSize: 14, fontWeight: '800' },
   success: { color: tones.mint.dark, fontSize: 18, fontWeight: '800' },
 });

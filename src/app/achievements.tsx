@@ -1,15 +1,16 @@
 import { router } from 'expo-router';
-import { ActivityIndicator, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
-import { useAnagramProgress } from '@/anagrams/progress';
-import { badgeTiers, colors, Frame, IconButton, MedalIcon, ThemeBadgeIcon, tones } from '@/crossword/design';
+import { albumProgress, anagramAlbumTitle, stampCollections, stampProgress } from '@/anagrams/album';
+import { Stamp } from '@/anagrams/album-ui';
+import { badgeTiers, colors, common, Frame, IconButton, MedalIcon, ThemeBadgeIcon, tones } from '@/crossword/design';
 import { useProgress } from '@/crossword/progress';
-import { anagramCollections, anagramModeTitle, getAnagramCollectionProgress, vowelCollections } from '@/crossword/puzzle-collections';
+import { vowelCollections } from '@/crossword/puzzle-collections';
 import { collections, findBadgeCollection, getBadgeProgress, getVowelCollectionProgress, type LeagueId, vowelModeTitle } from '@/crossword/puzzles';
 
 export default function AchievementsScreen() {
-  const { progress, ready, error, leagueProgress, legacyBadges } = useProgress();
-  const { solvedWords, ready: anagramsReady, loadFailed } = useAnagramProgress();
+  const { progress, ready, error, leagueProgress, legacyBadges, anagramWords, anagramLoadFailed } = useProgress();
+  const album = albumProgress(anagramWords);
   const badges = collections.flatMap(({ id, badge }) => {
     const tiers = leagueProgress.flatMap(({ league }) => {
       const collection = findBadgeCollection(league, id);
@@ -21,12 +22,7 @@ export default function AchievementsScreen() {
     return highestTier || legacyBadges.includes(id) ? [{ id, title: badge.title, tiers, highestTier }] : [];
   });
 
-  const puzzleBadges = [
-    ...anagramCollections.filter(collection => getAnagramCollectionProgress(collection, solvedWords).earned)
-      .map(collection => ({ ...collection, mode: anagramModeTitle, glyph: 'А', tone: tones.lilac })),
-    ...vowelCollections.filter(collection => getVowelCollectionProgress(collection, progress).earned)
-      .map(collection => ({ ...collection, mode: vowelModeTitle, glyph: 'І', tone: tones.mint })),
-  ];
+  const puzzleBadges = vowelCollections.filter(collection => getVowelCollectionProgress(collection, progress).earned);
 
   return <Frame>
     <ScrollView contentContainerStyle={styles.content}>
@@ -77,20 +73,39 @@ export default function AchievementsScreen() {
           </View>) : <Text style={styles.empty}>Розв’яжи всі кросворди однієї теми в будь-якій лізі, щоб здобути першу відзнаку.</Text>}
         </View>
         <View style={styles.section}>
+          <Text accessibilityRole="header" style={styles.sectionTitle}>{anagramAlbumTitle}</Text>
+          <Pressable accessibilityRole="button" onPress={() => router.push('/anagrams')}
+            style={({ pressed }) => [styles.medalRow, pressed && common.pressed]}>
+            <View style={styles.medalCopy}>
+              <Text style={styles.medalTitle}>Відкрити альбом</Text>
+              <Text style={styles.status}>{album.earned} із {stampCollections.length} марок</Text>
+            </View>
+            <Text aria-hidden style={styles.arrow}>›</Text>
+          </Pressable>
+          {anagramLoadFailed && <Text accessibilityRole="alert" style={styles.error}>Частину прогресу анаграм не вдалося відновити.</Text>}
+          {stampCollections.map(collection => {
+            const { completed, total, earned } = stampProgress(collection, anagramWords);
+            return earned && <View key={collection.id} style={styles.medalRow}>
+              <Stamp id={collection.id} completed={completed} total={total} size={38} />
+              <View style={styles.medalCopy}>
+                <Text style={styles.medalTitle}>{collection.title}</Text>
+                <Text style={styles.status}>Марку здобуто</Text>
+              </View>
+            </View>;
+          })}
+        </View>
+        <View style={styles.section}>
           <Text accessibilityRole="header" style={styles.sectionTitle}>Бейджі за головоломки</Text>
-          {loadFailed && <Text accessibilityRole="alert" style={styles.error}>Частину прогресу анаграм не вдалося відновити.</Text>}
-          {puzzleBadges.map(({ id, mode, title, glyph, tone }) => <View key={id} style={styles.medalRow}>
-            <View aria-hidden style={[styles.puzzleBadgeIcon, { backgroundColor: tone.paper, borderColor: tone.art }]}>
-              <Text style={[styles.puzzleBadgeGlyph, { color: tone.dark }]}>{glyph}</Text>
+          {puzzleBadges.map(({ id, title }) => <View key={id} style={styles.medalRow}>
+            <View aria-hidden style={[styles.puzzleBadgeIcon, { backgroundColor: tones.mint.paper, borderColor: tones.mint.art }]}>
+              <Text style={[styles.puzzleBadgeGlyph, { color: tones.mint.dark }]}>І</Text>
             </View>
             <View style={styles.medalCopy}>
-              <Text accessibilityRole="header" style={styles.medalTitle}>{mode}</Text>
+              <Text accessibilityRole="header" style={styles.medalTitle}>{vowelModeTitle}</Text>
               <Text style={styles.status}>{title} · Здобуто</Text>
             </View>
           </View>)}
-          {!anagramsReady
-            ? <ActivityIndicator accessibilityLabel="Завантажуємо прогрес анаграм" color={colors.purple} />
-            : puzzleBadges.length === 0 && <Text style={styles.empty}>Розв’яжи всі завдання однієї добірки, щоб здобути бейдж.</Text>}
+          {puzzleBadges.length === 0 && <Text style={styles.empty}>Пройди добірку «Додай голосні», щоб здобути бейдж.</Text>}
         </View>
       </> : <ActivityIndicator accessibilityLabel="Завантажуємо досягнення" color={colors.purple} />}
     </ScrollView>
@@ -125,5 +140,6 @@ const styles = StyleSheet.create({
     padding: 13, borderRadius: 15, backgroundColor: colors.lavender, color: colors.darkPurple,
     fontSize: 14, fontWeight: '600', lineHeight: 20,
   },
+  arrow: { color: colors.darkPurple, fontSize: 25, fontWeight: '800' },
   error: { color: '#9A303E', fontSize: 13 },
 });

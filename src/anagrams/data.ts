@@ -1,4 +1,4 @@
-import { currentAnagramCollection, getCollectionTasks } from '@/crossword/puzzle-collections';
+import catalog from './stamp-puzzles.json';
 
 type Entry = {
   id: string;
@@ -14,7 +14,8 @@ export type AnagramWord = Entry & { number: number; cells: string[] };
 type Cell = { key: string; letter: string; number?: number; wordIds: string[] };
 export type Anagram = { id: string; words: AnagramWord[]; grid: (Cell | undefined)[][] };
 
-const levels: { id: string; entries: Entry[] }[] = [
+type Level = { id: string; size?: number; entries: Entry[] };
+const legacyLevels: Level[] = [
   { id: 'kvitka', entries: [
     { id: 'kvitka', answer: 'КВІТКА', letters: 'ТІВККА', row: 2, col: 0, direction: 'across', clue: 'Росте на клумбі й має пелюстки.' },
     { id: 'kit', answer: 'КІТ', letters: 'ТКІ', row: 2, col: 0, direction: 'down', clue: 'Домашній улюбленець, який муркоче.' },
@@ -45,7 +46,38 @@ const levels: { id: string; entries: Entry[] }[] = [
   ] },
 ];
 
-export const anagrams: readonly Anagram[] = levels.map(({ id, entries }) => {
+export const legacyAnagramIds = legacyLevels.map(level => level.id);
+
+export function anagramGridSize({ grid }: Anagram) {
+  return `${grid.length} × ${grid[0].length}`;
+}
+
+const clues: Readonly<Record<string, string>> = catalog.clues;
+
+function shuffleLetters(answer: string, id: string) {
+  const letters = [...answer];
+  let seed = 0;
+  for (const letter of id + answer) seed = (Math.imul(31, seed) + letter.charCodeAt(0)) >>> 0;
+  for (let index = letters.length - 1; index > 0; index--) {
+    seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;
+    const other = seed % (index + 1);
+    [letters[index], letters[other]] = [letters[other], letters[index]];
+  }
+  if (letters.join('') === answer) {
+    const other = letters.findIndex(letter => letter !== letters[0]);
+    if (other > 0) [letters[0], letters[other]] = [letters[other], letters[0]];
+  }
+  return letters.join('');
+}
+
+const levels: Level[] = [...legacyLevels, ...catalog.levels.map(({ id, size, entries }) => ({
+  id, size,
+  entries: (entries as [string, number, number, Entry['direction']][]).map(([answer, row, col, direction]) => ({
+    id: `${row}-${col}-${direction}`, answer, row, col, direction, clue: clues[answer], letters: shuffleLetters(answer, id),
+  })),
+}))];
+
+export const anagrams: readonly Anagram[] = levels.map(({ id, entries, size = 0 }) => {
   const starts = new Map<string, number>();
   for (const { row, col } of [...entries].sort((left, right) => left.row - right.row || left.col - right.col)) {
     const key = `${row}-${col}`;
@@ -71,10 +103,8 @@ export const anagrams: readonly Anagram[] = levels.map(({ id, entries }) => {
     return { ...entry, number: starts.get(wordCells[0])!, cells: wordCells };
   });
 
-  const grid = Array.from({ length: rows }, (_, row) =>
-    Array.from({ length: cols }, (_, col) => cells.get(`${row}-${col}`)),
+  const grid = Array.from({ length: Math.max(rows, size) }, (_, row) =>
+    Array.from({ length: Math.max(cols, size) }, (_, col) => cells.get(`${row}-${col}`)),
   );
   return { id, words, grid };
 });
-
-export const anagramCollectionPuzzles = getCollectionTasks(currentAnagramCollection, anagrams);

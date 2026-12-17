@@ -29,7 +29,3 @@ function anagramWordKey(levelId: string, wordId: string) {
 export async function loadAnagramWordCompletion(levelId: string, wordId: string) {
   return window.localStorage.getItem(anagramWordKey(levelId, wordId)) === wordId;
 }
-
-export function saveAnagramWordCompletion(levelId: string, wordId: string) {
-  window.localStorage.setItem(anagramWordKey(levelId, wordId), wordId);
-}

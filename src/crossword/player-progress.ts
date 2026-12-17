@@ -1,3 +1,6 @@
+import type { AnagramWords } from '@/anagrams/album';
+import { readAnagramWords } from '@/anagrams/progress';
+
 import { migrateChipWallet, newChipWallet, readChipWallet, type ChipWallet } from './chip-economy';
 import legacyStarterIds from './league-starters.json';
 import previousPoints from './previous-crossword-points.json';
@@ -10,7 +13,8 @@ const originalLeagues = ['bronze', 'silver', 'gold'] as const;
 const versionSevenThresholds: Record<LeagueId, number> = { bronze: 0, silver: 220, gold: 540, master: 960, virtuoso: 1420 };
 
 export type PlayerProgress = {
-  version: 9;
+  version: 10;
+  anagramWords: AnagramWords;
   progress: SavedProgress;
   retainedAccess: LeagueId[];
   retainedMedals: LeagueId[];
@@ -19,7 +23,7 @@ export type PlayerProgress = {
 };
 
 export function newPlayerProgress(progress: SavedProgress = {}): PlayerProgress {
-  return { version: 9, progress, retainedAccess: [], retainedMedals: [], legacyBadges: [], chipWallet: newChipWallet() };
+  return { version: 10, progress, anagramWords: {}, retainedAccess: [], retainedMedals: [], legacyBadges: [], chipWallet: newChipWallet() };
 }
 
 function readLegacyScores(value: unknown): SavedProgress {
@@ -68,7 +72,7 @@ function retainVersionSevenAccess(progress: SavedProgress, access: LeagueId[]) {
 export function readPlayerProgress(raw: string | null): PlayerProgress {
   if (!raw) return newPlayerProgress();
   const document = JSON.parse(raw);
-  const version = [2, 3, 4, 5, 6, 7, 8, 9].includes(document?.version) ? document.version : 1;
+  const version = [2, 3, 4, 5, 6, 7, 8, 9, 10].includes(document?.version) ? document.version : 1;
   const saved = version === 1 ? document : document.progress;
   const progress = version >= 5 ? readSavedPuzzles(saved) : readLegacyScores(saved);
   const access = version > 1 ? readLeagueIds(document.retainedAccess) : [];
@@ -90,5 +94,6 @@ export function readPlayerProgress(raw: string | null): PlayerProgress {
     : collections.filter(({ id }) => Array.isArray(storedBadges) && storedBadges.includes(id)).map(({ id }) => id);
   const chipWallet = version >= 9 ? readChipWallet(document.chipWallet)
     : version === 1 ? newChipWallet() : migrateChipWallet(document.coins);
-  return { version: 9, progress, retainedAccess, retainedMedals, legacyBadges, chipWallet };
+  const anagramWords = readAnagramWords(document?.anagramWords);
+  return { version: 10, progress, retainedAccess, retainedMedals, legacyBadges, chipWallet, anagramWords };
 }

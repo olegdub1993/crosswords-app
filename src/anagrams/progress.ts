@@ -1,0 +1,50 @@
+import { anagrams, legacyAnagramIds } from './data';
+import { albumSections, findAnagramInAlbum, isAnagramComplete, type AnagramWords } from './album';
+
+export const anagramChipReward = 10;
+
+const anagramsById = new Map(anagrams.map(puzzle => [puzzle.id, puzzle]));
+
+export function readAnagramWords(value: unknown): AnagramWords {
+  if (!value || typeof value !== 'object') return {};
+  const record = value as Record<string, unknown>;
+  return Object.fromEntries(anagrams.flatMap(({ id, words }) => {
+    const saved = record[id];
+    if (!Array.isArray(saved)) return [];
+    return [[id, words.filter(word => saved.includes(word.id)).map(word => word.id)]];
+  }));
+}
+
+export function recordAnagramWord(solvedWords: AnagramWords, id: string, wordId: string) {
+  const entry = findAnagramInAlbum(id);
+  if (!entry?.anagram.words.some(word => word.id === wordId)) return;
+  if (albumSections(solvedWords)[entry.collection.order - 1].lock) return;
+  const previous = solvedWords[id] ?? [];
+  if (previous.includes(wordId)) return { solvedWords, chips: 0 };
+  const next = { ...solvedWords, [id]: [...previous, wordId] };
+  return { solvedWords: next, chips: isAnagramComplete(entry.anagram, next) ? anagramChipReward : 0 };
+}
+
+export async function restoreLegacyAnagramWords(
+  solvedWords: AnagramWords,
+  loadGrid: (id: string) => Promise<boolean>,
+  loadWord: (id: string, wordId: string) => Promise<boolean>,
+) {
+  const results = await Promise.all(legacyAnagramIds.map(async id => {
+    const words = anagramsById.get(id)!.words;
+    const [legacy, ...current] = await Promise.allSettled([
+      loadGrid(id), ...words.map(word => loadWord(id, word.id)),
+    ]);
+    const restored = new Set(solvedWords[id] ?? []);
+    if (legacy.status === 'fulfilled' && legacy.value) restored.add(id);
+    current.forEach((result, index) => {
+      if (result.status === 'fulfilled' && result.value) restored.add(words[index].id);
+    });
+    const failed = [legacy, ...current].some(result => result.status === 'rejected');
+    return { id, words: [...restored], failed };
+  }));
+  return {
+    anagramWords: { ...solvedWords, ...Object.fromEntries(results.map(result => [result.id, result.words])) },
+    anagramLoadFailed: results.some(result => result.failed),
+  };
+}

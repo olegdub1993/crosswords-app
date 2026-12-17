@@ -1,10 +1,13 @@
 import { createContext, type PropsWithChildren, useCallback, useContext, useEffect, useRef, useState } from 'react';
 
+import type { AnagramWords } from '@/anagrams/album';
+import { recordAnagramWord, restoreLegacyAnagramWords } from '@/anagrams/progress';
+
 import { claimChipReward, recordSolvedDay, type ChipReward, type ChipWallet } from './chip-economy';
 import { getHintOffer, prepareHint, type HintKind } from './hints';
 import { newPlayerProgress, readPlayerProgress, type PlayerProgress } from './player-progress';
 import { archivedPuzzles, earnedBadge, earnedMedal, emptyProgress, findSolvedWords, getLeaguesProgress, isPuzzleComplete, leagues, type CollectionId, type EarnedBadge, type EarnedMedal, type League, type LeagueProgress, type PlayablePuzzle, type Progress, type Puzzle, type SavedProgress } from './puzzles';
-import { loadProgress, saveProgress } from './storage';
+import { loadAnagramWordCompletion, loadLegacyAnagramCompletion, loadProgress, saveProgress } from './storage';
 
 export type PuzzleAwards = { points?: number; badge?: EarnedBadge; medal?: EarnedMedal; unlockedLeagues?: League[] };
 
@@ -20,6 +23,9 @@ const ProgressContext = createContext<{
   legacyBadges: readonly CollectionId[];
   totalPoints: number;
   chipWallet: ChipWallet;
+  anagramWords: AnagramWords;
+  anagramLoadFailed: boolean;
+  completeAnagramWord: (id: string, wordId: string) => number | false;
   claimChips: (reward: ChipReward) => 'claimed' | 'unavailable' | 'storage-error';
   previewTitle: string | null;
   setPreview: (scenario: Preview | null) => void;
@@ -35,11 +41,19 @@ export function ProgressProvider({ children }: PropsWithChildren) {
   const [player, setPlayer] = useState(newPlayerProgress);
   const [ready, setReady] = useState(false);
   const [error, setError] = useState(false);
+  const [anagramLoadFailed, setAnagramLoadFailed] = useState(false);
+  const didLoadPlayer = useRef(false);
 
   useEffect(() => {
     let active = true;
-    loadProgress().then(readPlayerProgress).then(value => {
+    loadProgress().then(readPlayerProgress).then(async saved => {
+      const { anagramWords, anagramLoadFailed } = await restoreLegacyAnagramWords(
+        saved.anagramWords, loadLegacyAnagramCompletion, loadAnagramWordCompletion,
+      );
       if (!active) return;
+      const value = { ...saved, anagramWords };
+      setAnagramLoadFailed(anagramLoadFailed);
+      didLoadPlayer.current = true;
       const lastPlayed = Object.values(value.progress).reduce((latest, puzzle) => Math.max(latest, puzzle.lastPlayed ?? 0), 0);
       live.current = { player: value, lastPlayed };
       if (!preview.current) setPlayer(value);
@@ -137,6 +151,19 @@ export function ProgressProvider({ children }: PropsWithChildren) {
     return awards === false ? { status: 'storage-error' } : { status: 'revealed', keys: hint.keys, awards };
   }
 
+  function completeAnagramWord(id: string, wordId: string) {
+    if (!didLoadPlayer.current && !preview.current) return false;
+    const current = (preview.current ?? live.current).player;
+    const result = recordAnagramWord(current.anagramWords, id, wordId);
+    if (!result) return false;
+    if (result.solvedWords === current.anagramWords) return 0;
+
+    const balance = current.chipWallet.balance + result.chips;
+    if (!Number.isSafeInteger(balance)) return false;
+    const chipWallet = result.chips ? { ...current.chipWallet, balance } : current.chipWallet;
+    return persist({ ...current, anagramWords: result.solvedWords, chipWallet }, true) ? result.chips : false;
+  }
+
   function claimChips(reward: ChipReward) {
     if (!ready) return 'unavailable';
     const current = (preview.current ?? live.current).player;
@@ -154,6 +181,7 @@ export function ProgressProvider({ children }: PropsWithChildren) {
   const totalPoints = leagueProgress.reduce((total, standing) => total + standing.points, archivePoints);
   return <ProgressContext.Provider value={{
     ready, error: previewTitle === null && error, progress, leagueProgress, legacyBadges, totalPoints, chipWallet, claimChips,
+    anagramWords: player.anagramWords, anagramLoadFailed: previewTitle === null && anagramLoadFailed, completeAnagramWord,
     previewTitle, setPreview, visit, updateLetter, reveal,
   }}>{children}</ProgressContext.Provider>;
 }

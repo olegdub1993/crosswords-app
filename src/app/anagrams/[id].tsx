@@ -1,41 +1,46 @@
 import { router, useLocalSearchParams } from 'expo-router';
-import { ActivityIndicator, ScrollView, StyleSheet, Text } from 'react-native';
+import { ActivityIndicator, StyleSheet, Text, View } from 'react-native';
 
-import { anagramCollectionPuzzles } from '@/anagrams/data';
+import { albumSections, findAnagramInAlbum, isAnagramComplete } from '@/anagrams/album';
+import { AlbumFrame, SectionLockNotice } from '@/anagrams/album-ui';
 import { AnagramGame } from '@/anagrams/game';
-import { useAnagramProgress } from '@/anagrams/progress';
-import { colors, Frame, IconButton } from '@/crossword/design';
-
-function goToAnagrams() {
-  router.dismissTo('/anagrams');
-}
+import { colors } from '@/crossword/design';
+import { useProgress } from '@/crossword/progress';
 
 export default function AnagramScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
-  const index = anagramCollectionPuzzles.findIndex(anagram => anagram.id === id);
-  const anagram = anagramCollectionPuzzles[index];
-  const next = anagramCollectionPuzzles[index + 1];
-  const { ready } = useAnagramProgress();
+  const entry = findAnagramInAlbum(id);
+  const { anagramWords, ready } = useProgress();
+  const section = entry && albumSections(anagramWords)[entry.collection.order - 1];
+
+  function backToCollection() {
+    if (entry) router.dismissTo({ pathname: '/anagrams/collection/[id]', params: { id: entry.collection.id } });
+    else router.dismissTo('/anagrams');
+  }
+
+  const next = entry?.collection.puzzles.find(puzzle => puzzle.id !== id && !isAnagramComplete(puzzle, anagramWords));
 
   function continuePlaying() {
     if (next) router.replace({ pathname: '/anagrams/[id]', params: { id: next.id } });
-    else goToAnagrams();
+    else backToCollection();
   }
 
-  return <Frame>
-    <ScrollView contentContainerStyle={styles.content}>
-      <IconButton label="До анаграм" icon="‹" onPress={goToAnagrams} />
-      {!anagram ? <Text accessibilityRole="header" style={styles.title}>Анаграму не знайдено</Text>
-        : <>
-          <Text accessibilityRole="header" style={styles.title}>Анаграма {index + 1} із {anagramCollectionPuzzles.length}</Text>
-          {ready ? <AnagramGame key={anagram.id} anagram={anagram} hasNext={!!next} onContinue={continuePlaying} />
-            : <ActivityIndicator accessibilityLabel="Завантажуємо прогрес" color={colors.purple} />}
-        </>}
-    </ScrollView>
-  </Frame>;
+  return <AlbumFrame backLabel={entry ? 'До розділу' : 'До альбому марок'} onBack={backToCollection}>
+    {!ready ? <ActivityIndicator accessibilityLabel="Завантажуємо прогрес" color={colors.purple} />
+      : !entry || !section ? <Text accessibilityRole="header" style={styles.title}>Сторінку не знайдено</Text> : <>
+        <View style={styles.heading}>
+          <Text style={styles.subtitle}>{entry.collection.title}</Text>
+          <Text accessibilityRole="header" style={styles.title}>Сторінка {entry.index + 1} із {entry.collection.puzzles.length}</Text>
+        </View>
+        {section.lock ? <SectionLockNotice section={entry.collection} lock={section.lock} />
+          : <AnagramGame key={entry.anagram.id} anagram={entry.anagram}
+            hasNext={!!next} onContinue={continuePlaying} stampEarned={section.earned} />}
+      </>}
+  </AlbumFrame>;
 }
 
 const styles = StyleSheet.create({
-  content: { paddingHorizontal: 16, paddingTop: 16, paddingBottom: 24, gap: 14 },
+  heading: { gap: 3 },
+  subtitle: { color: colors.muted, fontSize: 13, fontWeight: '700' },
   title: { color: colors.darkPurple, fontSize: 25, fontWeight: '900' },
 });

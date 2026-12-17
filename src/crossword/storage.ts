@@ -39,7 +39,3 @@ function anagramWordKey(levelId: string, wordId: string) {
 export async function loadAnagramWordCompletion(levelId: string, wordId: string) {
   return await loadDocument(anagramWordKey(levelId, wordId)) === JSON.stringify(wordId);
 }
-
-export function saveAnagramWordCompletion(levelId: string, wordId: string) {
-  saveDocument(anagramWordKey(levelId, wordId), JSON.stringify(wordId));
-}
