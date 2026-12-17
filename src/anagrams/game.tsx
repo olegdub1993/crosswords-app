@@ -8,9 +8,13 @@ import { colors, common, HintButton, tones } from '@/crossword/design';
 
 import { AlbumFrame, stampColors } from './album-ui';
 import type { Anagram, AnagramWord } from './data';
+import { anagramHintPrice } from './progress';
 
 type Tile = { id: number; letter: string };
-type Attempt = { wordId?: string; selected: Tile[]; hintVisible: boolean; saveFailed: boolean };
+type Attempt = {
+  wordId?: string; selected: Tile[]; hintVisible: boolean; saveFailed: boolean;
+  hintError?: 'no-chips' | 'storage-error';
+};
 const boardPadding = 8;
 const cellGap = 3;
 
@@ -34,7 +38,7 @@ function getTiles(word: AnagramWord | undefined, filled: ReadonlyMap<string, str
 export function AnagramGame({ anagram, heading, onBack, onContinue, hasNext, stampEarned }: {
   anagram: Anagram; heading: ReactNode; onBack: () => void; onContinue: () => void; hasNext: boolean; stampEarned: boolean;
 }) {
-  const { anagramWords, completeAnagramWord } = useProgress();
+  const { anagramWords, anagramHints, completeAnagramWord, revealAnagramHint } = useProgress();
   const solved = new Set(anagramWords[anagram.id]);
   const [reward, setReward] = useState(0);
   const openWords = anagram.words.filter(word => !solved.has(word.id));
@@ -42,6 +46,7 @@ export function AnagramGame({ anagram, heading, onBack, onContinue, hasNext, sta
   const currentAttempt = useRef(attempt);
   const word = openWords.find(item => item.id === attempt.wordId);
   const won = openWords.length === 0;
+  const hintPurchased = !!word && anagramHints[anagram.id]?.includes(word.id);
 
   const filled = new Map<string, string>();
   for (const item of anagram.words) {
@@ -89,15 +94,29 @@ export function AnagramGame({ anagram, heading, onBack, onContinue, hasNext, sta
     if (nextId) updateAttempt(startAttempt(nextId));
   }
 
+  function toggleHint() {
+    const current = currentAttempt.current;
+    if (!word || current.wordId !== word.id) return;
+    if (current.hintVisible) {
+      updateAttempt({ ...current, hintVisible: false });
+      return;
+    }
+    const result = revealAnagramHint(anagram.id, word.id);
+    if (result === 'unavailable') return;
+    updateAttempt({
+      ...current, hintVisible: result === 'revealed', hintError: result === 'revealed' ? undefined : result,
+    });
+  }
+
   return <AlbumFrame backLabel="До розділу" onBack={onBack} toolbarAction={word && <HintButton
-    expanded={attempt.hintVisible}
-    onPress={() => {
-      const current = currentAttempt.current;
-      updateAttempt({ ...current, hintVisible: !current.hintVisible });
-    }} />}>
+    expanded={attempt.hintVisible} price={hintPurchased ? undefined : anagramHintPrice} onPress={toggleHint} />}>
     {heading}
     <Text accessibilityLiveRegion="polite" style={styles.progress}>Слова · {anagram.words.length - openWords.length} із {anagram.words.length}</Text>
-    {word && attempt.hintVisible && <Text accessibilityLiveRegion="polite" style={styles.hint}>{word.clue}</Text>}
+    {word && hintPurchased && attempt.hintVisible && <Text accessibilityLiveRegion="polite" style={styles.hint}>{word.clue}</Text>}
+    {attempt.hintError && <Text accessibilityRole="alert" style={styles.error}>
+      {attempt.hintError === 'no-chips' ? `Для підказки потрібно ${formatChips(anagramHintPrice)}.`
+        : 'Не вдалося зберегти підказку. Спробуй ще раз.'}
+    </Text>}
     <AnagramBoard anagram={anagram} filled={filled} placed={placed} word={word} solved={solved}
       incorrect={incorrect} onCellPress={pressCell} />
     {word && <>

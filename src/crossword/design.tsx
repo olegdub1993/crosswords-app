@@ -3,6 +3,7 @@ import type { PropsWithChildren } from 'react';
 import { Image, type ImageSourcePropType, Pressable, StyleSheet, Text, View, type StyleProp, type ViewStyle } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import { formatChips } from './chip-economy';
 import { leagues, type CollectionId, type EarnedBadge, type EarnedMedal, type LeagueId } from './puzzles';
 
 export const colors = {
@@ -140,12 +141,14 @@ export function IconButton({ label, icon, onPress, style, disabled = false }: {
   </Pressable>;
 }
 
-export function HintButton({ expanded, onPress }: { expanded: boolean; onPress: () => void }) {
-  return <Pressable accessibilityRole="button" accessibilityLabel="Підказка"
+export function HintButton({ expanded, onPress, price }: { expanded: boolean; onPress: () => void; price?: number }) {
+  const cost = price === undefined ? undefined : formatChips(price);
+  return <Pressable accessibilityRole="button" accessibilityLabel={cost ? `Підказка за ${cost}` : 'Підказка'}
     aria-expanded={expanded} onPress={onPress}
-    style={({ pressed }) => [styles.hintButton, pressed && common.pressed]}>
+    style={({ pressed }) => [styles.hintButton, cost && styles.pricedHintButton, pressed && common.pressed]}>
     <SymbolView aria-hidden name={{ ios: 'lightbulb', android: 'lightbulb', web: 'lightbulb' }}
       size={22} tintColor={colors.darkPurple} />
+    {cost && <Text style={styles.hintPrice}>{cost}</Text>}
   </Pressable>;
 }
 
@@ -173,6 +176,8 @@ const styles = StyleSheet.create({
   largeAward: { gap: 8, paddingHorizontal: 11, paddingVertical: 7, borderRadius: 13 },
   largeAwardText: { fontSize: 14, lineHeight: 19 },
   hintButton: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center', borderRadius: 14, backgroundColor: '#FFE8A9' },
+  pricedHintButton: { width: 'auto', flexDirection: 'row', gap: 5, paddingHorizontal: 9 },
+  hintPrice: { color: colors.darkPurple, fontSize: 12, fontWeight: '800' },
   iconButton: { width: 44, height: 44, borderRadius: 14, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.white, borderColor: colors.border, borderWidth: 1 },
   icon: { color: colors.ink, fontSize: 25, fontWeight: '700', lineHeight: 31 },
   dim: { opacity: 0.45 },

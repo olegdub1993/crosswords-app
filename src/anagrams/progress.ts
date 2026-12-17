@@ -2,6 +2,7 @@ import { anagrams, legacyAnagramIds } from './data';
 import { albumSections, findAnagramInAlbum, isAnagramComplete, type AnagramWords } from './album';
 
 export const anagramChipReward = 10;
+export const anagramHintPrice = 10;
 
 const anagramsById = new Map(anagrams.map(puzzle => [puzzle.id, puzzle]));
 
@@ -15,14 +16,20 @@ export function readAnagramWords(value: unknown): AnagramWords {
   }));
 }
 
-export function recordAnagramWord(solvedWords: AnagramWords, id: string, wordId: string) {
+export function findPlayableAnagram(solvedWords: AnagramWords, id: string, wordId: string) {
   const entry = findAnagramInAlbum(id);
   if (!entry?.anagram.words.some(word => word.id === wordId)) return;
   if (albumSections(solvedWords)[entry.collection.order - 1].lock) return;
+  return entry.anagram;
+}
+
+export function recordAnagramWord(solvedWords: AnagramWords, id: string, wordId: string) {
+  const anagram = findPlayableAnagram(solvedWords, id, wordId);
+  if (!anagram) return;
   const previous = solvedWords[id] ?? [];
   if (previous.includes(wordId)) return { solvedWords, chips: 0 };
   const next = { ...solvedWords, [id]: [...previous, wordId] };
-  return { solvedWords: next, chips: isAnagramComplete(entry.anagram, next) ? anagramChipReward : 0 };
+  return { solvedWords: next, chips: isAnagramComplete(anagram, next) ? anagramChipReward : 0 };
 }
 
 export async function restoreLegacyAnagramWords(

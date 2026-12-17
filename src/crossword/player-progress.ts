@@ -15,6 +15,7 @@ const versionSevenThresholds: Record<LeagueId, number> = { bronze: 0, silver: 22
 export type PlayerProgress = {
   version: 10;
   anagramWords: AnagramWords;
+  anagramHints: AnagramWords;
   progress: SavedProgress;
   retainedAccess: LeagueId[];
   retainedMedals: LeagueId[];
@@ -23,7 +24,7 @@ export type PlayerProgress = {
 };
 
 export function newPlayerProgress(progress: SavedProgress = {}): PlayerProgress {
-  return { version: 10, progress, anagramWords: {}, retainedAccess: [], retainedMedals: [], legacyBadges: [], chipWallet: newChipWallet() };
+  return { version: 10, progress, anagramWords: {}, anagramHints: {}, retainedAccess: [], retainedMedals: [], legacyBadges: [], chipWallet: newChipWallet() };
 }
 
 function readLegacyScores(value: unknown): SavedProgress {
@@ -95,5 +96,6 @@ export function readPlayerProgress(raw: string | null): PlayerProgress {
   const chipWallet = version >= 9 ? readChipWallet(document.chipWallet)
     : version === 1 ? newChipWallet() : migrateChipWallet(document.coins);
   const anagramWords = readAnagramWords(document?.anagramWords);
-  return { version: 10, progress, retainedAccess, retainedMedals, legacyBadges, chipWallet, anagramWords };
+  const anagramHints = readAnagramWords(document?.anagramHints);
+  return { version: 10, progress, retainedAccess, retainedMedals, legacyBadges, chipWallet, anagramWords, anagramHints };
 }

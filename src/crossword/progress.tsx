@@ -1,7 +1,7 @@
 import { createContext, type PropsWithChildren, useCallback, useContext, useEffect, useRef, useState } from 'react';
 
 import type { AnagramWords } from '@/anagrams/album';
-import { recordAnagramWord, restoreLegacyAnagramWords } from '@/anagrams/progress';
+import { anagramHintPrice, findPlayableAnagram, recordAnagramWord, restoreLegacyAnagramWords } from '@/anagrams/progress';
 
 import { claimChipReward, recordSolvedDay, type ChipReward, type ChipWallet } from './chip-economy';
 import { getHintOffer, prepareHint, type HintKind } from './hints';
@@ -15,6 +15,8 @@ type ProgressSession = { player: PlayerProgress; lastPlayed: number };
 type Preview = { title: string; progress: SavedProgress };
 type RevealResult = { status: 'revealed'; keys: string[]; awards?: PuzzleAwards } | { status: 'unchanged' | 'no-chips' | 'storage-error' };
 
+type AnagramHintResult = 'revealed' | 'no-chips' | 'storage-error' | 'unavailable';
+
 const ProgressContext = createContext<{
   ready: boolean;
   error: boolean;
@@ -24,6 +26,8 @@ const ProgressContext = createContext<{
   totalPoints: number;
   chipWallet: ChipWallet;
   anagramWords: AnagramWords;
+  anagramHints: AnagramWords;
+  revealAnagramHint: (id: string, wordId: string) => AnagramHintResult;
   anagramLoadFailed: boolean;
   completeAnagramWord: (id: string, wordId: string) => number | false;
   claimChips: (reward: ChipReward) => 'claimed' | 'unavailable' | 'storage-error';
@@ -164,6 +168,20 @@ export function ProgressProvider({ children }: PropsWithChildren) {
     return persist({ ...current, anagramWords: result.solvedWords, chipWallet }, true) ? result.chips : false;
   }
 
+  function revealAnagramHint(id: string, wordId: string): AnagramHintResult {
+    if (!didLoadPlayer.current && !preview.current) return 'unavailable';
+    const current = (preview.current ?? live.current).player;
+    if (!findPlayableAnagram(current.anagramWords, id, wordId) || current.anagramWords[id]?.includes(wordId)) return 'unavailable';
+
+    const purchased = current.anagramHints[id] ?? [];
+    if (purchased.includes(wordId)) return 'revealed';
+    if (current.chipWallet.balance < anagramHintPrice) return 'no-chips';
+
+    const chipWallet = { ...current.chipWallet, balance: current.chipWallet.balance - anagramHintPrice };
+    const anagramHints = { ...current.anagramHints, [id]: [...purchased, wordId] };
+    return persist({ ...current, anagramHints, chipWallet }, true) ? 'revealed' : 'storage-error';
+  }
+
   function claimChips(reward: ChipReward) {
     if (!ready) return 'unavailable';
     const current = (preview.current ?? live.current).player;
@@ -181,7 +199,8 @@ export function ProgressProvider({ children }: PropsWithChildren) {
   const totalPoints = leagueProgress.reduce((total, standing) => total + standing.points, archivePoints);
   return <ProgressContext.Provider value={{
     ready, error: previewTitle === null && error, progress, leagueProgress, legacyBadges, totalPoints, chipWallet, claimChips,
-    anagramWords: player.anagramWords, anagramLoadFailed: previewTitle === null && anagramLoadFailed, completeAnagramWord,
+    anagramWords: player.anagramWords, anagramHints: player.anagramHints, anagramLoadFailed: previewTitle === null && anagramLoadFailed,
+    completeAnagramWord, revealAnagramHint,
     previewTitle, setPreview, visit, updateLetter, reveal,
   }}>{children}</ProgressContext.Provider>;
 }
