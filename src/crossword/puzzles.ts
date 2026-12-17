@@ -15,7 +15,10 @@ type Direction = 'across' | 'down';
 type CatalogPuzzle = (typeof source)[number] & { bonus?: boolean };
 type Entry = CatalogPuzzle['entries'][number];
 export type Word = Entry & { id: string; number: number; direction: Direction; cells: string[] };
-export type Color = 'mint' | 'peach' | 'sky' | 'yellow' | 'lilac';
+export type Color =
+  | 'mint' | 'peach' | 'sky' | 'yellow' | 'lilac'
+  | 'aqua' | 'lime' | 'blue' | 'orchid' | 'rose' | 'apricot'
+  | 'sand' | 'slate' | 'coral' | 'sage' | 'periwinkle';
 export type Cell = { key: string; letter: string; number?: number; words: Word[] };
 
 const difficulties = {
@@ -37,27 +40,27 @@ const themes = [
     badge: { title: 'Майстер затишку', legacyStarterIds: ['home', 'kitchen', 'living-room', 'handmade', 'houseplants'] } },
   { id: 'weather', title: 'Погода', color: 'lilac',
     badge: { title: 'Метеоролог', legacyStarterIds: ['weather', 'forecast', 'winter-weather', 'rainstorm', 'seasons'] } },
-  { id: 'science', title: 'Наука', color: 'sky',
+  { id: 'science', title: 'Наука', color: 'aqua',
     badge: { title: 'Науковець', legacyStarterIds: ['space', 'chemistry', 'physics', 'biology', 'mathematics'] } },
-  { id: 'sport', title: 'Спорт', color: 'mint',
+  { id: 'sport', title: 'Спорт', color: 'lime',
     badge: { title: 'Спортсмен', legacyStarterIds: ['football', 'court', 'athletics', 'water-sport', 'winter-sport'] } },
-  { id: 'history', title: 'Історія України', color: 'yellow',
+  { id: 'history', title: 'Історія України', color: 'blue',
     badge: { title: 'Знавець історії України', legacyStarterIds: ['princely-era', 'cossack-era', 'symbols', 'historic-places', 'historical-sources'] } },
-  { id: 'music', title: 'Музика', color: 'lilac',
+  { id: 'music', title: 'Музика', color: 'orchid',
     badge: { title: 'Меломан', legacyStarterIds: ['instruments', 'notation', 'on-stage', 'voice', 'studio'] } },
-  { id: 'cinema', title: 'Кіно', color: 'peach',
+  { id: 'cinema', title: 'Кіно', color: 'rose',
     badge: { title: 'Кінознавець', legacyStarterIds: ['on-set', 'genres', 'editing', 'theater', 'story'] } },
-  { id: 'traditions', title: 'Народні традиції', color: 'peach',
+  { id: 'traditions', title: 'Народні традиції', color: 'apricot',
     badge: { title: 'Знавець традицій', legacyStarterIds: [] } },
-  { id: 'literature', title: 'Література', color: 'lilac',
+  { id: 'literature', title: 'Література', color: 'sand',
     badge: { title: 'Книголюб', legacyStarterIds: [] } },
-  { id: 'architecture', title: 'Архітектура', color: 'sky',
+  { id: 'architecture', title: 'Архітектура', color: 'slate',
     badge: { title: 'Знавець архітектури', legacyStarterIds: [] } },
-  { id: 'art', title: 'Живопис і скульптура', color: 'yellow',
+  { id: 'art', title: 'Живопис і скульптура', color: 'coral',
     badge: { title: 'Знавець мистецтва', legacyStarterIds: [] } },
-  { id: 'dialects', title: 'Діалекти України', color: 'mint',
+  { id: 'dialects', title: 'Діалекти України', color: 'sage',
     badge: { title: 'Знавець говірок', legacyStarterIds: [] } },
-  { id: 'etymology', title: 'Походження слів', color: 'lilac',
+  { id: 'etymology', title: 'Походження слів', color: 'periwinkle',
     badge: { title: 'Дослідник слів', legacyStarterIds: [] } },
 ] as const satisfies readonly { id: string; title: string; color: Color; badge: ThemeBadge }[];
 

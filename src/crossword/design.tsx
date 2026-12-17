@@ -4,7 +4,7 @@ import { Image, type ImageSourcePropType, Pressable, StyleSheet, Text, View, typ
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { formatChips } from './chip-economy';
-import { leagues, type CollectionId, type EarnedBadge, type EarnedMedal, type LeagueId } from './puzzles';
+import { leagues, type CollectionId, type EarnedBadge, type LeagueId } from './puzzles';
 
 export const colors = {
   background: '#FAF7F1', outer: '#EDE5FA', ink: '#261C37', muted: '#665A73',
@@ -18,6 +18,17 @@ export const tones = {
   sky: { paper: '#CDEAFF', dark: '#1E4466', art: '#63A5EB', detail: '#EAF8FF' },
   yellow: { paper: '#FFE9A7', dark: '#5D3E13', art: '#EAB74B', detail: '#FFF8DD' },
   lilac: { paper: '#EDDBFF', dark: '#553280', art: '#AE82E9', detail: '#F9EEFF' },
+  aqua: { paper: '#A7E6E8', dark: '#124A50', art: '#42AFB8', detail: '#E4FCFA' },
+  lime: { paper: '#DCEA9D', dark: '#3D491B', art: '#A6BB4C', detail: '#F3F8D9' },
+  blue: { paper: '#B6C8FA', dark: '#22386C', art: '#6A88D4', detail: '#E8EFFF' },
+  orchid: { paper: '#E3B9EC', dark: '#60286E', art: '#BF72C8', detail: '#FAE9FE' },
+  rose: { paper: '#FBC2D9', dark: '#702649', art: '#E47CA5', detail: '#FFF0F6' },
+  apricot: { paper: '#F8BF8F', dark: '#713A21', art: '#DD8651', detail: '#FFF0DF' },
+  sand: { paper: '#E8D6B8', dark: '#584326', art: '#BE9B67', detail: '#F9EFDE' },
+  slate: { paper: '#D2DCE4', dark: '#334655', art: '#859DAE', detail: '#EFF4F7' },
+  coral: { paper: '#F8AEA9', dark: '#702B35', art: '#DA6A70', detail: '#FFE9E6' },
+  sage: { paper: '#B8CAA6', dark: '#384B29', art: '#84A268', detail: '#ECF3E2' },
+  periwinkle: { paper: '#D1C6F4', dark: '#433368', art: '#9A83D6', detail: '#F1EBFD' },
 };
 
 const tierColors = {
@@ -121,10 +132,13 @@ export function MedalIcon({ leagueId, size = 36, muted = false }: {
     style={[{ width: size, height: size }, muted && styles.dim]} />;
 }
 
-export function AwardMedal({ medal }: { medal: EarnedMedal }) {
-  return <View style={[styles.award, styles.largeAward]}>
-    <MedalIcon leagueId={medal.leagueId} />
-    <Text style={[styles.awardText, styles.largeAwardText]}>{medal.title}</Text>
+export function MedalPlate({ leagueId, size = 146 }: { leagueId: LeagueId; size?: number }) {
+  const tier = badgeTiers[leagueId];
+  return <View aria-hidden style={[styles.medalPlate, {
+    width: size, height: size, borderRadius: size / 2,
+    backgroundColor: tier.paper, borderColor: tier.border,
+  }]}>
+    <MedalIcon leagueId={leagueId} size={Math.round(size * 112 / 146)} />
   </View>;
 }
 
@@ -173,6 +187,7 @@ const styles = StyleSheet.create({
   themeBadgeText: { color: colors.ink },
   themeBadgeTier: { fontSize: 11, fontWeight: '800' },
   awardText: { flexShrink: 1, color: '#573715', fontSize: 11, fontWeight: '800', lineHeight: 15 },
+  medalPlate: { borderWidth: 1, alignItems: 'center', justifyContent: 'center' },
   largeAward: { gap: 8, paddingHorizontal: 11, paddingVertical: 7, borderRadius: 13 },
   largeAwardText: { fontSize: 14, lineHeight: 19 },
   hintButton: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center', borderRadius: 14, backgroundColor: '#FFE8A9' },

@@ -2,7 +2,7 @@ import { SymbolView } from 'expo-symbols';
 import { useEffect, useState } from 'react';
 import { Animated, Easing, Modal, Platform, Pressable, ScrollView, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 
-import { AwardBadge, badgeTiers, colors, common, MedalIcon, tones } from './design';
+import { AwardBadge, colors, common, MedalPlate, tones } from './design';
 import type { PuzzleAwards } from './progress';
 import type { LeagueId } from './puzzles';
 
@@ -111,12 +111,7 @@ export function PuzzleResult({ awards, continueLabel, newlySolved, reduceMotion,
         <ScrollView key={medal ? 'medal' : 'result'} style={styles.body} contentContainerStyle={styles.content} bounces={false}>
           {medal ? <View style={styles.medalHeading}>
             <Text style={styles.medalCaption}>Здобуто медаль</Text>
-            <View aria-hidden style={[styles.medalPlate, {
-              backgroundColor: badgeTiers[medal.leagueId].paper,
-              borderColor: badgeTiers[medal.leagueId].border,
-            }]}>
-              <MedalIcon leagueId={medal.leagueId} size={112} />
-            </View>
+            <MedalPlate leagueId={medal.leagueId} />
             <Text accessibilityRole="header" accessibilityLiveRegion="polite" style={styles.title}>{medal.title}</Text>
             <Text style={styles.medalDescription}>Усі кросворди ліги розв’язано.</Text>
           </View> : <>
@@ -197,7 +192,6 @@ const styles = StyleSheet.create({
   completionTick: { color: colors.white, fontSize: 14, lineHeight: 16, fontWeight: '900', includeFontPadding: false },
   title: { color: colors.ink, fontSize: 30, fontWeight: '900', letterSpacing: -0.9, textAlign: 'center' },
   medalHeading: { alignItems: 'center', gap: 10, paddingVertical: 8 },
-  medalPlate: { width: 146, height: 146, borderRadius: 73, borderWidth: 1, alignItems: 'center', justifyContent: 'center' },
   medalCaption: { color: colors.muted, fontSize: 13, fontWeight: '800' },
   medalDescription: { color: colors.muted, fontSize: 14, fontWeight: '600', textAlign: 'center' },
   points: { color: tones.mint.dark, backgroundColor: tones.mint.paper, paddingHorizontal: 10, paddingVertical: 4, borderRadius: 9, fontSize: 13, fontWeight: '800' },

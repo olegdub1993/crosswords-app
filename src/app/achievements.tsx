@@ -1,15 +1,19 @@
 import { router } from 'expo-router';
-import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { useState } from 'react';
+import { ActivityIndicator, Modal, Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 
 import { albumProgress, anagramAlbumTitle, stampCollections, stampProgress } from '@/anagrams/album';
 import { Stamp } from '@/anagrams/album-ui';
-import { badgeTiers, colors, common, Frame, IconButton, MedalIcon, ThemeBadgeIcon, tones } from '@/crossword/design';
+import { badgeTiers, colors, common, Frame, IconButton, MedalIcon, MedalPlate, ThemeBadgeIcon, tones } from '@/crossword/design';
+import { CardProgressBar } from '@/crossword/league-ui';
 import { useProgress } from '@/crossword/progress';
 import { vowelCollections } from '@/crossword/puzzle-collections';
-import { collections, findBadgeCollection, getBadgeProgress, getVowelCollectionProgress, type LeagueId, vowelModeTitle } from '@/crossword/puzzles';
+import { collections, findBadgeCollection, getBadgeProgress, getVowelCollectionProgress, leagues, type LeagueId, type LeagueProgress, vowelModeTitle } from '@/crossword/puzzles';
 
 export default function AchievementsScreen() {
   const { progress, ready, error, leagueProgress, legacyBadges, anagramWords, anagramLoadFailed } = useProgress();
+  const [selectedMedal, setSelectedMedal] = useState<LeagueId | null>(null);
+  const medalDetails = leagueProgress.find(({ league }) => league.id === selectedMedal);
   const album = albumProgress(anagramWords);
   const badges = collections.flatMap(({ id, badge }) => {
     const tiers = leagueProgress.flatMap(({ league }) => {
@@ -36,17 +40,21 @@ export default function AchievementsScreen() {
           <Text accessibilityRole="header" style={styles.sectionTitle}>Медалі за ліги</Text>
           {leagueProgress.map(({ league, medal }) => {
             const tone = tones[league.tone];
-            return <View key={league.id} style={[
-              styles.medalRow, medal && { backgroundColor: tone.detail, borderColor: tone.art },
-            ]}>
+            const status = medal ? 'Здобуто' : 'Ще не здобуто';
+            return <Pressable key={league.id} accessibilityRole="button" accessibilityLabel={`${league.medal}. ${status}`}
+              onPress={() => setSelectedMedal(league.id)}
+              style={({ pressed }) => [
+                styles.medalRow, medal && { backgroundColor: tone.detail, borderColor: tone.art }, pressed && common.pressed,
+              ]}>
               <MedalIcon leagueId={league.id} size={56} muted={!medal} />
               <View style={styles.medalCopy}>
                 <Text style={styles.medalTitle}>{league.medal}</Text>
                 <Text style={[styles.status, medal && [styles.earnedStatus, { color: tone.dark, backgroundColor: tone.paper }]]}>
-                  {medal ? 'Здобуто' : 'Ще не здобуто'}
+                  {status}
                 </Text>
               </View>
-            </View>;
+              <Text aria-hidden style={styles.arrow}>›</Text>
+            </Pressable>;
           })}
         </View>
         <View style={styles.section}>
@@ -109,7 +117,46 @@ export default function AchievementsScreen() {
         </View>
       </> : <ActivityIndicator accessibilityLabel="Завантажуємо досягнення" color={colors.purple} />}
     </ScrollView>
+    {medalDetails && <MedalDetails standing={medalDetails} onClose={() => setSelectedMedal(null)} />}
   </Frame>;
+}
+
+function MedalDetails({ standing, onClose }: { standing: LeagueProgress; onClose: () => void }) {
+  const { height } = useWindowDimensions();
+  const { league, medal, starterCompleted, unlocked } = standing;
+  const total = league.starterIds.length;
+  const tone = tones[league.tone];
+  const previousLeague = leagues[leagues.indexOf(league) - 1];
+
+  return <Modal transparent animationType="fade" onRequestClose={onClose}>
+    <View style={styles.modalBackdrop}>
+      <View accessibilityViewIsModal onAccessibilityEscape={onClose} style={[styles.modalSheet, { maxHeight: height - 32 }]}>
+        <ScrollView style={styles.modalBody} contentContainerStyle={styles.modalContent} bounces={false}>
+          <MedalPlate leagueId={league.id} size={102} />
+          <Text accessibilityRole="header" style={styles.modalTitle}>{league.medal}</Text>
+          <Text style={[styles.modalStatus, medal && { color: tone.dark, backgroundColor: tone.paper }]}>
+            {medal ? 'Здобуто' : 'Ще не здобуто'}
+          </Text>
+          {medal ? <Text style={styles.modalDescription}>
+            {starterCompleted === total ? 'Усі кросворди ліги розв’язано.' : 'Медаль збережено за попереднє проходження ліги.'}
+          </Text> : <>
+            <Text style={styles.modalDescription}>Розв’яжи всі кросворди цієї ліги, щоб здобути медаль.</Text>
+            <View style={[styles.modalProgress, { backgroundColor: tone.paper }]}>
+              <Text style={[styles.modalProgressText, { color: tone.dark }]}>Розв’язано {starterCompleted} із {total}</Text>
+              <CardProgressBar completed={starterCompleted} total={total} tone={tone} />
+            </View>
+            {!unlocked && previousLeague && <Text style={styles.modalDescription}>
+              Щоб відкрити лігу, набери {league.pointsToUnlock} балів у Лізі {previousLeague.name}.
+            </Text>}
+          </>}
+        </ScrollView>
+        <Pressable accessibilityRole="button" onPress={onClose}
+          style={({ pressed }) => [common.button, styles.modalClose, pressed && common.pressed]}>
+          <Text style={common.buttonText}>Закрити</Text>
+        </Pressable>
+      </View>
+    </View>
+  </Modal>;
 }
 
 const styles = StyleSheet.create({
@@ -140,6 +187,18 @@ const styles = StyleSheet.create({
     padding: 13, borderRadius: 15, backgroundColor: colors.lavender, color: colors.darkPurple,
     fontSize: 14, fontWeight: '600', lineHeight: 20,
   },
+  modalBackdrop: {
+    flex: 1, alignItems: 'center', justifyContent: 'center', padding: 16, backgroundColor: '#261C377D',
+  },
+  modalSheet: { width: '100%', maxWidth: 388, borderRadius: 23, backgroundColor: colors.background, overflow: 'hidden' },
+  modalBody: { flexGrow: 0, flexShrink: 1 },
+  modalContent: { padding: 18, gap: 10, alignItems: 'center' },
+  modalTitle: { color: colors.ink, fontSize: 25, fontWeight: '900', textAlign: 'center' },
+  modalStatus: { color: colors.muted, backgroundColor: colors.outer, fontSize: 13, fontWeight: '800', paddingHorizontal: 9, paddingVertical: 4, borderRadius: 8 },
+  modalDescription: { color: colors.muted, fontSize: 14, lineHeight: 20, fontWeight: '600', textAlign: 'center' },
+  modalProgress: { alignSelf: 'stretch', borderRadius: 12, padding: 10, gap: 5 },
+  modalProgressText: { fontSize: 14, fontWeight: '800' },
+  modalClose: { marginHorizontal: 18, marginBottom: 18 },
   arrow: { color: colors.darkPurple, fontSize: 25, fontWeight: '800' },
   error: { color: '#9A303E', fontSize: 13 },
 });

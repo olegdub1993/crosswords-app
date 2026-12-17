@@ -1,7 +1,7 @@
 import { router, useLocalSearchParams } from 'expo-router';
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
-import { AwardMedal, colors, common, Frame, IconButton, tones } from '@/crossword/design';
+import { colors, common, Frame, IconButton, MedalPlate, tones } from '@/crossword/design';
 import { CardProgressBar, LeagueCollections, LockedLeague } from '@/crossword/league-ui';
 import { useProgress } from '@/crossword/progress';
 
@@ -32,21 +32,26 @@ export default function LeagueScreen() {
   return <Frame>
     <ScrollView contentContainerStyle={styles.content}>
       <IconButton label="Назад" icon="‹" onPress={goBack} />
-      <View style={styles.summary}>
-        <Text accessibilityRole="header" style={styles.title}>{league.title}</Text>
-        {unlocked ? <>
-          <Text style={styles.status}>{league.size} × {league.size} · Розв’язано {starterCompleted} із {league.starterIds.length}</Text>
-          <Text style={styles.status}>Майстерність · {points}</Text>
-          {medal && <AwardMedal medal={medal} />}
-        </> : <>
-          <Text style={styles.status}>До відкриття · {unlockProgress} із {league.pointsToUnlock} балів</Text>
-          <CardProgressBar completed={unlockProgress} total={league.pointsToUnlock} tone={tones[league.tone]} />
-          {previousLeague && <Pressable accessibilityRole="button"
-            onPress={() => router.push({ pathname: '/league/[id]', params: { id: previousLeague.id } })}
-            style={({ pressed }) => [common.button, styles.previousLeagueButton, pressed && common.pressed]}>
-            <Text style={common.buttonText}>До Ліги {previousLeague.name}</Text>
-          </Pressable>}
-        </>}
+      <View style={[styles.summary, unlocked && medal && styles.summaryWithMedal]}>
+        <View style={[styles.summaryCopy, unlocked && medal && styles.summaryText]}>
+          <Text accessibilityRole="header" style={styles.title}>{league.title}</Text>
+          {unlocked ? <>
+            <Text style={styles.status}>{league.size} × {league.size} · Розв’язано {starterCompleted} із {league.starterIds.length}</Text>
+            <Text style={styles.status}>Майстерність · {points}</Text>
+          </> : <>
+            <Text style={styles.status}>До відкриття · {unlockProgress} із {league.pointsToUnlock} балів</Text>
+            <CardProgressBar completed={unlockProgress} total={league.pointsToUnlock} tone={tones[league.tone]} />
+            {previousLeague && <Pressable accessibilityRole="button"
+              onPress={() => router.push({ pathname: '/league/[id]', params: { id: previousLeague.id } })}
+              style={({ pressed }) => [common.button, styles.previousLeagueButton, pressed && common.pressed]}>
+              <Text style={common.buttonText}>До Ліги {previousLeague.name}</Text>
+            </Pressable>}
+          </>}
+        </View>
+        {unlocked && medal && <View style={styles.medal}>
+          <MedalPlate leagueId={medal.leagueId} size={82} />
+          <Text style={styles.medalTitle}>{medal.title}</Text>
+        </View>}
       </View>
       <Text accessibilityRole="header" style={styles.section}>{unlocked ? 'Обери тему' : 'Теми ліги'}</Text>
       <LeagueCollections leagueId={league.id} collections={league.collections} progress={progress}
@@ -58,7 +63,12 @@ export default function LeagueScreen() {
 const styles = StyleSheet.create({
   content: { padding: 18, gap: 14 },
   center: { flex: 1 },
-  summary: { backgroundColor: colors.lavender, borderRadius: 18, padding: 15, gap: 6 },
+  summary: { backgroundColor: colors.lavender, borderRadius: 18, padding: 15 },
+  summaryWithMedal: { flexDirection: 'row', alignItems: 'center', gap: 12 },
+  summaryCopy: { gap: 6 },
+  summaryText: { flex: 1, minWidth: 0 },
+  medal: { width: 92, alignItems: 'center', gap: 4 },
+  medalTitle: { color: colors.ink, fontSize: 12, fontWeight: '800', textAlign: 'center' },
   previousLeagueButton: { alignSelf: 'flex-start', marginTop: 5 },
   title: { color: colors.ink, fontSize: 30, fontWeight: '900', letterSpacing: -0.7 },
   status: { color: colors.muted, fontSize: 14, fontWeight: '700' },
