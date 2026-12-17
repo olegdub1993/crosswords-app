@@ -77,7 +77,10 @@ export function LeagueCollections({ leagueId, collections, progress, locked, new
           </View>
           {locked ? <View style={[styles.cardLock, { backgroundColor: tone.detail }]}>
             <SymbolView name={{ ios: 'lock', android: 'lock', web: 'lock' }} tintColor={tone.dark} size={13} />
-          </View> : !isNew && <Text style={[styles.cardSpark, { color: tone.dark }]}>✦</Text>}
+          </View> : !isNew && !badge && <Text style={[styles.cardSpark, { color: tone.dark }]}>✦</Text>}
+        </View>
+        <View style={styles.cardTop}>
+          {!locked && badge && <AwardBadge badge={badge} tone={tone} />}
         </View>
         <View style={styles.copy}>
           {isNew && <View style={styles.newTheme}>
@@ -87,7 +90,6 @@ export function LeagueCollections({ leagueId, collections, progress, locked, new
           <Text style={[styles.cardTitle, { color: tone.dark }]}>{collection.title}</Text>
           <Text style={[styles.leagueDetail, { color: tone.dark }]}>{status}</Text>
           {!locked && <CardProgressBar completed={completed} total={collection.puzzles.length} tone={tone} />}
-          {!locked && badge && <AwardBadge badge={badge} tone={tone} />}
         </View>
       </Pressable>;
     })}
@@ -119,7 +121,8 @@ const styles = StyleSheet.create({
   lockProgress: { color: colors.purple, fontSize: 16, fontWeight: '800', textAlign: 'center' },
   lockDescription: { color: colors.muted, fontSize: 14, lineHeight: 20, textAlign: 'center' },
   cards: { flexDirection: 'row', flexWrap: 'wrap', gap: 10 },
-  card: { flexBasis: '47%', flexGrow: 1, maxWidth: '50%', minHeight: 113, borderRadius: 18, padding: 12, paddingTop: 58, overflow: 'hidden' },
+  card: { flexBasis: '47%', flexGrow: 1, maxWidth: '50%', minHeight: 113, borderRadius: 18, padding: 12, overflow: 'hidden' },
+  cardTop: { minHeight: 46, paddingRight: 41, paddingBottom: 5 },
   newTheme: { alignSelf: 'flex-start', flexDirection: 'row', alignItems: 'center', gap: 4, paddingHorizontal: 7, paddingVertical: 3, borderRadius: 7, backgroundColor: colors.purple },
   newThemeSpark: { color: colors.yellow, fontSize: 12, lineHeight: 14 },
   newThemeText: { color: colors.white, fontSize: 11, lineHeight: 14, fontWeight: '800' },

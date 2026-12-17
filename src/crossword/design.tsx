@@ -89,13 +89,18 @@ export function AwardBadge({ badge, large = false, tone }: {
   badge: EarnedBadge; large?: boolean; tone?: (typeof tones)[keyof typeof tones];
 }) {
   const tier = badgeTiers[badge.leagueId];
-  return <View style={[styles.award, styles.themeBadge, { borderColor: tier.border }, large && styles.largeAward,
-    tone && { backgroundColor: tone.detail, borderWidth: 0 }]}>
-    {tone ? <ThemePictogram collectionId={badge.collectionId} size={large ? 36 : 22} color={tone.dark} />
-      : <ThemeBadgeIcon collectionId={badge.collectionId} leagueId={badge.leagueId} size={large ? 36 : 20} />}
+  if (tone) return <View style={[styles.cardBadge, { backgroundColor: tone.detail }]}>
+    <Text style={[styles.cardBadgeTitle, { color: tone.dark }]}>{badge.title}</Text>
+    <View style={styles.cardBadgeMeta}>
+      <ThemePictogram collectionId={badge.collectionId} size={16} color={tone.dark} />
+      <Text style={[styles.cardBadgeTier, { color: tone.dark }]}>{tier.label}</Text>
+    </View>
+  </View>;
+  return <View style={[styles.award, styles.themeBadge, { borderColor: tier.border }, large && styles.largeAward]}>
+    <ThemeBadgeIcon collectionId={badge.collectionId} leagueId={badge.leagueId} size={large ? 36 : 20} />
     <View style={styles.themeBadgeCopy}>
-      <Text style={[styles.awardText, styles.themeBadgeText, large && styles.largeAwardText, tone && { color: tone.dark }]}>{badge.title}</Text>
-      <Text style={[styles.themeBadgeTier, { color: tone?.dark ?? tier.dark }]}>{tier.label}</Text>
+      <Text style={[styles.awardText, styles.themeBadgeText, large && styles.largeAwardText]}>{badge.title}</Text>
+      <Text style={[styles.themeBadgeTier, { color: tier.dark }]}>{tier.label}</Text>
     </View>
   </View>;
 }
@@ -148,6 +153,10 @@ const styles = StyleSheet.create({
   award: { alignSelf: 'flex-start', maxWidth: '100%', flexDirection: 'row', alignItems: 'center', gap: 5, paddingHorizontal: 7, paddingVertical: 4, borderRadius: 10, backgroundColor: '#FFE7A3' },
   themeBadge: { backgroundColor: colors.white, borderWidth: 1, borderColor: colors.border },
   badgeIcon: { borderWidth: 2, alignItems: 'center', justifyContent: 'center' },
+  cardBadge: { alignSelf: 'flex-start', maxWidth: '100%', gap: 3, paddingHorizontal: 6, paddingVertical: 5, borderRadius: 9 },
+  cardBadgeTitle: { fontSize: 11, lineHeight: 14, fontWeight: '800' },
+  cardBadgeMeta: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', columnGap: 4, rowGap: 2 },
+  cardBadgeTier: { fontSize: 10, lineHeight: 13, fontWeight: '800' },
   themeBadgeCopy: { flexShrink: 1, minWidth: 0 },
   themeBadgeText: { color: colors.ink },
   themeBadgeTier: { fontSize: 11, fontWeight: '800' },
