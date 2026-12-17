@@ -323,9 +323,14 @@ export function PuzzleGame({ puzzle, collection, league }: PuzzleGameProps) {
       </View>
     </View>}
     {won && resultMode && <PuzzleResult awards={awards}
-      celebrate={resultMode === 'celebrate' && !reduceMotion}
+      newlySolved={resultMode === 'celebrate'} reduceMotion={reduceMotion}
       continueLabel={nextPuzzle ? 'Наступний кросворд →' : collection ? 'До колекції →' : 'До кросвордів →'}
       onClose={() => setResultMode(null)} onContinue={continuePlaying}
+      onOpenCollection={() => {
+        if (!('leagueId' in puzzle)) return;
+        setResultMode(null);
+        router.dismissTo({ pathname: '/collection/[id]', params: { id: puzzle.collectionId, league: puzzle.leagueId } });
+      }}
       onOpenLeague={id => {
         setResultMode(null);
         router.replace({ pathname: '/league/[id]', params: { id } });
