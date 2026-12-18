@@ -7,7 +7,7 @@ import { anagramHintPrice, findPlayableAnagram, recordAnagramWord, restoreLegacy
 import { claimChipReward, recordSolvedDay, type ChipReward, type ChipWallet } from './chip-economy';
 import { getHintOffer, prepareHint, type HintKind } from './hints';
 import { newPlayerProgress, readPlayerProgress, type PlayerProgress } from './player-progress';
-import { archivedPuzzles, earnedBadge, earnedMedal, emptyProgress, findSolvedWords, getLeaguesProgress, isPuzzleComplete, leagues, type CollectionId, type EarnedBadge, type EarnedMedal, type League, type LeagueProgress, type PlayablePuzzle, type Progress, type Puzzle, type SavedProgress } from './puzzles';
+import { archivedPuzzles, earnedBadge, earnedMedal, emptyProgress, findSolvedWords, getLeaguesProgress, isPuzzleComplete, leagues, type CollectionId, type EarnedBadge, type EarnedMedal, type League, type LeagueProgress, type PlayablePuzzle, type Progress, type SavedProgress } from './puzzles';
 import { loadAnagramWordCompletion, loadLegacyAnagramCompletion, loadProgress, saveProgress } from './storage';
 
 export type PuzzleAwards = { points?: number; badge?: EarnedBadge; medal?: EarnedMedal; unlockedLeagues?: League[] };
@@ -36,7 +36,7 @@ const ProgressContext = createContext<{
   setPreview: (scenario: Preview | null) => void;
   visit: (puzzle: PlayablePuzzle) => void;
   updateLetter: (puzzle: PlayablePuzzle, key: string, letter?: string) => PuzzleAwards | undefined;
-  reveal: (puzzle: Puzzle, kind: HintKind, wordId: string, selected: string) => RevealResult;
+  reveal: (puzzle: PlayablePuzzle, kind: HintKind, wordId: string, selected: string) => RevealResult;
 } | null>(null);
 
 export function ProgressProvider({ children }: PropsWithChildren) {
@@ -144,7 +144,7 @@ export function ProgressProvider({ children }: PropsWithChildren) {
     return applyChange(puzzle, { letters, revealed: saved.revealed }) || undefined;
   }
 
-  function reveal(puzzle: Puzzle, kind: HintKind, wordId: string, selected: string): RevealResult {
+  function reveal(puzzle: PlayablePuzzle, kind: HintKind, wordId: string, selected: string): RevealResult {
     const current = (preview.current ?? live.current).player;
     const saved = current.progress[puzzle.id] ?? emptyProgress;
     const hint = prepareHint(puzzle, saved, kind, wordId, selected);

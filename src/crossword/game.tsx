@@ -180,7 +180,7 @@ export function PuzzleGame({ puzzle, collection, league, exhibit }: PuzzleGamePr
   }
 
   function applyHint(kind: HintKind) {
-    if (!('leagueId' in puzzle) || hintApplied.current) return;
+    if (won || hintApplied.current) return;
     hintApplied.current = true;
     setHintDialog(null);
     const result = reveal(puzzle, kind, activeWord.id, selected);
@@ -268,11 +268,11 @@ export function PuzzleGame({ puzzle, collection, league, exhibit }: PuzzleGamePr
           <Text accessibilityRole="header" numberOfLines={1} style={styles.title}>{puzzle.title}</Text>
           <Text style={styles.category}>{'category' in puzzle && league ? `${puzzle.category} · ${league.title}` : exhibit?.title ?? vowelModeTitle}</Text>
         </View>
-        {league && !won && <Pressable accessibilityRole="button" accessibilityLabel={formatChips(chipWallet.balance)}
+        {!won && <Pressable accessibilityRole="button" accessibilityLabel={formatChips(chipWallet.balance)}
           onPress={() => setHintDialog('wallet')} style={({ pressed }) => [styles.balanceButton, pressed && common.pressed]}>
           <ChipBalance balance={chipWallet.balance} compact />
         </Pressable>}
-        {league && !won && <HintButton expanded={hintDialog !== null} onPress={openHints} />}
+        {!won && <HintButton expanded={hintDialog !== null} onPress={openHints} />}
       </View>
       <WordProgress completed={done} total={puzzle.words.length} {...(exhibit ? galleryProgressColors : undefined)} />
       <View style={[styles.board, gridColors.board]} accessibilityLabel={`Сітка кросворду ${puzzle.rows} × ${puzzle.cols}`}
