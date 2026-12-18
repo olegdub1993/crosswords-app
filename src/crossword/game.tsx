@@ -34,6 +34,8 @@ type PuzzleGameProps =
 export function PuzzleGame({ puzzle, collection, league, exhibit }: PuzzleGameProps) {
   const { progress, visit, updateLetter, reveal, error, chipWallet } = useProgress();
   const { width, height } = useWindowDimensions();
+  const gridColors = exhibit ? galleryGridColors : classicGridColors;
+  const panelColors = exhibit ? galleryPanelColors : undefined;
   const saved = progress[puzzle.id] ?? emptyProgress;
   const solvedWords = useMemo(() => findSolvedWords(puzzle, saved), [puzzle, saved]);
   const solvedCells = new Set(solvedWords.flatMap(word => word.cells));
@@ -272,8 +274,8 @@ export function PuzzleGame({ puzzle, collection, league, exhibit }: PuzzleGamePr
         </Pressable>}
         {league && !won && <HintButton expanded={hintDialog !== null} onPress={openHints} />}
       </View>
-      <WordProgress completed={done} total={puzzle.words.length} />
-      <View style={styles.board} accessibilityLabel={`Сітка кросворду ${puzzle.rows} × ${puzzle.cols}`}
+      <WordProgress completed={done} total={puzzle.words.length} {...(exhibit ? galleryProgressColors : undefined)} />
+      <View style={[styles.board, gridColors.board]} accessibilityLabel={`Сітка кросворду ${puzzle.rows} × ${puzzle.cols}`}
         onLayout={event => setBoardTop(event.nativeEvent.layout.y)}>
         {Array.from({ length: puzzle.rows }, (_, row) =>
           <View key={row} style={styles.boardRow}>
@@ -281,7 +283,7 @@ export function PuzzleGame({ puzzle, collection, league, exhibit }: PuzzleGamePr
               const key = cellKey(row, col);
               const cell = puzzle.cells[key];
               const size = { width: cellSize - cellGap, height: cellSize - cellGap };
-              if (!cell) return <View key={key} style={[styles.block, size]} />;
+              if (!cell) return <View key={key} style={[styles.block, gridColors.block, size]} />;
               const solved = won || solvedCells.has(key);
               const active = !solved && key === selected;
               const inWord = !solved && activeWord.cells.includes(key);
@@ -291,10 +293,10 @@ export function PuzzleGame({ puzzle, collection, league, exhibit }: PuzzleGamePr
                 accessibilityLabel={`Рядок ${row + 1}, клітинка ${col + 1}${cell.number ? ', слово ' + cell.number : ''}, ${letter || 'порожньо'}`}
                 accessibilityHint={solved ? 'Літера розв’язаного слова захищена від редагування' : undefined}
                 disabled={won} onPress={() => select(cell)}
-                style={[styles.cell, size, revealed && styles.revealed, inWord && styles.activeWord,
-                  active && styles.activeCell, solved && styles.solvedCell, { transform: [{ scale: cellScales[key] }] }]}>
-                {cell.number && <Text style={[styles.number, cellSize < 26 && styles.smallNumber]}>{cell.number}</Text>}
-                <Text style={[styles.letter, { fontSize: Math.max(12, cellSize * 0.56) }]}>{letter}</Text>
+                style={[styles.cell, gridColors.cell, size, revealed && styles.revealed, inWord && gridColors.activeWord,
+                  active && gridColors.activeCell, solved && gridColors.solvedCell, { transform: [{ scale: cellScales[key] }] }]}>
+                {cell.number && <Text style={[styles.number, gridColors.number, cellSize < 26 && styles.smallNumber]}>{cell.number}</Text>}
+                <Text style={[styles.letter, gridColors.letter, { fontSize: Math.max(12, cellSize * 0.56) }]}>{letter}</Text>
               </AnimatedCell>;
             })}
           </View>,
@@ -303,19 +305,19 @@ export function PuzzleGame({ puzzle, collection, league, exhibit }: PuzzleGamePr
       {won && <SolvedBadge />}
     </ScrollView>
     {!won && <View style={styles.playPanel}>
-      <View style={styles.clue}>
-        <IconButton label="Попереднє слово" icon="‹" onPress={() => page(-1)} style={styles.clueButton} />
+      <View style={[styles.clue, panelColors?.clue]}>
+        <IconButton label="Попереднє слово" icon="‹" onPress={() => page(-1)} style={[styles.clueButton, panelColors?.clueButton]} />
         <View style={styles.clueBody}>
-          <Text style={styles.direction}>{activeWord.number} {activeWord.direction === 'across' ? '→ По горизонталі' : '↓ По вертикалі'}{league && ` · ${letterCount}`}</Text>
-          <Text accessibilityLiveRegion="polite" style={styles.clueText}>{activeWord.clue}</Text>
+          <Text style={[styles.direction, panelColors?.direction]}>{activeWord.number} {activeWord.direction === 'across' ? '→ По горизонталі' : '↓ По вертикалі'}{league && ` · ${letterCount}`}</Text>
+          <Text accessibilityLiveRegion="polite" style={[styles.clueText, panelColors?.clueText]}>{activeWord.clue}</Text>
         </View>
-        <IconButton label="Наступне слово" icon="›" onPress={() => page(1)} style={styles.clueButton} />
+        <IconButton label="Наступне слово" icon="›" onPress={() => page(1)} style={[styles.clueButton, panelColors?.clueButton]} />
       </View>
       {!!message && <Text accessibilityLiveRegion="polite" style={styles.feedback}>{message}</Text>}
-      <View accessibilityLabel="Українська клавіатура" style={styles.keyboard}>
+      <View accessibilityLabel="Українська клавіатура" style={[styles.keyboard, panelColors?.keyboard]}>
         {keyboard.map((keys, index) => <View key={keys} style={styles.keyRow}>
-          {Array.from(keys, letter => <Key key={letter} label={letter} onPress={() => enter(selected, letter)} small={compact} />)}
-          {index === 2 && <Key label="⌫" onPress={erase} erase small={compact} />}
+          {Array.from(keys, letter => <Key key={letter} label={letter} onPress={() => enter(selected, letter)} small={compact} gallery={!!exhibit} />)}
+          {index === 2 && <Key label="⌫" onPress={erase} erase small={compact} gallery={!!exhibit} />}
         </View>)}
       </View>
     </View>}
@@ -342,12 +344,50 @@ export function PuzzleGame({ puzzle, collection, league, exhibit }: PuzzleGamePr
   </Frame>;
 }
 
-function Key({ label, onPress, erase, small }: { label: string; onPress: () => void; erase?: boolean; small: boolean }) {
+function Key({ label, onPress, erase, small, gallery }: {
+  label: string; onPress: () => void; erase?: boolean; small: boolean; gallery: boolean;
+}) {
   return <Pressable accessibilityRole="button" accessibilityLabel={erase ? 'Стерти літеру' : label} onPress={onPress}
-    style={({ pressed }) => [styles.key, small && { minHeight: 36 }, erase && styles.erase, pressed && common.pressed]}>
-    <Text style={styles.keyText}>{label}</Text>
+    style={({ pressed }) => [styles.key, small && { minHeight: 36 }, erase && styles.erase,
+      gallery && galleryPanelColors.key, gallery && erase && galleryPanelColors.erase, pressed && common.pressed]}>
+    <Text style={[styles.keyText, gallery && galleryPanelColors.keyText]}>{label}</Text>
   </Pressable>;
 }
+
+const classicGridColors = StyleSheet.create({
+  board: { backgroundColor: colors.darkPurple },
+  block: { backgroundColor: '#422B70' },
+  cell: { backgroundColor: '#FFF9F0' },
+  activeWord: { backgroundColor: '#E4D4FF' },
+  activeCell: { backgroundColor: colors.yellow, borderColor: '#E5A923' },
+  solvedCell: { backgroundColor: '#AFE6BB' },
+  number: { color: '#543965' },
+  letter: { color: colors.ink },
+});
+
+const galleryGridColors = StyleSheet.create({
+  board: { backgroundColor: '#203451' },
+  block: { backgroundColor: '#304C70' },
+  cell: { backgroundColor: '#FFF9EE' },
+  activeWord: { backgroundColor: '#CBE5F8' },
+  activeCell: { backgroundColor: '#FFD476', borderColor: '#D48B22' },
+  solvedCell: { backgroundColor: '#B5E4C9' },
+  number: { color: '#182A3E' },
+  letter: { color: '#182A3E' },
+});
+
+const galleryProgressColors = { filledColor: '#3B6895', emptyColor: '#D6E4F0' };
+
+const galleryPanelColors = StyleSheet.create({
+  clue: { backgroundColor: '#E1EDF7' },
+  clueButton: { backgroundColor: '#F1F7FC', borderColor: '#CDDFED' },
+  direction: { color: '#2E5A80' },
+  clueText: { color: '#182A3E' },
+  keyboard: { backgroundColor: '#D6E5F2' },
+  key: { backgroundColor: '#FAFCFF', borderBottomColor: '#A7BED1' },
+  erase: { backgroundColor: '#BED7EB' },
+  keyText: { color: '#182A3E' },
+});
 
 const styles = StyleSheet.create({
   main: { flex: 1 },
@@ -357,17 +397,14 @@ const styles = StyleSheet.create({
   title: { color: colors.ink, fontSize: 22, fontWeight: '900', letterSpacing: -0.55 },
   category: { color: colors.muted, fontSize: 13, fontWeight: '600' },
   balanceButton: { minHeight: 44, justifyContent: 'center' },
-  board: { gap: cellGap, alignSelf: 'center', backgroundColor: colors.darkPurple, padding: boardPadding, borderRadius: 16 },
+  board: { gap: cellGap, alignSelf: 'center', padding: boardPadding, borderRadius: 16 },
   boardRow: { flexDirection: 'row', gap: cellGap },
-  block: { borderRadius: 4, backgroundColor: '#422B70' },
-  cell: { backgroundColor: '#FFF9F0', borderRadius: 4, alignItems: 'center', justifyContent: 'center', borderWidth: 1.5, borderColor: 'transparent' },
-  activeWord: { backgroundColor: '#E4D4FF' },
-  activeCell: { backgroundColor: colors.yellow, borderColor: '#E5A923' },
-  solvedCell: { backgroundColor: '#AFE6BB' },
+  block: { borderRadius: 4 },
+  cell: { borderRadius: 4, alignItems: 'center', justifyContent: 'center', borderWidth: 1.5, borderColor: 'transparent' },
   revealed: { backgroundColor: '#BFF0D7' },
-  number: { position: 'absolute', top: 0, left: 2, color: '#543965', fontSize: 9, fontWeight: '800', lineHeight: 11 },
+  number: { position: 'absolute', top: 0, left: 2, fontSize: 9, fontWeight: '800', lineHeight: 11 },
   smallNumber: { fontSize: 7.5, lineHeight: 9 },
-  letter: { color: colors.ink, fontWeight: '900', marginTop: 3 },
+  letter: { fontWeight: '900', marginTop: 3 },
   clue: { flexDirection: 'row', alignItems: 'center', gap: 8, borderRadius: 15, backgroundColor: '#EDE3FF', paddingHorizontal: 6, paddingVertical: 8, minHeight: 67 },
   clueButton: { backgroundColor: '#F9F2FF', width: 34, height: 41, borderRadius: 10 },
   clueBody: { flex: 1, gap: 3 },
