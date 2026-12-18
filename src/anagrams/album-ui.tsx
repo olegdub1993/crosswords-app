@@ -57,15 +57,15 @@ export function AlbumFrame({ backLabel, onBack, toolbarAction, children }: Props
   </Frame>;
 }
 
-export function StampMeter({ completed, total }: { completed: number; total: number }) {
+export function StampMeter({ completed, total, accent }: { completed: number; total: number; accent?: string }) {
   const width = `${completed / total * 100}%` as const;
-  return <View aria-hidden style={styles.meter}>
-    <View style={[styles.fill, { width }]} />
+  return <View aria-hidden style={[styles.meter, accent && styles.sectionMeter]}>
+    <View style={[styles.fill, { width, backgroundColor: accent ?? stampColors.green }]} />
   </View>;
 }
 
-export function Stamp({ id, completed, total, size, locked = false, showMark = true }: {
-  id: StampId; completed: number; total: number; size: number; locked?: boolean; showMark?: boolean;
+export function Stamp({ id, completed, total, size, locked = false, showMark = true, lockColor }: {
+  id: StampId; completed: number; total: number; size: number; locked?: boolean; showMark?: boolean; lockColor?: string;
 }) {
   const earned = completed === total;
   const hidden = completed < stampSketchPages;
@@ -75,9 +75,10 @@ export function Stamp({ id, completed, total, size, locked = false, showMark = t
     <Image source={art} resizeMode="contain" style={[styles.stampArt, hidden && styles.silhouette]} />
     {showMark && (locked || earned || hidden) && <View style={[
       styles.mark, locked ? styles.stampLock : earned ? styles.postmark : styles.unrevealed,
+      locked && lockColor && { backgroundColor: lockColor, borderColor: colors.white },
       { width: markSize, height: markSize, borderRadius: markSize / 2 },
     ]}>
-      {locked ? <SectionLockIcon size={Math.round(markSize * 0.63)} />
+      {locked ? <SectionLockIcon size={Math.round(markSize * 0.63)} color={lockColor ? colors.white : undefined} />
         : <Text allowFontScaling={false} style={[styles.markText, { fontSize: Math.round(markSize * 0.64) }]}>{earned ? '✓' : '?'}</Text>}
     </View>}
   </View>;
@@ -113,8 +114,8 @@ export function StampPopup({ collection, completed, title, onClose, onContinue, 
   </Modal>;
 }
 
-export function SectionLockIcon({ size = 12 }: { size?: number }) {
-  return <SymbolView aria-hidden name={{ ios: 'lock', android: 'lock', web: 'lock' }} size={size} tintColor={colors.darkPurple} />;
+export function SectionLockIcon({ size = 12, color = colors.darkPurple }: { size?: number; color?: string }) {
+  return <SymbolView aria-hidden name={{ ios: 'lock', android: 'lock', web: 'lock' }} size={size} tintColor={color} />;
 }
 
 export function SectionLockNotice({ section, lock }: { section: StampCollection; lock: SectionLock }) {
@@ -234,7 +235,8 @@ const styles = StyleSheet.create({
   toolbarActions: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   wallet: { minHeight: 44, justifyContent: 'center' },
   meter: { height: 6, width: '100%', overflow: 'hidden', borderRadius: 6, backgroundColor: '#E8F5EB' },
-  fill: { height: '100%', borderRadius: 6, backgroundColor: stampColors.green },
+  sectionMeter: { height: 4, backgroundColor: '#FFFFFFB3' },
+  fill: { height: '100%', borderRadius: 6 },
   stamp: { transform: [{ rotate: '-5deg' }] },
   stampArt: { width: '100%', height: '100%' },
   silhouette: { opacity: 0.43 },

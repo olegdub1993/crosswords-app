@@ -4,7 +4,7 @@ import { AccessibilityInfo, Animated, Platform, Pressable, ScrollView, StyleShee
 
 import { formatChips } from './chip-economy';
 import { ChipBalance } from './chip-wallet';
-import { colors, common, Frame, HintButton, IconButton } from './design';
+import { colors, common, Frame, HintButton, IconButton, WordProgress } from './design';
 import { HintMenu, type HintDialog } from './hint-menu';
 import { getRevealableCells, type HintKind } from './hints';
 import { type PuzzleAwards, useProgress } from './progress';
@@ -266,10 +266,7 @@ export function PuzzleGame({ puzzle, collection, league }: PuzzleGameProps) {
         </Pressable>}
         {league && !won && <HintButton expanded={hintDialog !== null} onPress={openHints} />}
       </View>
-      <View accessibilityRole="progressbar" accessibilityLabel="Розгадані слова"
-        aria-valuemin={0} aria-valuenow={done} aria-valuemax={puzzle.words.length} style={styles.track}>
-        {puzzle.words.map((word, index) => <View key={word.id} style={[styles.trackSegment, index < done && styles.filled]} />)}
-      </View>
+      <WordProgress completed={done} total={puzzle.words.length} />
       <View style={styles.board} accessibilityLabel={`Сітка кросворду ${puzzle.rows} × ${puzzle.cols}`}
         onLayout={event => setBoardTop(event.nativeEvent.layout.y)}>
         {Array.from({ length: puzzle.rows }, (_, row) =>
@@ -361,9 +358,6 @@ const styles = StyleSheet.create({
   title: { color: colors.ink, fontSize: 22, fontWeight: '900', letterSpacing: -0.55 },
   category: { color: colors.muted, fontSize: 13, fontWeight: '600' },
   balanceButton: { minHeight: 44, justifyContent: 'center' },
-  track: { flexDirection: 'row', height: 5, gap: 4, marginBottom: 1 },
-  trackSegment: { flex: 1, backgroundColor: '#EADFF4', borderRadius: 4 },
-  filled: { backgroundColor: colors.purple },
   board: { gap: cellGap, alignSelf: 'center', backgroundColor: colors.darkPurple, padding: boardPadding, borderRadius: 16 },
   boardRow: { flexDirection: 'row', gap: cellGap },
   block: { borderRadius: 4, backgroundColor: '#422B70' },

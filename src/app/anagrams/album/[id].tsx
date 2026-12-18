@@ -1,10 +1,33 @@
 import { router, useLocalSearchParams } from 'expo-router';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
-import { albumProgress, albumSections, sectionUnlockPages, stampAlbums, type AnagramWords, type StampAlbum } from '@/anagrams/album';
+import { albumProgress, albumSections, sectionUnlockPages, stampAlbums, type AnagramWords, type StampAlbum, type StampId } from '@/anagrams/album';
 import { AlbumCoverArt, albumCoverColors, AlbumFrame, AlbumReward, Stamp, StampMeter, stampColors } from '@/anagrams/album-ui';
-import { colors, common } from '@/crossword/design';
+import { colors, common, tones } from '@/crossword/design';
 import { useProgress } from '@/crossword/progress';
+
+const sectionTones: Record<StampId, keyof typeof tones> = {
+  printshop: 'apricot',
+  square: 'yellow',
+  cafe: 'peach',
+  tram: 'mint',
+  roofs: 'periwinkle',
+  clock: 'slate',
+  cinema: 'rose',
+  bridge: 'sky',
+  train: 'sand',
+  dawn: 'coral',
+  'attic-suitcase': 'coral',
+  'attic-camera': 'sky',
+  'attic-radio': 'sage',
+  'attic-typewriter': 'yellow',
+  'attic-cassette': 'blue',
+  'attic-globe': 'mint',
+  'attic-binoculars': 'rose',
+  'attic-sewing': 'aqua',
+  'attic-gramophone': 'periwinkle',
+  'attic-chest': 'apricot',
+};
 
 export default function AnagramAlbumScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
@@ -22,16 +45,20 @@ function AlbumContent({ album, anagramWords, anagramLoadFailed }: {
 }) {
   const { completed, total, earned } = albumProgress(anagramWords, album.collections);
   const sections = albumSections(anagramWords, album.collections);
+  const albumComplete = earned === sections.length;
 
   return <>
     <View style={[styles.cover, { backgroundColor: albumCoverColors[album.id] }]}>
       <AlbumCoverArt id={album.id} />
       <View style={styles.coverCopy}>
         <Text accessibilityRole="header" style={styles.series}>{album.title}</Text>
-        <Text style={styles.medallion}>{earned} із {sections.length} марок</Text>
+        <Text style={styles.medallion}>{earned} з {sections.length} розділів</Text>
       </View>
     </View>
-    <Text style={styles.description}>Розв’яжи всі анаграми розділу, щоб здобути його марку.</Text>
+    {!albumComplete && <Text style={styles.description}>
+      {album.id === 'city-after-dark' ? 'Пройди всі розділи колекції, щоб відкрити панораму міста.'
+        : 'Пройди всі розділи колекції, щоб відкрити ілюстрацію горища.'}
+    </Text>}
     <View style={styles.progress}>
       <Text style={styles.progressText}>Розв’язано {completed} із {total} анаграм</Text>
       <StampMeter completed={completed} total={total} />
@@ -39,21 +66,28 @@ function AlbumContent({ album, anagramWords, anagramLoadFailed }: {
     {anagramLoadFailed && <Text accessibilityRole="alert" style={styles.error}>Частину прогресу анаграм не вдалося відновити.</Text>}
     <View style={styles.grid}>
       {sections.map(({ collection, completed, total, earned, lock }) => {
+        const tone = tones[sectionTones[collection.id]];
+        const shownAsComplete = earned && !lock;
         const status = lock ? `До відкриття · ${lock.completed} із ${sectionUnlockPages}` : `${completed} із ${total}`;
         const label = [collection.title, lock && 'Розділ закрито', status, earned && 'Марку здобуто'].filter(Boolean).join('. ');
         return <Pressable key={collection.id} accessibilityRole="button" accessibilityLabel={label}
           onPress={() => router.push({ pathname: '/anagrams/collection/[id]', params: { id: collection.id } })}
-          style={({ pressed }) => [styles.card, lock ? styles.locked : earned && styles.earned, pressed && common.pressed]}>
-          <Stamp id={collection.id} completed={completed} total={total} size={34} locked={!!lock} />
+          style={({ pressed }) => [styles.card, { backgroundColor: tone.paper, borderColor: tone.art },
+            shownAsComplete && styles.earned, pressed && common.pressed]}>
+          <View style={[styles.stampPanel, { backgroundColor: shownAsComplete ? tones.mint.paper : tone.art }]}>
+            <Stamp id={collection.id} completed={completed} total={total} size={34} locked={!!lock} lockColor={tone.dark} />
+          </View>
           <View style={styles.cardCopy}>
             <Text style={styles.cardTitle}>{collection.title}</Text>
-            <Text style={[styles.cardStatus, lock && styles.lockStatus]}>{earned && !lock ? '✓ ' : ''}{status}</Text>
-            {lock && <StampMeter completed={lock.completed} total={sectionUnlockPages} />}
+            <Text style={[styles.cardStatus, { color: shownAsComplete ? stampColors.forest : tone.dark }]}>
+              {shownAsComplete ? '✓ Пройдено' : status}
+            </Text>
+            <StampMeter completed={lock?.completed ?? completed} total={lock ? sectionUnlockPages : total} accent={tone.dark} />
           </View>
         </Pressable>;
       })}
     </View>
-    <AlbumReward id={album.id} earned={earned === sections.length} />
+    {albumComplete && <AlbumReward id={album.id} earned />}
   </>;
 }
 
@@ -61,18 +95,17 @@ const styles = StyleSheet.create({
   title: { color: colors.ink, fontSize: 30, fontWeight: '900', letterSpacing: -0.75 },
   description: { color: colors.muted, fontSize: 14, lineHeight: 19 },
   cover: { minHeight: 152, padding: 15, borderRadius: 18, overflow: 'hidden', justifyContent: 'center' },
-  coverCopy: { width: '59%', gap: 5, alignItems: 'flex-start' },
+  coverCopy: { width: '54%', gap: 5, alignItems: 'flex-start' },
   series: { color: stampColors.ivory, fontSize: 28, lineHeight: 33, fontWeight: '900', letterSpacing: -0.65 },
   medallion: { color: stampColors.forest, backgroundColor: '#F9E4A2', paddingVertical: 5, paddingHorizontal: 8, borderRadius: 7, fontSize: 12, fontWeight: '800' },
   progress: { gap: 6 },
   progressText: { color: stampColors.forest, fontSize: 13, fontWeight: '800' },
   grid: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', rowGap: 7 },
-  card: { width: '49%', minHeight: 65, padding: 7, borderRadius: 12, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.white, flexDirection: 'row', alignItems: 'center', gap: 7 },
-  locked: { backgroundColor: '#F7F1FA' },
-  lockStatus: { color: colors.darkPurple },
+  card: { width: '49%', minHeight: 65, borderRadius: 12, borderWidth: 1, overflow: 'hidden', flexDirection: 'row' },
+  stampPanel: { width: 48, justifyContent: 'center', alignItems: 'center' },
   earned: { backgroundColor: stampColors.mint, borderColor: '#A8C9B7' },
-  cardCopy: { flex: 1, gap: 3 },
+  cardCopy: { flex: 1, minWidth: 0, gap: 3, justifyContent: 'center', paddingVertical: 7, paddingHorizontal: 7 },
   cardTitle: { color: colors.ink, fontSize: 13, fontWeight: '800' },
-  cardStatus: { color: stampColors.forest, fontSize: 11, fontWeight: '700' },
+  cardStatus: { fontSize: 11, fontWeight: '700' },
   error: { color: '#9A303E', fontSize: 14 },
 });

@@ -166,6 +166,19 @@ export function HintButton({ expanded, onPress, price }: { expanded: boolean; on
   </Pressable>;
 }
 
+export function WordProgress({ completed, total, filledColor = colors.purple, emptyColor = '#EADFF4' }: {
+  completed: number;
+  total: number;
+  filledColor?: string;
+  emptyColor?: string;
+}) {
+  return <View accessibilityRole="progressbar" accessibilityLabel="Розгадані слова"
+    aria-valuemin={0} aria-valuenow={completed} aria-valuemax={total} style={styles.wordProgress}>
+    {Array.from({ length: total }, (_, index) => <View key={index}
+      style={[styles.wordProgressSegment, { backgroundColor: index < completed ? filledColor : emptyColor }]} />)}
+  </View>;
+}
+
 export const common = StyleSheet.create({
   button: { minHeight: 46, paddingHorizontal: 16, paddingVertical: 10, borderRadius: 14, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.purple, flexDirection: 'row', gap: 10 },
   buttonText: { color: colors.white, fontSize: 15, fontWeight: '800' },
@@ -195,5 +208,7 @@ const styles = StyleSheet.create({
   hintPrice: { color: colors.darkPurple, fontSize: 12, fontWeight: '800' },
   iconButton: { width: 44, height: 44, borderRadius: 14, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.white, borderColor: colors.border, borderWidth: 1 },
   icon: { color: colors.ink, fontSize: 25, fontWeight: '700', lineHeight: 31 },
+  wordProgress: { flexDirection: 'row', height: 5, gap: 4, marginBottom: 1 },
+  wordProgressSegment: { flex: 1, borderRadius: 4 },
   dim: { opacity: 0.45 },
 });

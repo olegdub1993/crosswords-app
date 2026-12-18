@@ -45,6 +45,7 @@ function SectionContent({ section, anagramWords }: { section: AlbumSection; anag
       </View>
       <Stamp id={collection.id} completed={completed} total={total} size={68} locked={!!lock} />
     </View>
+    {!lock && !earned && <Text style={styles.description}>Розв’яжи всі анаграми розділу, щоб здобути його марку.</Text>}
     {lock ? <SectionLockNotice section={collection} lock={lock} /> : <View style={styles.reward}>
       <ChipIcon />
       <View style={styles.rowCopy}>
@@ -85,6 +86,7 @@ const styles = StyleSheet.create({
   sequence: { color: stampColors.forest, fontSize: 12, fontWeight: '700' },
   title: { color: stampColors.forest, fontSize: 28, fontWeight: '900', letterSpacing: -0.7 },
   progressText: { color: stampColors.forest, fontSize: 13, fontWeight: '800' },
+  description: { color: colors.muted, fontSize: 14, lineHeight: 19 },
   reward: { flexDirection: 'row', alignItems: 'center', gap: 10, padding: 10, borderRadius: 12, borderWidth: 1, borderColor: '#EFDBAB', backgroundColor: '#FFF2CA' },
   rewardTitle: { fontSize: 13, color: '#60411F', fontWeight: '800' },
   rewardText: { fontSize: 11, color: '#66513A', fontWeight: '600' },

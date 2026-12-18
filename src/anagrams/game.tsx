@@ -4,7 +4,7 @@ import { Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-na
 import { formatChips } from '@/crossword/chip-economy';
 import { ChipIcon } from '@/crossword/chip-wallet';
 import { useProgress } from '@/crossword/progress';
-import { colors, common, HintButton, tones } from '@/crossword/design';
+import { colors, common, HintButton, tones, WordProgress } from '@/crossword/design';
 
 import type { StampCollection } from './album';
 import { AlbumFrame, stampColors, StampPopup } from './album-ui';
@@ -115,12 +115,8 @@ export function AnagramGame({ anagram, heading, onBack, onContinue, hasNext, ear
     <AlbumFrame backLabel="До розділу" onBack={onBack} toolbarAction={word && <HintButton
       expanded={attempt.hintVisible} price={hintPurchased ? undefined : anagramHintPrice} onPress={toggleHint} />}>
       {heading}
-      <Text accessibilityLiveRegion="polite" style={styles.progress}>Слова · {anagram.words.length - openWords.length} із {anagram.words.length}</Text>
-      {word && hintPurchased && attempt.hintVisible && <Text accessibilityLiveRegion="polite" style={styles.hint}>{word.clue}</Text>}
-      {attempt.hintError && <Text accessibilityRole="alert" style={styles.error}>
-        {attempt.hintError === 'no-chips' ? `Для підказки потрібно ${formatChips(anagramHintPrice)}.`
-          : 'Не вдалося зберегти підказку. Спробуй ще раз.'}
-      </Text>}
+      <WordProgress completed={anagram.words.length - openWords.length} total={anagram.words.length}
+        filledColor={stampColors.green} emptyColor={stampColors.mint} />
       <AnagramBoard anagram={anagram} filled={filled} placed={placed} word={word} solved={solved}
         incorrect={incorrect} onCellPress={pressCell} />
       {word && <>
@@ -138,6 +134,11 @@ export function AnagramGame({ anagram, heading, onBack, onContinue, hasNext, ear
             </Pressable>;
           })}
         </View>
+        {hintPurchased && attempt.hintVisible && <Text accessibilityLiveRegion="polite" style={styles.hint}>{word.clue}</Text>}
+        {attempt.hintError && <Text accessibilityRole="alert" style={styles.error}>
+          {attempt.hintError === 'no-chips' ? `Для підказки потрібно ${formatChips(anagramHintPrice)}.`
+            : 'Не вдалося зберегти підказку. Спробуй ще раз.'}
+        </Text>}
         {incorrect && <Text accessibilityRole="alert" style={styles.error}>
           Слово не збігається. Торкнись літери в сітці, щоб повернути її в набір.
         </Text>}
@@ -205,7 +206,6 @@ function AnagramBoard({ anagram, filled, placed, word, solved, incorrect, onCell
 }
 
 const styles = StyleSheet.create({
-  progress: { color: colors.muted, fontSize: 15, fontWeight: '700' },
   board: { alignSelf: 'center', gap: cellGap, padding: boardPadding, borderRadius: 16, backgroundColor: stampColors.forest },
   boardRow: { flexDirection: 'row', gap: cellGap },
   block: { borderRadius: 4, backgroundColor: '#285145' },

@@ -18,7 +18,7 @@ export default function AnagramCatalogScreen() {
     {anagramLoadFailed && <Text accessibilityRole="alert" style={styles.error}>Частину прогресу анаграм не вдалося відновити.</Text>}
     {stampAlbums.map(album => {
       const { earned } = albumProgress(anagramWords, album.collections);
-      const count = `${earned} із ${album.collections.length} марок`;
+      const count = `${earned} з ${album.collections.length} розділів`;
       return <Pressable key={album.id} accessibilityRole="button" accessibilityLabel={`${album.title}. ${count}`}
         accessibilityHint="Відкрити колекцію анаграм"
         onPress={() => router.push({ pathname: '/anagrams/album/[id]', params: { id: album.id } })}
