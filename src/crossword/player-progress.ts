@@ -21,10 +21,11 @@ export type PlayerProgress = {
   retainedMedals: LeagueId[];
   legacyBadges: CollectionId[];
   chipWallet: ChipWallet;
+  mockNoAdsPurchased: boolean;
 };
 
 export function newPlayerProgress(progress: SavedProgress = {}): PlayerProgress {
-  return { version: 10, progress, anagramWords: {}, anagramHints: {}, retainedAccess: [], retainedMedals: [], legacyBadges: [], chipWallet: newChipWallet() };
+  return { version: 10, progress, anagramWords: {}, anagramHints: {}, retainedAccess: [], retainedMedals: [], legacyBadges: [], chipWallet: newChipWallet(), mockNoAdsPurchased: false };
 }
 
 function readLegacyScores(value: unknown): SavedProgress {
@@ -97,5 +98,6 @@ export function readPlayerProgress(raw: string | null): PlayerProgress {
     : version === 1 ? newChipWallet() : migrateChipWallet(document.coins);
   const anagramWords = readAnagramWords(document?.anagramWords);
   const anagramHints = readAnagramWords(document?.anagramHints);
-  return { version: 10, progress, retainedAccess, retainedMedals, legacyBadges, chipWallet, anagramWords, anagramHints };
+  const mockNoAdsPurchased = version === 10 && document.mockNoAdsPurchased === true;
+  return { version: 10, progress, retainedAccess, retainedMedals, legacyBadges, chipWallet, anagramWords, anagramHints, mockNoAdsPurchased };
 }

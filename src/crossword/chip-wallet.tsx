@@ -25,7 +25,7 @@ function formatCountdown(milliseconds: number) {
     .map(part => String(part).padStart(2, '0')).join(':');
 }
 
-export function ChipWalletPanel() {
+export function ChipWalletPanel({ onOpenShop }: { onOpenShop: () => void }) {
   const { chipWallet, claimChips, ready } = useProgress();
   const [now, setNow] = useState(Date.now);
   const [message, setMessage] = useState('');
@@ -96,6 +96,14 @@ export function ChipWalletPanel() {
       </View>
       <Text style={styles.detail}>Розв’яжи хоча б один кросворд за день, щоб продовжити серію.</Text>
     </View>
+    <Pressable accessibilityRole="button" onPress={onOpenShop}
+      style={({ pressed }) => [styles.shopLink, pressed && common.pressed]}>
+      <View style={styles.shopCopy}>
+        <Text style={styles.sectionTitle}>Магазин</Text>
+        <Text style={styles.detail}>Фішки за перегляд реклами</Text>
+      </View>
+      <Text aria-hidden style={styles.shopArrow}>›</Text>
+    </Pressable>
     {!!message && <Text accessibilityLiveRegion="polite" style={styles.message}>{message}</Text>}
   </View>;
 }
@@ -133,5 +141,8 @@ const styles = StyleSheet.create({
   reward: { color: colors.ink, fontSize: 12, fontWeight: '800', flexShrink: 1 },
   streakButton: { minHeight: 42, justifyContent: 'center', borderRadius: 9, backgroundColor: colors.yellow, paddingHorizontal: 9 },
   streakButtonText: { color: '#503511', fontSize: 12, fontWeight: '900' },
+  shopLink: { flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: 57, padding: 12, borderRadius: 16, backgroundColor: colors.lavender },
+  shopCopy: { flex: 1, gap: 2 },
+  shopArrow: { color: colors.darkPurple, fontSize: 24, fontWeight: '800' },
   message: { color: colors.darkPurple, fontSize: 13, fontWeight: '700' },
 });

@@ -11,7 +11,7 @@ export default function ChipsScreen() {
         <IconButton label="Назад" icon="‹" onPress={() => router.canGoBack() ? router.back() : router.replace('/')} />
         <Mark size={32} />
       </View>
-      <ChipWalletPanel />
+      <ChipWalletPanel onOpenShop={() => router.push('/shop')} />
     </ScrollView>
   </Frame>;
 }

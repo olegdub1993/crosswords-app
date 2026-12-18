@@ -32,6 +32,11 @@ export default function ProfileScreen() {
         <Text style={styles.achievementsTitle}>Досягнення</Text>
         <Text aria-hidden style={styles.arrow}>›</Text>
       </Pressable>
+      <Pressable accessibilityRole="button" onPress={() => router.push('/shop')}
+        style={({ pressed }) => [styles.achievements, pressed && common.pressed]}>
+        <Text style={styles.achievementsTitle}>Магазин</Text>
+        <Text aria-hidden style={styles.arrow}>›</Text>
+      </Pressable>
       {error && <Text accessibilityRole="alert" style={styles.error}>На цьому пристрої не вдалося зберегти або відновити прогрес.</Text>}
     </ScrollView>
   </Frame>;

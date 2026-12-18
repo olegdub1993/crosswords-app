@@ -1,3 +1,4 @@
+import { router } from 'expo-router';
 import { SymbolView } from 'expo-symbols';
 import { Modal, Pressable, ScrollView, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 
@@ -37,7 +38,10 @@ export function HintMenu({ dialog, progress, wallet, revealable, selected, onClo
     <View style={styles.backdrop}>
       <View accessibilityViewIsModal style={[styles.sheet, { maxHeight: height - 32 }]}>
         <ScrollView contentContainerStyle={styles.content} bounces={false} keyboardShouldPersistTaps="handled">
-          {dialog === 'wallet' ? <ChipWalletPanel /> : <>
+          {dialog === 'wallet' ? <ChipWalletPanel onOpenShop={() => {
+            onClose();
+            router.push('/shop');
+          }} /> : <>
             <View style={styles.heading}>
               <Text accessibilityRole="header" style={styles.title}>{dialog === 'confirm-word' ? 'Відкрити слово?' : 'Підказки'}</Text>
               <ChipBalance balance={wallet.balance} />
@@ -51,7 +55,7 @@ export function HintMenu({ dialog, progress, wallet, revealable, selected, onClo
             </> : <>
               <Pressable accessibilityRole="button" onPress={onWallet}
                 style={({ pressed }) => [styles.walletLink, pressed && common.pressed]}>
-                <Text style={styles.walletText}>{wallet.rechargeAt > Date.now() ? 'Фішки й серія' : 'Забрати фішки'}</Text>
+                <Text style={styles.walletText}>Фішки й серія</Text>
                 <Text aria-hidden style={styles.arrow}>›</Text>
               </Pressable>
               {hintOptions.map(option => {

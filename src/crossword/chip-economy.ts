@@ -6,6 +6,7 @@ export const rechargeInterval = 6 * 60 * 60 * 1000;
 export const streakLength = 3;
 export const streakReward = 30;
 export const startingChips = 50;
+export const rewardedAdChips = 20;
 
 const millisecondsPerDay = 24 * 60 * 60 * 1000;
 
@@ -77,6 +78,11 @@ export function claimChipReward(wallet: ChipWallet, reward: ChipReward, now: num
     if (!Number.isSafeInteger(wallet.balance + streakReward)) return;
     return { ...wallet, balance: wallet.balance + streakReward, pendingStreakRewards: wallet.pendingStreakRewards - 1 };
   }
+}
+
+export function creditRewardedAd(wallet: ChipWallet): ChipWallet | undefined {
+  const balance = wallet.balance + rewardedAdChips;
+  return Number.isSafeInteger(balance) ? { ...wallet, balance } : undefined;
 }
 
 export function formatChips(amount: number) {

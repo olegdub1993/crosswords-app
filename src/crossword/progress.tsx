@@ -4,7 +4,7 @@ import type { AnagramWords } from '@/anagrams/album';
 import { exhibitByVowelPuzzle } from '@/vowels/gallery';
 import { anagramHintPrice, findPlayableAnagram, recordAnagramWord, restoreLegacyAnagramWords } from '@/anagrams/progress';
 
-import { claimChipReward, recordSolvedDay, type ChipReward, type ChipWallet } from './chip-economy';
+import { claimChipReward, creditRewardedAd, recordSolvedDay, type ChipReward, type ChipWallet } from './chip-economy';
 import { getHintOffer, prepareHint, type HintKind } from './hints';
 import { newPlayerProgress, readPlayerProgress, type PlayerProgress } from './player-progress';
 import { archivedPuzzles, earnedBadge, earnedMedal, emptyProgress, findSolvedWords, getLeaguesProgress, isPuzzleComplete, leagues, type CollectionId, type EarnedBadge, type EarnedMedal, type League, type LeagueProgress, type PlayablePuzzle, type Progress, type SavedProgress } from './puzzles';
@@ -17,6 +17,15 @@ type Preview = { title: string; progress: SavedProgress; anagramWords?: AnagramW
 type RevealResult = { status: 'revealed'; keys: string[]; awards?: PuzzleAwards } | { status: 'unchanged' | 'no-chips' | 'storage-error' };
 
 type AnagramHintResult = 'revealed' | 'no-chips' | 'storage-error' | 'unavailable';
+type ClaimResult = 'claimed' | 'unavailable' | 'storage-error';
+
+export type MockRewardedAd = {
+  completesAt: number;
+  claim: () => ClaimResult;
+  cancel: () => void;
+};
+
+export const mockAdDuration = 5000;
 
 const ProgressContext = createContext<{
   ready: boolean;
@@ -31,7 +40,10 @@ const ProgressContext = createContext<{
   revealAnagramHint: (id: string, wordId: string) => AnagramHintResult;
   anagramLoadFailed: boolean;
   completeAnagramWord: (id: string, wordId: string) => number | false;
-  claimChips: (reward: ChipReward) => 'claimed' | 'unavailable' | 'storage-error';
+  claimChips: (reward: ChipReward) => ClaimResult;
+  mockNoAdsPurchased: boolean;
+  beginMockRewardedAd: () => MockRewardedAd | undefined;
+  buyMockNoAds: () => 'purchased' | 'unavailable' | 'storage-error';
   previewTitle: string | null;
   setPreview: (scenario: Preview | null) => void;
   visit: (puzzle: PlayablePuzzle) => void;
@@ -48,6 +60,7 @@ export function ProgressProvider({ children }: PropsWithChildren) {
   const [error, setError] = useState(false);
   const [anagramLoadFailed, setAnagramLoadFailed] = useState(false);
   const didLoadPlayer = useRef(false);
+  const activeMockAd = useRef<MockRewardedAd | null>(null);
 
   useEffect(() => {
     let active = true;
@@ -72,6 +85,7 @@ export function ProgressProvider({ children }: PropsWithChildren) {
 
   const setPreview = useCallback((scenario: Preview | null) => {
     if (!__DEV__) return;
+    activeMockAd.current?.cancel();
     preview.current = scenario ? {
       player: { ...newPlayerProgress(scenario.progress), anagramWords: scenario.anagramWords ?? {} },
       lastPlayed: 0,
@@ -195,7 +209,41 @@ export function ProgressProvider({ children }: PropsWithChildren) {
     return persist({ ...current, chipWallet }, true) ? 'claimed' : 'storage-error';
   }
 
-  const { progress, retainedAccess, retainedMedals, legacyBadges, chipWallet } = player;
+  function beginMockRewardedAd(): MockRewardedAd | undefined {
+    if (!ready || activeMockAd.current || (!preview.current && !didLoadPlayer.current)) return;
+    const session = preview.current ?? live.current;
+    const completesAt = Date.now() + mockAdDuration;
+    const ad: MockRewardedAd = {
+      completesAt,
+      claim() {
+        if (activeMockAd.current !== ad || Date.now() < completesAt ||
+          session !== (preview.current ?? live.current)) return 'unavailable';
+        const current = session.player;
+        const chipWallet = creditRewardedAd(current.chipWallet);
+        if (!chipWallet) {
+          ad.cancel();
+          return 'unavailable';
+        }
+        if (!persist({ ...current, chipWallet }, true)) return 'storage-error';
+        ad.cancel();
+        return 'claimed';
+      },
+      cancel() {
+        if (activeMockAd.current === ad) activeMockAd.current = null;
+      },
+    };
+    activeMockAd.current = ad;
+    return ad;
+  }
+
+  function buyMockNoAds() {
+    if (!ready || (!preview.current && !didLoadPlayer.current)) return 'unavailable';
+    const current = (preview.current ?? live.current).player;
+    if (current.mockNoAdsPurchased) return 'purchased';
+    return persist({ ...current, mockNoAdsPurchased: true }, true) ? 'purchased' : 'storage-error';
+  }
+
+  const { progress, retainedAccess, retainedMedals, legacyBadges, chipWallet, mockNoAdsPurchased } = player;
   const leagueProgress = getLeaguesProgress(progress, retainedAccess, retainedMedals);
   const archivePoints = archivedPuzzles.reduce((total, puzzle) => {
     const saved = progress[puzzle.id];
@@ -203,7 +251,7 @@ export function ProgressProvider({ children }: PropsWithChildren) {
   }, 0);
   const totalPoints = leagueProgress.reduce((total, standing) => total + standing.points, archivePoints);
   return <ProgressContext.Provider value={{
-    ready, error: previewTitle === null && error, progress, leagueProgress, legacyBadges, totalPoints, chipWallet, claimChips,
+    ready, error: previewTitle === null && error, progress, leagueProgress, legacyBadges, totalPoints, chipWallet, claimChips, mockNoAdsPurchased, beginMockRewardedAd, buyMockNoAds,
     anagramWords: player.anagramWords, anagramHints: player.anagramHints, anagramLoadFailed: previewTitle === null && anagramLoadFailed,
     completeAnagramWord, revealAnagramHint,
     previewTitle, setPreview, visit, updateLetter, reveal,
