@@ -4,7 +4,7 @@ import { AccessibilityInfo, Animated, Platform, Pressable, ScrollView, StyleShee
 
 import { formatChips } from './chip-economy';
 import { ChipBalance } from './chip-wallet';
-import { colors, common, Frame, HintButton, IconButton, WordProgress } from './design';
+import { colors, common, Frame, HintButton, IconButton, SolvedBadge, WordProgress } from './design';
 import { HintMenu, type HintDialog } from './hint-menu';
 import { getRevealableCells, type HintKind } from './hints';
 import { type PuzzleAwards, useProgress } from './progress';
@@ -39,7 +39,7 @@ export function PuzzleGame({ puzzle, collection, league }: PuzzleGameProps) {
   const [hintDialog, setHintDialog] = useState<HintDialog | null>(null);
   const hintApplied = useRef(false);
   const [awards, setAwards] = useState<PuzzleAwards>();
-  const [resultMode, setResultMode] = useState<'celebrate' | 'review' | null>(null);
+  const [showResult, setShowResult] = useState(false);
   const [reduceMotion, setReduceMotion] = useState(true);
   const [cellScales] = useState(() => Object.fromEntries(
     Object.keys(puzzle.cells).map(key => [key, new Animated.Value(1)]),
@@ -140,7 +140,7 @@ export function PuzzleGame({ puzzle, collection, league }: PuzzleGameProps) {
   function finish(completedAwards: PuzzleAwards) {
     setAwards(completedAwards);
     vertical.current?.scrollTo({ y: 0, animated: false });
-    setResultMode('celebrate');
+    setShowResult(true);
   }
 
   function enter(key: string, letter: string) {
@@ -237,7 +237,7 @@ export function PuzzleGame({ puzzle, collection, league }: PuzzleGameProps) {
   );
 
   function continuePlaying() {
-    setResultMode(null);
+    setShowResult(false);
     if (!nextPuzzle) {
       goBack();
       return;
@@ -276,10 +276,10 @@ export function PuzzleGame({ puzzle, collection, league }: PuzzleGameProps) {
               const cell = puzzle.cells[key];
               const size = { width: cellSize - cellGap, height: cellSize - cellGap };
               if (!cell) return <View key={key} style={[styles.block, size]} />;
-              const active = !won && key === selected;
-              const inWord = !won && activeWord.cells.includes(key);
-              const revealed = saved.revealed.includes(key);
               const solved = won || solvedCells.has(key);
+              const active = !solved && key === selected;
+              const inWord = !solved && activeWord.cells.includes(key);
+              const revealed = saved.revealed.includes(key);
               const letter = saved.letters[key];
               return <AnimatedCell key={key} accessibilityRole="button" accessibilityState={{ selected: active, disabled: won }}
                 accessibilityLabel={`Рядок ${row + 1}, клітинка ${col + 1}${cell.number ? ', слово ' + cell.number : ''}, ${letter || 'порожньо'}`}
@@ -294,14 +294,8 @@ export function PuzzleGame({ puzzle, collection, league }: PuzzleGameProps) {
           </View>,
         )}
       </View>
+      {won && <SolvedBadge />}
     </ScrollView>
-    {won && <View style={styles.resultBar}>
-      <Text style={styles.resultStatus}>✓ Розгадано</Text>
-      <Pressable accessibilityRole="button" onPress={() => setResultMode('review')}
-        style={({ pressed }) => [styles.resultButton, pressed && common.pressed]}>
-        <Text style={styles.resultButtonText}>Результат</Text>
-      </Pressable>
-    </View>}
     {!won && <View style={styles.playPanel}>
       <View style={styles.clue}>
         <IconButton label="Попереднє слово" icon="‹" onPress={() => page(-1)} style={styles.clueButton} />
@@ -319,17 +313,16 @@ export function PuzzleGame({ puzzle, collection, league }: PuzzleGameProps) {
         </View>)}
       </View>
     </View>}
-    {won && resultMode && <PuzzleResult awards={awards}
-      newlySolved={resultMode === 'celebrate'} reduceMotion={reduceMotion}
+    {won && showResult && <PuzzleResult awards={awards} newlySolved reduceMotion={reduceMotion}
       continueLabel={nextPuzzle ? 'Наступний кросворд →' : collection ? 'До колекції →' : 'До кросвордів →'}
-      onClose={() => setResultMode(null)} onContinue={continuePlaying}
+      onClose={() => setShowResult(false)} onContinue={continuePlaying}
       onOpenCollection={() => {
         if (!('leagueId' in puzzle)) return;
-        setResultMode(null);
+        setShowResult(false);
         router.dismissTo({ pathname: '/collection/[id]', params: { id: puzzle.collectionId, league: puzzle.leagueId } });
       }}
       onOpenLeague={id => {
-        setResultMode(null);
+        setShowResult(false);
         router.replace({ pathname: '/league/[id]', params: { id } });
       }} />}
     {hintDialog && !won && <HintMenu dialog={hintDialog} progress={saved} wallet={chipWallet}
@@ -381,8 +374,4 @@ const styles = StyleSheet.create({
   key: { flex: 1, backgroundColor: colors.white, minHeight: 43, borderRadius: 5, borderBottomWidth: 2, borderBottomColor: '#D1BEDF', alignItems: 'center', justifyContent: 'center' },
   erase: { backgroundColor: '#D9C5F4', flex: 1.3 },
   keyText: { color: colors.ink, fontSize: 16, fontWeight: '900' },
-  resultBar: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8, marginHorizontal: 14, marginBottom: 10, borderRadius: 14, paddingHorizontal: 12, backgroundColor: '#D4F2DF' },
-  resultStatus: { color: '#315743', fontSize: 14, fontWeight: '800' },
-  resultButton: { minHeight: 44, justifyContent: 'center', paddingHorizontal: 6 },
-  resultButtonText: { color: colors.darkPurple, fontSize: 14, fontWeight: '900' },
 });

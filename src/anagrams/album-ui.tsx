@@ -84,34 +84,51 @@ export function Stamp({ id, completed, total, size, locked = false, showMark = t
   </View>;
 }
 
-export function StampPopup({ collection, completed, title, onClose, onContinue, children }: PropsWithChildren<{
-  collection: StampCollection; completed: number; title: string; onClose: () => void; onContinue?: () => void;
+export function AlbumPopup({ title, artwork, primary, dismissLabel, onClose, children }: PropsWithChildren<{
+  title: string;
+  artwork: ReactNode;
+  primary: { label: string; onPress: () => void };
+  dismissLabel?: string;
+  onClose: () => void;
 }>) {
   const { height } = useWindowDimensions();
 
   return <Modal transparent animationType="fade" onRequestClose={onClose}>
     <View style={styles.popupBackdrop}>
       <View accessibilityViewIsModal onAccessibilityEscape={onClose} style={[styles.popup, { maxHeight: height - 32 }]}>
-        <ScrollView style={styles.popupBody} contentContainerStyle={styles.popupContent} bounces={false}>
-          <View style={styles.popupArt}>
-            <Stamp id={collection.id} completed={completed} total={collection.puzzles.length} size={156} showMark={false} />
-          </View>
-          <Text accessibilityRole="header" style={styles.popupTitle}>{title}</Text>
+        <ScrollView key={title} style={styles.popupBody} contentContainerStyle={styles.popupContent} bounces={false}>
+          {artwork}
+          <Text accessibilityRole="header" accessibilityLiveRegion="polite" style={styles.popupTitle}>{title}</Text>
           {children}
         </ScrollView>
         <View style={styles.popupActions}>
-          <Pressable accessibilityRole="button" onPress={onContinue ?? onClose}
+          <Pressable accessibilityRole="button" onPress={primary.onPress}
             style={({ pressed }) => [common.button, pressed && common.pressed]}>
-            <Text style={common.buttonText}>{onContinue ? 'До розділу' : 'Закрити'}</Text>
+            <Text style={common.buttonText}>{primary.label}</Text>
           </Pressable>
-          {onContinue && <Pressable accessibilityRole="button" onPress={onClose}
+          {dismissLabel && <Pressable accessibilityRole="button" onPress={onClose}
             style={({ pressed }) => [styles.popupSecondary, pressed && common.pressed]}>
-            <Text style={styles.popupSecondaryText}>До сітки</Text>
+            <Text style={styles.popupSecondaryText}>{dismissLabel}</Text>
           </Pressable>}
         </View>
       </View>
     </View>
   </Modal>;
+}
+
+export function StampPreview({ collection, completed }: { collection: StampCollection; completed: number }) {
+  return <View style={styles.popupArt}>
+    <Stamp id={collection.id} completed={completed} total={collection.puzzles.length} size={156} showMark={false} />
+  </View>;
+}
+
+export function StampPopup({ collection, completed, title, onClose, children }: PropsWithChildren<{
+  collection: StampCollection; completed: number; title: string; onClose: () => void;
+}>) {
+  return <AlbumPopup title={title} artwork={<StampPreview collection={collection} completed={completed} />}
+    primary={{ label: 'Закрити', onPress: onClose }} onClose={onClose}>
+    {children}
+  </AlbumPopup>;
 }
 
 export function SectionLockIcon({ size = 12, color = colors.darkPurple }: { size?: number; color?: string }) {

@@ -179,6 +179,19 @@ export function WordProgress({ completed, total, filledColor = colors.purple, em
   </View>;
 }
 
+export function SolvedBadge() {
+  return <View style={styles.solvedBadge}>
+    <View aria-hidden style={styles.solvedBadgeArt}>
+      <View style={[styles.solvedConfetti, styles.solvedConfettiTop]} />
+      <View style={[styles.solvedConfetti, styles.solvedConfettiBottom]} />
+      <View style={styles.solvedBadgeSeal}>
+        <Text allowFontScaling={false} style={styles.solvedBadgeCheck}>✓</Text>
+      </View>
+    </View>
+    <Text style={styles.solvedBadgeText}>Розгадано!</Text>
+  </View>;
+}
+
 export const common = StyleSheet.create({
   button: { minHeight: 46, paddingHorizontal: 16, paddingVertical: 10, borderRadius: 14, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.purple, flexDirection: 'row', gap: 10 },
   buttonText: { color: colors.white, fontSize: 15, fontWeight: '800' },
@@ -210,5 +223,16 @@ const styles = StyleSheet.create({
   icon: { color: colors.ink, fontSize: 25, fontWeight: '700', lineHeight: 31 },
   wordProgress: { flexDirection: 'row', height: 5, gap: 4, marginBottom: 1 },
   wordProgressSegment: { flex: 1, borderRadius: 4 },
+  solvedBadge: { alignSelf: 'center', maxWidth: '100%', flexDirection: 'row', alignItems: 'center', gap: 6 },
+  solvedBadgeArt: { width: 64, height: 52, justifyContent: 'center', alignItems: 'center' },
+  solvedBadgeSeal: {
+    width: 48, height: 48, borderRadius: 24, borderWidth: 3, borderColor: tones.mint.detail,
+    alignItems: 'center', justifyContent: 'center', backgroundColor: tones.mint.paper,
+  },
+  solvedBadgeCheck: { color: tones.mint.dark, fontSize: 26, fontWeight: '900', includeFontPadding: false },
+  solvedConfetti: { position: 'absolute', backgroundColor: tones.yellow.art, borderRadius: 2 },
+  solvedConfettiTop: { width: 6, height: 6, top: 4, right: 3, transform: [{ rotate: '30deg' }] },
+  solvedConfettiBottom: { width: 5, height: 5, bottom: 8, left: 2, transform: [{ rotate: '-22deg' }] },
+  solvedBadgeText: { flexShrink: 1, color: tones.mint.dark, fontSize: 19, fontWeight: '900' },
   dim: { opacity: 0.45 },
 });

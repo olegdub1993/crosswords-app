@@ -31,8 +31,8 @@ export default function AnagramScreen() {
   </View>;
 
   if (ready && entry && section && !section.lock) {
-    return <AnagramGame key={entry.anagram.id} anagram={entry.anagram} heading={heading} onBack={backToCollection}
-      hasNext={!!next} onContinue={continuePlaying} earnedStamp={section.earned ? entry.collection : undefined} />;
+    return <AnagramGame key={entry.anagram.id} anagram={entry.anagram} section={section} heading={heading} onBack={backToCollection}
+      hasNext={!!next} onContinue={continuePlaying} />;
   }
 
   return <AlbumFrame backLabel={entry ? 'До розділу' : 'До колекцій анаграм'} onBack={backToCollection}>

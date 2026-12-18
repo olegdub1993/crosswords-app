@@ -4,10 +4,10 @@ import { Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-na
 import { formatChips } from '@/crossword/chip-economy';
 import { ChipIcon } from '@/crossword/chip-wallet';
 import { useProgress } from '@/crossword/progress';
-import { colors, common, HintButton, tones, WordProgress } from '@/crossword/design';
+import { colors, common, HintButton, SolvedBadge, tones, WordProgress } from '@/crossword/design';
 
-import type { StampCollection } from './album';
-import { AlbumFrame, stampColors, StampPopup } from './album-ui';
+import type { AlbumSection } from './album';
+import { AlbumFrame, AlbumPopup, StampMeter, StampPreview, stampColors } from './album-ui';
 import type { Anagram, AnagramWord } from './data';
 import { anagramHintPrice } from './progress';
 
@@ -36,19 +36,21 @@ function getTiles(word: AnagramWord | undefined, filled: ReadonlyMap<string, str
   return tiles;
 }
 
-export function AnagramGame({ anagram, heading, onBack, onContinue, hasNext, earnedStamp }: {
-  anagram: Anagram; heading: ReactNode; onBack: () => void; onContinue: () => void; hasNext: boolean; earnedStamp?: StampCollection;
+export function AnagramGame({ anagram, section, heading, onBack, onContinue, hasNext }: {
+  anagram: Anagram; section: AlbumSection; heading: ReactNode; onBack: () => void; onContinue: () => void; hasNext: boolean;
 }) {
   const { anagramWords, anagramHints, completeAnagramWord, revealAnagramHint } = useProgress();
   const solved = new Set(anagramWords[anagram.id]);
   const [reward, setReward] = useState(0);
-  const [stampDismissed, setStampDismissed] = useState(false);
+  const [resultStep, setResultStep] = useState<'result' | 'stamp' | 'closed'>('result');
   const openWords = anagram.words.filter(word => !solved.has(word.id));
   const [attempt, setAttempt] = useState(() => startAttempt(openWords[0]?.id));
   const currentAttempt = useRef(attempt);
   const word = openWords.find(item => item.id === attempt.wordId);
   const won = openWords.length === 0;
-  const newStamp = won && reward > 0 && !stampDismissed ? earnedStamp : undefined;
+  const showingStamp = resultStep === 'stamp';
+  const stampPending = section.earned && resultStep === 'result';
+  const continueLabel = hasNext ? 'Наступна сторінка' : 'До розділу';
   const hintPurchased = !!word && anagramHints[anagram.id]?.includes(word.id);
 
   const filled = new Map<string, string>();
@@ -111,6 +113,10 @@ export function AnagramGame({ anagram, heading, onBack, onContinue, hasNext, ear
     });
   }
 
+  function closeResult() {
+    setResultStep(stampPending ? 'stamp' : 'closed');
+  }
+
   return <>
     <AlbumFrame backLabel="До розділу" onBack={onBack} toolbarAction={word && <HintButton
       expanded={attempt.hintVisible} price={hintPurchased ? undefined : anagramHintPrice} onPress={toggleHint} />}>
@@ -150,18 +156,29 @@ export function AnagramGame({ anagram, heading, onBack, onContinue, hasNext, ear
         </>}
       </>}
       {won && <>
-        <Text accessibilityLiveRegion="polite" style={styles.success}>Усі слова розв’язано!</Text>
-        {reward > 0 && <View style={styles.reward}><ChipIcon /><Text style={styles.rewardText}>+{formatChips(reward)} до балансу</Text></View>}
+        <SolvedBadge />
         <Pressable accessibilityRole="button" onPress={onContinue}
           style={({ pressed }) => [common.button, pressed && common.pressed]}>
-          <Text style={common.buttonText}>{hasNext ? 'Наступна сторінка' : 'До розділу'}</Text>
+          <Text style={common.buttonText}>{continueLabel}</Text>
         </Pressable>
       </>}
     </AlbumFrame>
-    {newStamp && <StampPopup collection={newStamp} completed={newStamp.puzzles.length} title="Марку здобуто!"
-      onClose={() => setStampDismissed(true)} onContinue={onBack}>
-      <Text style={styles.stampRewardName}>{newStamp.title}</Text>
-    </StampPopup>}
+    {won && reward > 0 && resultStep !== 'closed' && <AlbumPopup
+      title={showingStamp ? 'Марку здобуто!' : 'Розв’язано!'}
+      artwork={showingStamp ? <StampPreview collection={section.collection} completed={section.completed} />
+        : <View aria-hidden style={styles.resultIcon}><Text style={styles.resultCheck}>✓</Text></View>}
+      primary={showingStamp ? { label: 'До розділу', onPress: onBack }
+        : stampPending ? { label: 'Переглянути марку', onPress: closeResult }
+        : { label: continueLabel, onPress: onContinue }}
+      dismissLabel={stampPending ? undefined : 'До сітки'} onClose={closeResult}>
+      {showingStamp ? <Text style={styles.stampRewardName}>{section.collection.title}</Text> : <>
+        <View style={styles.reward}><ChipIcon /><Text style={styles.rewardText}>+{formatChips(reward)} до балансу</Text></View>
+        <View style={styles.resultProgress}>
+          <Text style={styles.resultProgressText}>У розділі пройдено {section.completed} із {section.total} сторінок</Text>
+          <StampMeter completed={section.completed} total={section.total} />
+        </View>
+      </>}
+    </AlbumPopup>}
   </>;
 }
 
@@ -223,8 +240,11 @@ const styles = StyleSheet.create({
   bankTile: { backgroundColor: tones.yellow.paper, borderColor: tones.yellow.art, borderWidth: 1, borderBottomWidth: 3 },
   tileLetter: { color: colors.ink, fontSize: 24, fontWeight: '900' },
   error: { color: '#9A303E', fontSize: 15, fontWeight: '600' },
+  resultIcon: { width: 46, height: 46, alignItems: 'center', justifyContent: 'center', borderRadius: 14, backgroundColor: stampColors.mint },
+  resultCheck: { color: stampColors.forest, fontSize: 27, fontWeight: '900' },
+  resultProgress: { alignSelf: 'stretch', gap: 7, padding: 12, borderRadius: 12, backgroundColor: colors.white },
+  resultProgressText: { color: stampColors.forest, fontSize: 13, fontWeight: '800', textAlign: 'center' },
   reward: { flexDirection: 'row', alignItems: 'center', gap: 8, padding: 10, borderRadius: 10, backgroundColor: tones.yellow.detail },
   rewardText: { color: tones.yellow.dark, fontSize: 14, fontWeight: '800' },
-  success: { color: tones.mint.dark, fontSize: 18, fontWeight: '800' },
   stampRewardName: { color: stampColors.forest, fontSize: 16, fontWeight: '800', textAlign: 'center' },
 });
