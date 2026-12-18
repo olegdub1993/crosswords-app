@@ -94,7 +94,7 @@ export default function AchievementsScreen() {
             earned={getExhibitionProgress(exhibition, progress).earned} onPress={() =>
               router.push({ pathname: '/vowel-exhibitions/[id]', params: { id: exhibition.id } })} />)}
         </View>
-        <View style={styles.section}>
+        {puzzleBadges.length > 0 && <View style={styles.section}>
           <Text accessibilityRole="header" style={styles.sectionTitle}>Бейджі за головоломки</Text>
           {puzzleBadges.map(({ id, title }) => <View key={id} style={styles.medalRow}>
             <View aria-hidden style={[styles.puzzleBadgeIcon, { backgroundColor: tones.mint.paper, borderColor: tones.mint.art }]}>
@@ -105,8 +105,7 @@ export default function AchievementsScreen() {
               <Text style={styles.status}>{title} · Здобуто</Text>
             </View>
           </View>)}
-          {puzzleBadges.length === 0 && <Text style={styles.empty}>Пройди стартову добірку «Додай голосні», щоб здобути бейдж.</Text>}
-        </View>
+        </View>}
       </> : <ActivityIndicator accessibilityLabel="Завантажуємо досягнення" color={colors.purple} />}
     </ScrollView>
     {medalDetails && <MedalDetails standing={medalDetails} onClose={() => setSelectedMedal(null)} />}

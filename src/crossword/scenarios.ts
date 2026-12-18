@@ -2,7 +2,7 @@ import type { Href } from 'expo-router';
 
 import { sectionUnlockPages, stampAlbums, stampSketchPages, type AnagramWords, type StampAlbum } from '@/anagrams/album';
 import type { Anagram } from '@/anagrams/data';
-import { galleryTitle, vowelExhibitions } from '@/vowels/gallery-catalog';
+import { galleryTitle, vowelExhibitions, type VowelExhibition } from '@/vowels/gallery-catalog';
 
 import { allCrosswords, findVowelPuzzle, leagues, type League, type LeagueId, type SavedProgress } from './puzzles';
 
@@ -127,9 +127,24 @@ function stampAlbumScenarios(album: StampAlbum, rewardTitle: string): Scenario[]
 }
 
 const [cityAlbum, atticAlbum] = stampAlbums;
-const [inventionExhibition] = vowelExhibitions;
-const [firstExhibit] = inventionExhibition.exhibits;
-const finalExhibitPuzzle = firstExhibit.puzzles.at(-1)!;
+
+function exhibitionScenarios(exhibition: VowelExhibition): Scenario[] {
+  const [first] = exhibition.exhibits;
+  const finalPuzzle = first.puzzles.at(-1)!;
+  return [
+    {
+      title: `${exhibition.title} · одна літера до першого експоната`,
+      destination: { pathname: '/vowels/[id]', params: { id: finalPuzzle.id } },
+      completed: first.puzzles.slice(0, -1).map(({ id }) => id),
+      finalPuzzleId: finalPuzzle.id,
+    },
+    {
+      title: `${exhibition.title} · усі ${exhibition.exhibits.length} експонатів`,
+      destination: { pathname: '/vowel-exhibitions/[id]', params: { id: exhibition.id } },
+      completed: exhibition.exhibits.flatMap(exhibit => exhibit.puzzles.map(({ id }) => id)),
+    },
+  ];
+}
 
 export const scenarioGroups: { title: string; scenarios: Scenario[] }[] = [
   {
@@ -143,22 +158,7 @@ export const scenarioGroups: { title: string; scenarios: Scenario[] }[] = [
   },
   { title: cityAlbum.title, scenarios: stampAlbumScenarios(cityAlbum, 'панорама міста') },
   { title: atticAlbum.title, scenarios: stampAlbumScenarios(atticAlbum, 'ілюстрація горища') },
-  {
-    title: galleryTitle,
-    scenarios: [
-      {
-        title: 'Перший експонат · одна літера до нагороди',
-        destination: { pathname: '/vowels/[id]', params: { id: finalExhibitPuzzle.id } },
-        completed: firstExhibit.puzzles.slice(0, -1).map(({ id }) => id),
-        finalPuzzleId: finalExhibitPuzzle.id,
-      },
-      {
-        title: 'Усі 10 експонатів · повна виставка',
-        destination: { pathname: '/vowel-exhibitions/[id]', params: { id: inventionExhibition.id } },
-        completed: inventionExhibition.exhibits.flatMap(exhibit => exhibit.puzzles.map(({ id }) => id)),
-      },
-    ],
-  },
+  { title: galleryTitle, scenarios: vowelExhibitions.flatMap(exhibitionScenarios) },
   {
     title: 'Бейджі в досягненнях',
     scenarios: [

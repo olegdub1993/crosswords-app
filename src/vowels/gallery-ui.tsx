@@ -18,6 +18,16 @@ const art = {
   compass: require('../../assets/vowel-gallery/compass.jpg'),
   'steam-engine': require('../../assets/vowel-gallery/steam-engine.jpg'),
   orrery: require('../../assets/vowel-gallery/orrery.jpg'),
+  'glass-castle': require('../../assets/vowel-gallery/miniature-worlds.jpg'),
+  'little-garden': require('../../assets/vowel-gallery/little-garden.jpg'),
+  'mountain-village': require('../../assets/vowel-gallery/mountain-village.jpg'),
+  'lighthouse-island': require('../../assets/vowel-gallery/lighthouse-island.jpg'),
+  'town-square': require('../../assets/vowel-gallery/town-square.jpg'),
+  'coral-kingdom': require('../../assets/vowel-gallery/coral-kingdom.jpg'),
+  'snow-globe': require('../../assets/vowel-gallery/snow-globe.jpg'),
+  'dinosaur-island': require('../../assets/vowel-gallery/dinosaur-island.jpg'),
+  'moon-base': require('../../assets/vowel-gallery/moon-base.jpg'),
+  'firefly-forest': require('../../assets/vowel-gallery/firefly-forest.jpg'),
 } satisfies Record<ExhibitId, number>;
 
 const exhibitionArt = {
@@ -26,9 +36,12 @@ const exhibitionArt = {
     hall: require('../../assets/vowel-gallery/invention-hall.jpg'),
     color: '#482546',
   },
+  'miniature-worlds': {
+    cover: art['glass-castle'],
+    hall: require('../../assets/vowel-gallery/miniature-hall.jpg'),
+    color: '#233E5A',
+  },
 } satisfies Record<VowelExhibition['id'], { cover: number; hall: number; color: string }>;
-
-const upcomingCover = require('../../assets/vowel-gallery/miniature-worlds.jpg');
 
 export const galleryStyles = StyleSheet.create({
   title: { color: colors.ink, fontSize: 30, fontWeight: '900', letterSpacing: -0.8 },
@@ -36,21 +49,19 @@ export const galleryStyles = StyleSheet.create({
   error: { color: '#9A303E', fontSize: 14 },
 });
 
-export function ExhibitionCover({ exhibition, earned = 0, onPress, upcoming = false }: {
-  exhibition?: VowelExhibition;
+export function ExhibitionCover({ exhibition, earned = 0, onPress }: {
+  exhibition: VowelExhibition;
   earned?: number;
   onPress?: () => void;
-  upcoming?: boolean;
 }) {
-  if (!exhibition && !upcoming) return null;
-  const title = exhibition?.title ?? 'Мініатюрні світи';
-  const artwork = exhibition ? exhibitionArt[exhibition.id] : { cover: upcomingCover, color: '#233E5A' };
-  const status = exhibition ? `${earned} із ${exhibition.exhibits.length} експонатів` : 'Згодом';
+  const { title, id } = exhibition;
+  const artwork = exhibitionArt[id];
+  const status = `${earned} із ${exhibition.exhibits.length} експонатів`;
   const face = <>
     <View style={styles.coverCopy}>
       <Text accessibilityRole={onPress ? undefined : 'header'} style={styles.coverTitle}>{title}</Text>
       <View style={styles.coverMeta}>
-        <Text style={[styles.coverCount, upcoming && styles.upcomingCount]}>{status}</Text>
+        <Text style={styles.coverCount}>{status}</Text>
         {onPress && <Text aria-hidden style={styles.coverArrow}>→</Text>}
       </View>
     </View>
@@ -73,28 +84,29 @@ export function ExhibitCard({ section, onPress, viewing = false }: {
   const status = earned ? (viewing ? '✓ Здобуто' : '✓ Пройдено')
     : viewing ? 'Ще не здобуто' : lock ? 'Розділ закрито' : `${completed} із ${total}`;
   const caption = lock && !viewing ? `До відкриття · ${lock.completed} із ${exhibitUnlockCount}` : undefined;
-  const rowStyle = [styles.card, { backgroundColor: tone.paper, borderColor: tone.art }];
+  const cardStyle = [styles.card, { backgroundColor: tone.paper, borderColor: tone.art },
+    viewing && styles.collectedCard, viewing && earned && styles.collectedEarned];
   const content = <>
-    <View style={[styles.cardArtStrip, { backgroundColor: tone.art }]}>
-      <Image accessible={false} source={art[id]} style={[styles.thumbnail, !earned && (viewing || lock) && styles.lockedArt]} />
-      {!earned && (viewing || lock) && <View aria-hidden style={[styles.lock, { backgroundColor: tone.dark }]}>
+    <View style={[styles.cardArtStrip, { backgroundColor: tone.art }, viewing && styles.collectedArt]}>
+      <Image accessible={false} source={art[id]} style={[styles.thumbnail, viewing && styles.collectedThumbnail, !earned && (viewing || lock) && styles.lockedArt]} />
+      {!earned && (viewing || lock) && <View aria-hidden style={[styles.lock, { backgroundColor: tone.dark }, viewing && styles.collectedLock]}>
         <SectionLockIcon size={13} color={colors.white} />
       </View>}
     </View>
-    <View style={styles.cardCopy}>
-      <Text style={styles.cardTitle}>{title}</Text>
-      <Text style={[styles.cardStatus, { color: tone.dark }]}>{status}</Text>
+    <View style={viewing ? styles.collectedCopy : styles.cardCopy}>
+      <Text style={[styles.cardTitle, viewing && styles.collectedTitle]}>{title}</Text>
+      <Text style={[styles.cardStatus, { color: tone.dark }, viewing && styles.collectedStatus]}>{status}</Text>
       {caption && <Text style={[styles.cardStatus, { color: tone.dark }]}>{caption}</Text>}
-      <View style={styles.cardMeter}>
+      {(!viewing || !earned) && <View style={[styles.cardMeter, viewing && styles.collectedMeter]}>
         <StampMeter completed={caption && lock ? lock.completed : completed}
           total={caption ? exhibitUnlockCount : total} accent={tone.dark} />
-      </View>
+      </View>}
     </View>
   </>;
 
   return onPress ? <Pressable accessibilityRole="button" accessibilityLabel={[title, status, caption].filter(Boolean).join('. ')}
-    onPress={onPress} style={({ pressed }) => [...rowStyle, pressed && common.pressed]}>{content}</Pressable>
-    : <View style={rowStyle}>{content}</View>;
+    accessibilityHint={viewing ? 'Збільшити експонат' : undefined} onPress={onPress} style={({ pressed }) => [...cardStyle, pressed && common.pressed]}>{content}</Pressable>
+    : <View style={cardStyle}>{content}</View>;
 }
 
 export function ExhibitionHall({ exhibition }: { exhibition: VowelExhibition }) {
@@ -129,7 +141,6 @@ const styles = StyleSheet.create({
   coverTitle: { color: '#FFF3DA', fontSize: 24, fontWeight: '900', letterSpacing: -0.5 },
   coverMeta: { flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', gap: 6 },
   coverCount: { color: '#38254A', backgroundColor: '#FFE8A5', borderRadius: 8, paddingHorizontal: 7, paddingVertical: 4, fontSize: 12, fontWeight: '900' },
-  upcomingCount: { backgroundColor: '#EEE6F9' },
   coverArrow: { color: '#FFF3DA', fontSize: 18, fontWeight: '900' },
   coverArt: { width: '40%', alignSelf: 'stretch', minHeight: 128, borderRadius: 14 },
   card: { flexDirection: 'row', minHeight: 86, borderRadius: 12, borderWidth: 1, overflow: 'hidden' },
@@ -142,6 +153,16 @@ const styles = StyleSheet.create({
   cardTitle: { color: colors.ink, fontSize: 16, fontWeight: '900' },
   cardStatus: { fontSize: 13, fontWeight: '700' },
   cardMeter: { marginTop: 5 },
+  collectedCard: { width: '49%', minHeight: 142, flexDirection: 'column', alignItems: 'center',
+    gap: 6, padding: 9, borderRadius: 13, borderColor: colors.border, backgroundColor: colors.white },
+  collectedEarned: { borderColor: '#C7E1D1', backgroundColor: '#F2F8F1' },
+  collectedArt: { width: 66, height: 66, backgroundColor: 'transparent' },
+  collectedThumbnail: { width: 66, height: 66 },
+  collectedLock: { bottom: 0, right: 0 },
+  collectedCopy: { alignSelf: 'stretch', alignItems: 'center', gap: 3, minWidth: 0 },
+  collectedTitle: { fontSize: 14, textAlign: 'center' },
+  collectedStatus: { fontSize: 12, textAlign: 'center' },
+  collectedMeter: { alignSelf: 'stretch', marginTop: 2 },
   hall: { gap: 10, marginTop: 4, padding: 12, borderRadius: 16, backgroundColor: tones.yellow.detail },
   hallTitle: { color: colors.ink, fontSize: 21, fontWeight: '900' },
   hallArt: { width: '100%', aspectRatio: 1.5, borderRadius: 12 },

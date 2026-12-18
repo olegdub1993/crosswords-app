@@ -1,6 +1,7 @@
 import type { Color } from '@/crossword/puzzles';
 
 import inventionPuzzles from './invention-puzzles.json';
+import miniaturePuzzles from './miniature-puzzles.json';
 
 const inventions = [
   { id: 'airship', title: 'Літальна машина', color: 'mint' },
@@ -13,27 +14,53 @@ const inventions = [
   { id: 'compass', title: 'Мандрівний компас', color: 'blue' },
   { id: 'steam-engine', title: 'Мініатюрний паровоз', color: 'apricot' },
   { id: 'orrery', title: 'Модель Сонячної системи', color: 'periwinkle' },
-] as const satisfies readonly { id: keyof typeof inventionPuzzles; title: string; color: Color }[];
+] as const satisfies readonly ExhibitDefinition<keyof typeof inventionPuzzles>[];
 
-export const galleryTitle = 'Галерея слів';
+const miniatures = [
+  { id: 'glass-castle', title: 'Замок під склом', color: 'sky' },
+  { id: 'little-garden', title: 'Крихітний сад', color: 'mint' },
+  { id: 'mountain-village', title: 'Село в горах', color: 'sage' },
+  { id: 'lighthouse-island', title: 'Острів маяка', color: 'aqua' },
+  { id: 'town-square', title: 'Місто на долоні', color: 'peach' },
+  { id: 'coral-kingdom', title: 'Підводне царство', color: 'blue' },
+  { id: 'snow-globe', title: 'Світ у сніговій кулі', color: 'lilac' },
+  { id: 'dinosaur-island', title: 'Острів динозаврів', color: 'lime' },
+  { id: 'moon-base', title: 'Станція на Місяці', color: 'slate' },
+  { id: 'firefly-forest', title: 'Ліс світляків', color: 'periwinkle' },
+] as const satisfies readonly ExhibitDefinition<keyof typeof miniaturePuzzles>[];
 
-export const vowelExhibitions = [{
-  id: 'curious-inventions',
-  title: 'Дивні винаходи',
-  exhibits: inventions.map(exhibit => ({
+export type ExhibitId = keyof typeof inventionPuzzles | keyof typeof miniaturePuzzles;
+type ExhibitionId = 'curious-inventions' | 'miniature-worlds';
+
+type ExhibitDefinition<Id extends ExhibitId> = { id: Id; title: string; color: Color };
+type Grid = { size: number; entries: { answer: string; row: number; col: number; direction: string }[] };
+type Exhibit = ExhibitDefinition<ExhibitId> & {
+  puzzles: { id: string; title: string; color: Color; rows: number; cols: number; entries: Grid['entries'] }[];
+};
+
+export type VowelExhibition = { id: ExhibitionId; title: string; exhibits: readonly Exhibit[] };
+
+function buildExhibits<Id extends ExhibitId>(
+  definitions: readonly ExhibitDefinition<Id>[], catalog: Record<Id, Grid[]>, prefix: string,
+): Exhibit[] {
+  return definitions.map(exhibit => ({
     ...exhibit,
-    puzzles: inventionPuzzles[exhibit.id].map(({ size, entries }, index) => ({
-      id: `vowels-inventions-${exhibit.id}-${index + 1}`,
+    puzzles: catalog[exhibit.id].map(({ size, entries }, index) => ({
+      id: `vowels-${prefix}-${exhibit.id}-${index + 1}`,
       title: `Кросворд ${index + 1}`,
       color: exhibit.color,
       rows: size,
       cols: size,
       entries,
     })),
-  })),
-}] as const;
+  }));
+}
 
-export type VowelExhibition = (typeof vowelExhibitions)[number];
-export type ExhibitId = VowelExhibition['exhibits'][number]['id'];
+export const galleryTitle = 'Галерея слів';
+
+export const vowelExhibitions: readonly VowelExhibition[] = [
+  { id: 'curious-inventions', title: 'Дивні винаходи', exhibits: buildExhibits(inventions, inventionPuzzles, 'inventions') },
+  { id: 'miniature-worlds', title: 'Мініатюрні світи', exhibits: buildExhibits(miniatures, miniaturePuzzles, 'miniatures') },
+];
 
 export const galleryVowelGrids = vowelExhibitions.flatMap(exhibition => exhibition.exhibits.flatMap(exhibit => exhibit.puzzles));

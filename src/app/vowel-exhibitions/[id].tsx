@@ -1,6 +1,6 @@
 import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
-import { Text } from 'react-native';
+import { StyleSheet, Text, View } from 'react-native';
 
 import { AlbumFrame } from '@/anagrams/album-ui';
 import { useProgress } from '@/crossword/progress';
@@ -22,10 +22,16 @@ export default function CollectedExhibitionScreen() {
         <ExhibitionCover exhibition={exhibition} earned={gallery.earned} />
         {gallery.completed === gallery.total ? <ExhibitionHall exhibition={exhibition} />
           : <Text style={galleryStyles.subtitle}>Збери всі експонати, щоб відкрити повну виставку.</Text>}
-        {gallery.sections.map(section => <ExhibitCard key={section.id} section={section} viewing
-          onPress={section.earned ? () => setSelectedId(section.id) : undefined} />)}
+        <View style={styles.grid}>
+          {gallery.sections.map(section => <ExhibitCard key={section.id} section={section} viewing
+            onPress={section.earned ? () => setSelectedId(section.id) : undefined} />)}
+        </View>
       </> : <Text accessibilityRole="header" style={galleryStyles.title}>Виставку не знайдено</Text>}
     </AlbumFrame>
     {selected && <ExhibitPopup section={selected} onClose={() => setSelectedId(undefined)} />}
   </>;
 }
+
+const styles = StyleSheet.create({
+  grid: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', rowGap: 9 },
+});
