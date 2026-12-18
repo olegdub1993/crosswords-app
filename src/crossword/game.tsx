@@ -47,6 +47,7 @@ export function PuzzleGame({ puzzle, collection, league, exhibit }: PuzzleGamePr
   const hintApplied = useRef(false);
   const [awards, setAwards] = useState<PuzzleAwards>();
   const [showResult, setShowResult] = useState(false);
+  const resultOpened = useRef(false);
   const [reduceMotion, setReduceMotion] = useState(true);
   const [cellScales] = useState(() => Object.fromEntries(
     Object.keys(puzzle.cells).map(key => [key, new Animated.Value(1)]),
@@ -86,7 +87,7 @@ export function PuzzleGame({ puzzle, collection, league, exhibit }: PuzzleGamePr
   useEffect(() => {
     const newWords = solvedWords.filter(word => !previousSolvedWords.current.includes(word));
     previousSolvedWords.current = solvedWords;
-    if (reduceMotion) {
+    if (reduceMotion || won) {
       stopPulse.current?.();
       return;
     }
@@ -109,7 +110,39 @@ export function PuzzleGame({ puzzle, collection, league, exhibit }: PuzzleGamePr
     wave.start(({ finished }) => {
       if (finished) stopPulse.current = null;
     });
-  }, [cellScales, reduceMotion, solvedWords]);
+  }, [cellScales, reduceMotion, solvedWords, won]);
+
+  useEffect(() => {
+    if (!won || !awards || resultOpened.current) return;
+
+    function openResult() {
+      resultOpened.current = true;
+      setShowResult(true);
+    }
+
+    if (reduceMotion) {
+      const timer = setTimeout(openResult, 0);
+      return () => clearTimeout(timer);
+    }
+
+    const useNativeDriver = Platform.OS !== 'web';
+    const cells = Object.entries(cellScales);
+    const wave = Animated.parallel(cells.map(([key, scale]) => {
+      const [row, col] = key.split('-').map(Number);
+      return Animated.sequence([
+        Animated.timing(scale, { toValue: 1.08, duration: 125, delay: Math.min((row + col) * 18, 270),
+          useNativeDriver, isInteraction: false }),
+        Animated.timing(scale, { toValue: 1, duration: 155, useNativeDriver, isInteraction: false }),
+      ]);
+    }));
+    wave.start(({ finished }) => {
+      if (finished) openResult();
+    });
+    return () => {
+      wave.stop();
+      cells.forEach(([, scale]) => scale.setValue(1));
+    };
+  }, [awards, cellScales, reduceMotion, won]);
 
   function firstEditableCell(word: Word) {
     return word.cells.find(key => !lockedCells.has(key) && !saved.letters[key])
@@ -147,7 +180,6 @@ export function PuzzleGame({ puzzle, collection, league, exhibit }: PuzzleGamePr
   function finish(completedAwards: PuzzleAwards) {
     setAwards(completedAwards);
     vertical.current?.scrollTo({ y: 0, animated: false });
-    setShowResult(true);
   }
 
   function enter(key: string, letter: string) {
@@ -321,7 +353,7 @@ export function PuzzleGame({ puzzle, collection, league, exhibit }: PuzzleGamePr
         </View>)}
       </View>
     </View>}
-    {won && showResult && (exhibit?.renderReward?.(() => setShowResult(false)) ?? <PuzzleResult awards={awards} newlySolved reduceMotion={reduceMotion}
+    {won && showResult && (exhibit?.renderReward?.(() => setShowResult(false)) ?? <PuzzleResult awards={awards} reduceMotion={reduceMotion}
       continueLabel={nextPuzzle ? 'Наступний кросворд →' : collection ? 'До колекції →' : exhibit ? 'До експоната →' : 'До кросвордів →'}
       onClose={() => setShowResult(false)} onContinue={continuePlaying}
       onOpenCollection={() => {
