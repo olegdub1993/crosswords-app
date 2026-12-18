@@ -4,19 +4,40 @@ import { ActivityIndicator, StyleSheet, Text, View } from 'react-native';
 import { colors, common, Frame, IconButton } from '@/crossword/design';
 import { PuzzleGame } from '@/crossword/game';
 import { useProgress } from '@/crossword/progress';
-import { vowelPuzzles } from '@/crossword/puzzles';
+import { findVowelPuzzle } from '@/crossword/puzzles';
+import { exhibitByVowelPuzzle, exhibitionByExhibit, getExhibitionProgress } from '@/vowels/gallery';
+import { ExhibitPopup } from '@/vowels/gallery-ui';
 
 export default function VowelPuzzleScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
-  const puzzle = vowelPuzzles.find(item => item.id === id);
+  const puzzle = findVowelPuzzle(id);
 
-  const { ready } = useProgress();
+  const { ready, progress } = useProgress();
+  const exhibitId = exhibitByVowelPuzzle.get(id);
+  const exhibition = exhibitId && exhibitionByExhibit.get(exhibitId);
+  const section = exhibition ? getExhibitionProgress(exhibition, progress).sections.find(item => item.id === exhibitId) : undefined;
 
   if (!ready) return <Frame>
     <ActivityIndicator accessibilityLabel="Завантажуємо прогрес" color={colors.purple} style={{ flex: 1 }} />
   </Frame>;
 
-  if (puzzle) return <PuzzleGame key={puzzle.id} puzzle={puzzle} />;
+  if (puzzle && exhibition && section) {
+    const backToExhibit = () => router.dismissTo({ pathname: '/vowels/exhibit/[id]', params: { id: section.id } });
+    if (section.lock) return <Frame>
+      <View style={styles.content}>
+        <IconButton label="До експоната" icon="‹" onPress={backToExhibit} />
+        <Text style={common.strong}>Розділ закрито</Text>
+      </View>
+    </Frame>;
+
+    return <PuzzleGame key={puzzle.id} puzzle={puzzle} exhibit={{
+      title: section.title, puzzles: section.puzzles, onBack: backToExhibit,
+      renderReward: section.earned ? onClose => <ExhibitPopup section={section} onClose={onClose}
+        onOpenExhibition={() => router.dismissTo({ pathname: '/vowels/exhibition/[id]', params: { id: exhibition.id } })} /> : undefined,
+    }} />;
+  }
+
+  if (puzzle && !exhibitId) return <PuzzleGame key={puzzle.id} puzzle={puzzle} />;
 
   return <Frame>
     <View style={styles.content}>

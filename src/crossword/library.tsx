@@ -3,12 +3,14 @@ import { useCallback, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 
 import { albumProgress, allStampCollections, anagramModeTitle } from '@/anagrams/album';
+import { getExhibitionProgress } from '@/vowels/gallery';
+import { vowelExhibitions } from '@/vowels/gallery-catalog';
 
 import { colors, common, Frame, IconButton, Mark, tones } from './design';
 import { LeagueRow } from './league-ui';
 import { useProgress } from './progress';
-import { currentVowelCollection, formatPuzzleProgress } from './puzzle-collections';
-import { dailyPuzzle, getVowelCollectionProgress, isPuzzleComplete, puzzles, vowelModeTitle } from './puzzles';
+import { formatPuzzleProgress } from './puzzle-collections';
+import { dailyPuzzle, isPuzzleComplete, puzzles, vowelModeTitle } from './puzzles';
 
 export function Library({ archive = false }: { archive?: boolean }) {
   const [date, setDate] = useState(() => new Date());
@@ -79,7 +81,10 @@ export function Library({ archive = false }: { archive?: boolean }) {
 function PuzzleSection() {
   const { progress, ready, anagramWords, anagramLoadFailed } = useProgress();
   const anagramsProgress = albumProgress(anagramWords, allStampCollections);
-  const vowelsProgress = getVowelCollectionProgress(currentVowelCollection, progress);
+  const vowelsProgress = vowelExhibitions.reduce((sum, exhibition) => {
+    const { completed, total } = getExhibitionProgress(exhibition, progress);
+    return { completed: sum.completed + completed, total: sum.total + total };
+  }, { completed: 0, total: 0 });
 
   return <View style={styles.puzzleSection}>
     <Text accessibilityRole="header" style={styles.sectionTitle}>Головоломки</Text>

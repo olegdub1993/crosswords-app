@@ -2,8 +2,9 @@ import type { Href } from 'expo-router';
 
 import { sectionUnlockPages, stampAlbums, stampSketchPages, type AnagramWords, type StampAlbum } from '@/anagrams/album';
 import type { Anagram } from '@/anagrams/data';
+import { galleryTitle, vowelExhibitions } from '@/vowels/gallery-catalog';
 
-import { allCrosswords, leagues, type League, type LeagueId, type SavedProgress } from './puzzles';
+import { allCrosswords, findVowelPuzzle, leagues, type League, type LeagueId, type SavedProgress } from './puzzles';
 
 type Scenario = {
   title: string;
@@ -126,6 +127,9 @@ function stampAlbumScenarios(album: StampAlbum, rewardTitle: string): Scenario[]
 }
 
 const [cityAlbum, atticAlbum] = stampAlbums;
+const [inventionExhibition] = vowelExhibitions;
+const [firstExhibit] = inventionExhibition.exhibits;
+const finalExhibitPuzzle = firstExhibit.puzzles.at(-1)!;
 
 export const scenarioGroups: { title: string; scenarios: Scenario[] }[] = [
   {
@@ -139,6 +143,22 @@ export const scenarioGroups: { title: string; scenarios: Scenario[] }[] = [
   },
   { title: cityAlbum.title, scenarios: stampAlbumScenarios(cityAlbum, 'панорама міста') },
   { title: atticAlbum.title, scenarios: stampAlbumScenarios(atticAlbum, 'ілюстрація горища') },
+  {
+    title: galleryTitle,
+    scenarios: [
+      {
+        title: 'Перший експонат · одна літера до нагороди',
+        destination: { pathname: '/vowels/[id]', params: { id: finalExhibitPuzzle.id } },
+        completed: firstExhibit.puzzles.slice(0, -1).map(({ id }) => id),
+        finalPuzzleId: finalExhibitPuzzle.id,
+      },
+      {
+        title: 'Усі 10 експонатів · повна виставка',
+        destination: { pathname: '/vowel-exhibitions/[id]', params: { id: inventionExhibition.id } },
+        completed: inventionExhibition.exhibits.flatMap(exhibit => exhibit.puzzles.map(({ id }) => id)),
+      },
+    ],
+  },
   {
     title: 'Бейджі в досягненнях',
     scenarios: [
@@ -177,7 +197,7 @@ export function createScenarioProgress({ completed, finalPuzzleId }: Scenario): 
   const progress: SavedProgress = {};
   const ids = finalPuzzleId ? [...completed, finalPuzzleId] : completed;
   for (const id of ids) {
-    const puzzle = puzzlesById.get(id);
+    const puzzle = puzzlesById.get(id) ?? findVowelPuzzle(id);
     if (!puzzle) throw new Error('Unknown crossword in preview: ' + id);
     const complete = id !== finalPuzzleId;
     // The game starts on the first empty cell of its first word.

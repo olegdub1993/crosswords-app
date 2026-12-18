@@ -1,54 +1,38 @@
 import { router } from 'expo-router';
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
 
-import { common, Frame, IconButton, tones } from '@/crossword/design';
+import { AlbumFrame } from '@/anagrams/album-ui';
+import { colors, common } from '@/crossword/design';
 import { useProgress } from '@/crossword/progress';
-import { currentVowelCollection, formatPuzzleProgress } from '@/crossword/puzzle-collections';
-import { getVowelCollectionProgress, isPuzzleComplete, vowelModeTitle, vowelPuzzles } from '@/crossword/puzzles';
+import { vowelModeTitle } from '@/crossword/puzzles';
+import { getExhibitionProgress } from '@/vowels/gallery';
+import { galleryTitle, vowelExhibitions } from '@/vowels/gallery-catalog';
+import { ExhibitionCover, galleryStyles } from '@/vowels/gallery-ui';
 
 export default function VowelsScreen() {
   const { progress, error } = useProgress();
-  const collectionProgress = getVowelCollectionProgress(currentVowelCollection, progress);
 
-  return <Frame>
-    <ScrollView contentContainerStyle={styles.content}>
-      <IconButton label="На головну" icon="‹" onPress={() => router.dismissTo('/')} />
-      <View style={styles.hero}>
-        <Text accessibilityRole="header" style={styles.title}>{vowelModeTitle}</Text>
-        <Text style={styles.description}>Віднови ціле слово за приголосними й кількістю літер.</Text>
-        <Text style={styles.progress}>Розв’язано {formatPuzzleProgress(collectionProgress)}</Text>
-      </View>
-      {error && <Text accessibilityRole="alert" style={styles.error}>Не вдалося зберегти або відновити прогрес.</Text>}
-      {vowelPuzzles.map(puzzle => {
-        const saved = progress[puzzle.id];
-        const solved = isPuzzleComplete(puzzle, saved);
-        const tone = tones[puzzle.color];
-        const status = solved ? 'Розв’язано' : saved?.lastPlayed ? 'Розпочато' : 'Ще не розпочато';
-
-        return <Pressable key={puzzle.id} accessibilityRole="button" accessibilityLabel={`${puzzle.title}. ${status}`}
-          onPress={() => router.push({ pathname: '/vowels/[id]', params: { id: puzzle.id } })}
-          style={({ pressed }) => [styles.row, { backgroundColor: tone.paper }, pressed && common.pressed]}>
-          <View style={styles.rowCopy}>
-            <Text style={[styles.name, { color: tone.dark }]}>{puzzle.title}</Text>
-            <Text style={[styles.status, { color: tone.dark }]}>{status}</Text>
-          </View>
-          <Text aria-hidden style={[styles.arrow, { color: tone.dark }]}>{solved ? '✓' : '›'}</Text>
-        </Pressable>;
-      })}
-    </ScrollView>
-  </Frame>;
+  return <AlbumFrame backLabel="На головну" onBack={() => router.dismissTo('/')}>
+    <View style={styles.heading}>
+      <Text accessibilityRole="header" style={galleryStyles.title}>{galleryTitle}</Text>
+      <Text style={galleryStyles.subtitle}>{vowelModeTitle}</Text>
+    </View>
+    {error && <Text accessibilityRole="alert" style={galleryStyles.error}>Не вдалося зберегти або відновити прогрес.</Text>}
+    {vowelExhibitions.map(exhibition => <ExhibitionCover key={exhibition.id} exhibition={exhibition}
+      earned={getExhibitionProgress(exhibition, progress).earned} onPress={() =>
+        router.push({ pathname: '/vowels/exhibition/[id]', params: { id: exhibition.id } })} />)}
+    <ExhibitionCover upcoming />
+    <Pressable accessibilityRole="button" onPress={() => router.push('/vowels/starter')}
+      style={({ pressed }) => [styles.starter, pressed && common.pressed]}>
+      <Text style={styles.starterText}>Стартова добірка</Text>
+      <Text aria-hidden style={styles.starterText}>›</Text>
+    </Pressable>
+  </AlbumFrame>;
 }
 
 const styles = StyleSheet.create({
-  content: { padding: 18, gap: 10 },
-  hero: { padding: 18, borderRadius: 22, backgroundColor: tones.mint.paper, gap: 6, marginBottom: 4 },
-  title: { color: tones.mint.dark, fontSize: 32, fontWeight: '900', letterSpacing: -0.9 },
-  description: { color: tones.mint.dark, fontSize: 15, lineHeight: 21 },
-  progress: { color: tones.mint.dark, fontSize: 15, fontWeight: '800' },
-  row: { minHeight: 64, flexDirection: 'row', gap: 12, alignItems: 'center', borderRadius: 16, padding: 12 },
-  rowCopy: { flex: 1, gap: 2 },
-  name: { fontSize: 17, fontWeight: '800' },
-  status: { fontSize: 13, fontWeight: '600' },
-  arrow: { fontSize: 25, fontWeight: '800', marginHorizontal: 5 },
-  error: { color: '#9A303E', fontSize: 14 },
+  heading: { gap: 4, marginBottom: 4 },
+  starter: { minHeight: 44, paddingHorizontal: 12, alignItems: 'center', justifyContent: 'space-between',
+    flexDirection: 'row', gap: 8, borderRadius: 12, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.white },
+  starterText: { color: colors.darkPurple, fontSize: 14, fontWeight: '800' },
 });

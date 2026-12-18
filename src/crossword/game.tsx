@@ -1,5 +1,5 @@
 import { router, useFocusEffect } from 'expo-router';
-import { type ComponentRef, useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { type ComponentRef, type ReactNode, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { AccessibilityInfo, Animated, Platform, Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 
 import { formatChips } from './chip-economy';
@@ -23,10 +23,15 @@ const lastPulseStep = 8;
 const AnimatedCell = Animated.createAnimatedComponent(Pressable);
 
 type PuzzleGameProps =
-  | { puzzle: Puzzle; collection?: Collection; league: League }
-  | { puzzle: VowelPuzzle; collection?: never; league?: never };
+  | { puzzle: Puzzle; collection?: Collection; league: League; exhibit?: never }
+  | { puzzle: VowelPuzzle; collection?: never; league?: never; exhibit?: {
+    title: string;
+    puzzles: readonly VowelPuzzle[];
+    onBack: () => void;
+    renderReward?: (onClose: () => void) => ReactNode;
+  } };
 
-export function PuzzleGame({ puzzle, collection, league }: PuzzleGameProps) {
+export function PuzzleGame({ puzzle, collection, league, exhibit }: PuzzleGameProps) {
   const { progress, visit, updateLetter, reveal, error, chipWallet } = useProgress();
   const { width, height } = useWindowDimensions();
   const saved = progress[puzzle.id] ?? emptyProgress;
@@ -224,13 +229,14 @@ export function PuzzleGame({ puzzle, collection, league }: PuzzleGameProps) {
   }, [boardTop, cellSize, selected, viewportHeight, won]);
 
   function goBack() {
-    if (!league) router.dismissTo('/vowels');
+    if (exhibit) exhibit.onBack();
+    else if (!league) router.dismissTo('/vowels/starter');
     else if (router.canGoBack()) router.back();
     else if (collection) router.replace({ pathname: '/collection/[id]', params: { id: collection.id, league: league.id } });
     else router.replace('/');
   }
 
-  const candidates = collection?.puzzles ?? league?.puzzles ?? vowelPuzzles;
+  const candidates = collection?.puzzles ?? league?.puzzles ?? exhibit?.puzzles ?? vowelPuzzles;
   const currentIndex = candidates.findIndex(item => item.id === puzzle.id);
   const nextPuzzle = [...candidates.slice(currentIndex + 1), ...candidates].find(next =>
     next.id !== puzzle.id && !isPuzzleComplete(next, progress[next.id]),
@@ -258,7 +264,7 @@ export function PuzzleGame({ puzzle, collection, league }: PuzzleGameProps) {
         <IconButton label="Назад" icon="‹" onPress={goBack} />
         <View style={styles.headerText}>
           <Text accessibilityRole="header" numberOfLines={1} style={styles.title}>{puzzle.title}</Text>
-          <Text style={styles.category}>{'category' in puzzle && league ? `${puzzle.category} · ${league.title}` : vowelModeTitle}</Text>
+          <Text style={styles.category}>{'category' in puzzle && league ? `${puzzle.category} · ${league.title}` : exhibit?.title ?? vowelModeTitle}</Text>
         </View>
         {league && !won && <Pressable accessibilityRole="button" accessibilityLabel={formatChips(chipWallet.balance)}
           onPress={() => setHintDialog('wallet')} style={({ pressed }) => [styles.balanceButton, pressed && common.pressed]}>
@@ -313,8 +319,8 @@ export function PuzzleGame({ puzzle, collection, league }: PuzzleGameProps) {
         </View>)}
       </View>
     </View>}
-    {won && showResult && <PuzzleResult awards={awards} newlySolved reduceMotion={reduceMotion}
-      continueLabel={nextPuzzle ? 'Наступний кросворд →' : collection ? 'До колекції →' : 'До кросвордів →'}
+    {won && showResult && (exhibit?.renderReward?.(() => setShowResult(false)) ?? <PuzzleResult awards={awards} newlySolved reduceMotion={reduceMotion}
+      continueLabel={nextPuzzle ? 'Наступний кросворд →' : collection ? 'До колекції →' : exhibit ? 'До експоната →' : 'До кросвордів →'}
       onClose={() => setShowResult(false)} onContinue={continuePlaying}
       onOpenCollection={() => {
         if (!('leagueId' in puzzle)) return;
@@ -324,7 +330,7 @@ export function PuzzleGame({ puzzle, collection, league }: PuzzleGameProps) {
       onOpenLeague={id => {
         setShowResult(false);
         router.replace({ pathname: '/league/[id]', params: { id } });
-      }} />}
+      }} />)}
     {hintDialog && !won && <HintMenu dialog={hintDialog} progress={saved} wallet={chipWallet}
       revealable={getRevealableCells(puzzle, activeWord, saved)} selected={selected}
       onClose={() => setHintDialog(null)}

@@ -1,6 +1,7 @@
 import { createContext, type PropsWithChildren, useCallback, useContext, useEffect, useRef, useState } from 'react';
 
 import type { AnagramWords } from '@/anagrams/album';
+import { exhibitByVowelPuzzle } from '@/vowels/gallery';
 import { anagramHintPrice, findPlayableAnagram, recordAnagramWord, restoreLegacyAnagramWords } from '@/anagrams/progress';
 
 import { claimChipReward, recordSolvedDay, type ChipReward, type ChipWallet } from './chip-economy';
@@ -114,7 +115,8 @@ export function ProgressProvider({ children }: PropsWithChildren) {
     const next = { ...previous, [puzzle.id]: { ...saved, ...value, complete, earnedPoints } };
     const wallet = hintWallet ?? current.chipWallet;
     const chipWallet = complete && 'leagueId' in puzzle ? recordSolvedDay(wallet, Date.now()) : wallet;
-    if (!persist({ ...current, progress: next, chipWallet }, hintWallet !== undefined)) return false;
+    const requireSave = hintWallet !== undefined || (complete && exhibitByVowelPuzzle.has(puzzle.id));
+    if (!persist({ ...current, progress: next, chipWallet }, requireSave)) return false;
 
     if (complete) {
       if (!('leagueId' in puzzle)) return {};

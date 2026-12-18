@@ -9,6 +9,9 @@ import { CardProgressBar } from '@/crossword/league-ui';
 import { useProgress } from '@/crossword/progress';
 import { vowelCollections } from '@/crossword/puzzle-collections';
 import { collections, findBadgeCollection, getBadgeProgress, getVowelCollectionProgress, leagues, type LeagueId, type LeagueProgress, vowelModeTitle } from '@/crossword/puzzles';
+import { getExhibitionProgress } from '@/vowels/gallery';
+import { galleryTitle, vowelExhibitions } from '@/vowels/gallery-catalog';
+import { ExhibitionCover } from '@/vowels/gallery-ui';
 
 export default function AchievementsScreen() {
   const { progress, ready, error, leagueProgress, legacyBadges, anagramWords, anagramLoadFailed } = useProgress();
@@ -86,6 +89,12 @@ export default function AchievementsScreen() {
           {anagramLoadFailed && <Text accessibilityRole="alert" style={styles.error}>Частину прогресу анаграм не вдалося відновити.</Text>}
         </View>
         <View style={styles.section}>
+          <Text accessibilityRole="header" style={styles.sectionTitle}>{galleryTitle}</Text>
+          {vowelExhibitions.map(exhibition => <ExhibitionCover key={exhibition.id} exhibition={exhibition}
+            earned={getExhibitionProgress(exhibition, progress).earned} onPress={() =>
+              router.push({ pathname: '/vowel-exhibitions/[id]', params: { id: exhibition.id } })} />)}
+        </View>
+        <View style={styles.section}>
           <Text accessibilityRole="header" style={styles.sectionTitle}>Бейджі за головоломки</Text>
           {puzzleBadges.map(({ id, title }) => <View key={id} style={styles.medalRow}>
             <View aria-hidden style={[styles.puzzleBadgeIcon, { backgroundColor: tones.mint.paper, borderColor: tones.mint.art }]}>
@@ -96,7 +105,7 @@ export default function AchievementsScreen() {
               <Text style={styles.status}>{title} · Здобуто</Text>
             </View>
           </View>)}
-          {puzzleBadges.length === 0 && <Text style={styles.empty}>Пройди добірку «Додай голосні», щоб здобути бейдж.</Text>}
+          {puzzleBadges.length === 0 && <Text style={styles.empty}>Пройди стартову добірку «Додай голосні», щоб здобути бейдж.</Text>}
         </View>
       </> : <ActivityIndicator accessibilityLabel="Завантажуємо досягнення" color={colors.purple} />}
     </ScrollView>

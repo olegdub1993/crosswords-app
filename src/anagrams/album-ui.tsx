@@ -84,9 +84,10 @@ export function Stamp({ id, completed, total, size, locked = false, showMark = t
   </View>;
 }
 
-export function AlbumPopup({ title, artwork, primary, dismissLabel, onClose, children }: PropsWithChildren<{
+export function AlbumPopup({ title, artwork, primary, dismissLabel, onClose, children, titleAboveArtwork = false }: PropsWithChildren<{
   title: string;
   artwork: ReactNode;
+  titleAboveArtwork?: boolean;
   primary: { label: string; onPress: () => void };
   dismissLabel?: string;
   onClose: () => void;
@@ -97,8 +98,9 @@ export function AlbumPopup({ title, artwork, primary, dismissLabel, onClose, chi
     <View style={styles.popupBackdrop}>
       <View accessibilityViewIsModal onAccessibilityEscape={onClose} style={[styles.popup, { maxHeight: height - 32 }]}>
         <ScrollView key={title} style={styles.popupBody} contentContainerStyle={styles.popupContent} bounces={false}>
-          {artwork}
+          {!titleAboveArtwork && artwork}
           <Text accessibilityRole="header" accessibilityLiveRegion="polite" style={styles.popupTitle}>{title}</Text>
+          {titleAboveArtwork && artwork}
           {children}
         </ScrollView>
         <View style={styles.popupActions}>

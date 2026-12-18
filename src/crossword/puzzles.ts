@@ -1,3 +1,5 @@
+import { galleryVowelGrids } from '../vowels/gallery-catalog';
+
 import source from './puzzles.json';
 import silverSource from './silver-puzzles.json';
 import goldSource from './gold-puzzles.json';
@@ -141,7 +143,7 @@ export function formatLetterCount(length: number) {
 
 export const vowelModeTitle = 'Додай голосні';
 
-const allVowelPuzzles = vowelGrids.map(({ id, title, color, rows, cols, entries }) => ({
+const allVowelPuzzles = [...vowelGrids, ...galleryVowelGrids].map(({ id, title, color, rows, cols, entries }) => ({
   id, title, color,
   ...makeGrid(id, entries.map(entry => ({
     ...entry,
@@ -154,6 +156,11 @@ const vowelPuzzlesById = new Map<string, VowelPuzzle>(allVowelPuzzles.map(puzzle
 const badgeVowelTaskIds = new Set(vowelCollections.flatMap(collection => collection.tasks.map(task => task.id)));
 
 export type VowelPuzzle = (typeof vowelPuzzles)[number];
+
+export function findVowelPuzzle(id: string): VowelPuzzle | undefined {
+  return vowelPuzzlesById.get(id);
+}
+
 export type PlayablePuzzle = Puzzle | VowelPuzzle;
 
 function groupCollections(catalog: Puzzle[]) {
