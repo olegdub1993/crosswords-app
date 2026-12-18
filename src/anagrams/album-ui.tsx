@@ -118,11 +118,13 @@ export function SectionLockIcon({ size = 12, color = colors.darkPurple }: { size
   return <SymbolView aria-hidden name={{ ios: 'lock', android: 'lock', web: 'lock' }} size={size} tintColor={color} />;
 }
 
-export function SectionLockNotice({ section, lock }: { section: StampCollection; lock: SectionLock }) {
+export function SectionLockNotice({ section, lock, embedded = false }: {
+  section: StampCollection; lock: SectionLock; embedded?: boolean;
+}) {
   const prerequisite = lock.prerequisite;
-  return <View style={styles.lockNotice}>
+  return <View style={[styles.lockContent, !embedded && styles.lockNotice]}>
     <View style={styles.lockTitle}>
-      <SectionLockIcon size={17} />
+      {!embedded && <SectionLockIcon size={17} />}
       <Text style={styles.lockHeading}>Розділ закрито</Text>
     </View>
     <Text style={styles.lockHeading}>До відкриття · {lock.completed} із {sectionUnlockPages} сторінок</Text>
@@ -130,14 +132,8 @@ export function SectionLockNotice({ section, lock }: { section: StampCollection;
     <Text style={styles.lockDescription}>
       {section.order === 3
         ? `Пройди ${sectionUnlockPages} сторінок в одному з двох стартових розділів.`
-        : `Пройди ${sectionUnlockPages} сторінок у розділі «${prerequisite.title}».`}
+        : <>Пройди {sectionUnlockPages} сторінок у розділі <Text style={styles.lockPrerequisite}>«{prerequisite.title}»</Text>.</>}
     </Text>
-    {lock.prerequisiteLocked && <Text style={styles.lockDescription}>Попередній розділ ще закрито.</Text>}
-    <Pressable accessibilityRole="button" onPress={() =>
-      router.replace({ pathname: '/anagrams/collection/[id]', params: { id: prerequisite.id } })}
-      style={({ pressed }) => [styles.lockLink, pressed && common.pressed]}>
-      <Text style={styles.lockLinkText}>До розділу «{prerequisite.title}» →</Text>
-    </Pressable>
   </View>;
 }
 
@@ -253,12 +249,12 @@ const styles = StyleSheet.create({
   popupActions: { marginHorizontal: 15, marginBottom: 15, gap: 3 },
   popupSecondary: { minHeight: 44, alignItems: 'center', justifyContent: 'center' },
   popupSecondaryText: { color: colors.darkPurple, fontSize: 14, fontWeight: '800' },
-  lockNotice: { padding: 12, gap: 7, borderRadius: 14, borderWidth: 1, borderColor: '#D9C9EE', backgroundColor: '#F1E9FA' },
+  lockContent: { gap: 7 },
+  lockNotice: { padding: 12, borderRadius: 14, borderWidth: 1, borderColor: '#D9C9EE', backgroundColor: '#F1E9FA' },
   lockTitle: { flexDirection: 'row', alignItems: 'center', gap: 7 },
   lockHeading: { color: colors.darkPurple, fontSize: 14, fontWeight: '800' },
   lockDescription: { color: colors.muted, fontSize: 13, lineHeight: 18 },
-  lockLink: { minHeight: 44, alignSelf: 'flex-start', justifyContent: 'center' },
-  lockLinkText: { color: colors.purple, fontSize: 13, fontWeight: '800' },
+  lockPrerequisite: { color: colors.darkPurple, fontWeight: '800' },
   stampLock: { right: 0, bottom: 1, backgroundColor: '#F3EAFB', borderColor: '#CDBCE1' },
   miniGrid: { width: 40, height: 40, borderRadius: 7, backgroundColor: '#EDE4F4' },
   miniSolved: { backgroundColor: '#E3F0E6' },

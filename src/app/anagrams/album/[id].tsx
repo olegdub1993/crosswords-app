@@ -64,7 +64,7 @@ function AlbumContent({ album, anagramWords, anagramLoadFailed }: {
       <StampMeter completed={completed} total={total} />
     </View>
     {anagramLoadFailed && <Text accessibilityRole="alert" style={styles.error}>Частину прогресу анаграм не вдалося відновити.</Text>}
-    <View style={styles.grid}>
+    <View style={styles.list}>
       {sections.map(({ collection, completed, total, earned, lock }) => {
         const tone = tones[sectionTones[collection.id]];
         const shownAsComplete = earned && !lock;
@@ -75,14 +75,16 @@ function AlbumContent({ album, anagramWords, anagramLoadFailed }: {
           style={({ pressed }) => [styles.card, { backgroundColor: tone.paper, borderColor: tone.art },
             shownAsComplete && styles.earned, pressed && common.pressed]}>
           <View style={[styles.stampPanel, { backgroundColor: shownAsComplete ? tones.mint.paper : tone.art }]}>
-            <Stamp id={collection.id} completed={completed} total={total} size={34} locked={!!lock} lockColor={tone.dark} />
+            <Stamp id={collection.id} completed={completed} total={total} size={44} locked={!!lock} lockColor={tone.dark} />
           </View>
           <View style={styles.cardCopy}>
             <Text style={styles.cardTitle}>{collection.title}</Text>
             <Text style={[styles.cardStatus, { color: shownAsComplete ? stampColors.forest : tone.dark }]}>
               {shownAsComplete ? '✓ Пройдено' : status}
             </Text>
-            <StampMeter completed={lock?.completed ?? completed} total={lock ? sectionUnlockPages : total} accent={tone.dark} />
+            <View style={styles.cardMeter}>
+              <StampMeter completed={lock?.completed ?? completed} total={lock ? sectionUnlockPages : total} accent={tone.dark} />
+            </View>
           </View>
         </Pressable>;
       })}
@@ -100,12 +102,13 @@ const styles = StyleSheet.create({
   medallion: { color: stampColors.forest, backgroundColor: '#F9E4A2', paddingVertical: 5, paddingHorizontal: 8, borderRadius: 7, fontSize: 12, fontWeight: '800' },
   progress: { gap: 6 },
   progressText: { color: stampColors.forest, fontSize: 13, fontWeight: '800' },
-  grid: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', rowGap: 7 },
-  card: { width: '49%', minHeight: 65, borderRadius: 12, borderWidth: 1, overflow: 'hidden', flexDirection: 'row' },
-  stampPanel: { width: 48, justifyContent: 'center', alignItems: 'center' },
+  list: { gap: 7 },
+  card: { minHeight: 86, borderRadius: 12, borderWidth: 1, overflow: 'hidden', flexDirection: 'row' },
+  stampPanel: { width: 66, justifyContent: 'center', alignItems: 'center' },
   earned: { backgroundColor: stampColors.mint, borderColor: '#A8C9B7' },
   cardCopy: { flex: 1, minWidth: 0, gap: 3, justifyContent: 'center', paddingVertical: 7, paddingHorizontal: 7 },
-  cardTitle: { color: colors.ink, fontSize: 13, fontWeight: '800' },
-  cardStatus: { fontSize: 11, fontWeight: '700' },
+  cardTitle: { color: colors.ink, fontSize: 15, fontWeight: '800' },
+  cardStatus: { fontSize: 12, fontWeight: '700' },
+  cardMeter: { marginTop: 6 },
   error: { color: '#9A303E', fontSize: 14 },
 });

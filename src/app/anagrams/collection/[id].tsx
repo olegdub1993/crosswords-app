@@ -35,18 +35,21 @@ function SectionContent({ section, anagramWords }: { section: AlbumSection; anag
   const next = lock ? undefined : collection.puzzles.find(puzzle => !isAnagramComplete(puzzle, anagramWords));
   return <>
     <View style={[styles.hero, lock && styles.lockedHero]}>
-      <View style={styles.heroCopy}>
-        <Text style={styles.sequence}>Розділ {collection.order}</Text>
-        <Text accessibilityRole="header" style={styles.title}>{collection.title}</Text>
-        {!lock && <>
-          <Text style={styles.progressText}>{completed} із {total} сторінок{earned ? ' · Марку здобуто' : completed >= stampSketchPages ? ' · Ескіз відкрито' : ''}</Text>
-          <StampMeter completed={completed} total={total} />
-        </>}
+      <View style={styles.heroHeader}>
+        <View style={styles.heroCopy}>
+          <Text style={styles.sequence}>Розділ {collection.order}</Text>
+          <Text accessibilityRole="header" style={styles.title}>{collection.title}</Text>
+          {!lock && <>
+            <Text style={styles.progressText}>{completed} із {total} сторінок{earned ? ' · Марку здобуто' : completed >= stampSketchPages ? ' · Ескіз відкрито' : ''}</Text>
+            <StampMeter completed={completed} total={total} />
+          </>}
+        </View>
+        <Stamp id={collection.id} completed={completed} total={total} size={68} locked={!!lock} />
       </View>
-      <Stamp id={collection.id} completed={completed} total={total} size={68} locked={!!lock} />
+      {lock && <SectionLockNotice section={collection} lock={lock} embedded />}
     </View>
     {!lock && !earned && <Text style={styles.description}>Розв’яжи всі анаграми розділу, щоб здобути його марку.</Text>}
-    {lock ? <SectionLockNotice section={collection} lock={lock} /> : <View style={styles.reward}>
+    {!lock && <View style={styles.reward}>
       <ChipIcon />
       <View style={styles.rowCopy}>
         <Text style={styles.rewardTitle}>+{formatChips(anagramChipReward)} за перше проходження</Text>
@@ -80,8 +83,9 @@ function SectionContent({ section, anagramWords }: { section: AlbumSection; anag
 }
 
 const styles = StyleSheet.create({
-  hero: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12, padding: 15, borderRadius: 18, backgroundColor: '#CDEBDB' },
-  lockedHero: { backgroundColor: '#EEE5F7' },
+  hero: { padding: 15, borderRadius: 18, backgroundColor: '#CDEBDB' },
+  lockedHero: { gap: 8, backgroundColor: '#EEE5F7', borderWidth: 1, borderColor: '#D9C9EE' },
+  heroHeader: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12 },
   heroCopy: { flex: 1, gap: 5 },
   sequence: { color: stampColors.forest, fontSize: 12, fontWeight: '700' },
   title: { color: stampColors.forest, fontSize: 28, fontWeight: '900', letterSpacing: -0.7 },
