@@ -47,7 +47,7 @@ export default function CollectionScreen() {
             <Text style={[styles.progress, { color: tone.dark }]}>Відзнака «{badgeTiers[league.id].label}» · {badgeProgress.completed} із {badgeProgress.total}</Text>}
         </View>
         <View aria-hidden style={[styles.heroTile, { backgroundColor: tone.detail, borderColor: tone.art }]}>
-          <ThemePictogram collectionId={collection.id} size={42} color={tone.dark} />
+          <ThemePictogram collectionId={collection.id} size={42} />
         </View>
       </View>
       {resume && <Pressable accessibilityRole="button" onPress={() => openPuzzle(resume.id)}

@@ -1,4 +1,4 @@
-import { SymbolView, type SymbolViewProps } from 'expo-symbols';
+import { SymbolView } from 'expo-symbols';
 import type { PropsWithChildren } from 'react';
 import { Image, type ImageSourcePropType, Pressable, StyleSheet, Text, View, type StyleProp, type ViewStyle } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -54,35 +54,54 @@ export function Mark({ size = 38 }: { size?: number }) {
   return <Image aria-hidden source={brandMark} resizeMode="contain" style={{ width: size, height: size }} />;
 }
 
-type ThemeIcon = { image: ImageSourcePropType } | { symbol: SymbolViewProps['name'] };
-
-const themeIcons: Record<CollectionId, ThemeIcon> = {
-  nature: { image: require('../../assets/badges/nature.png') },
-  food: { image: require('../../assets/badges/food.png') },
-  travel: { image: require('../../assets/badges/travel.png') },
-  home: { image: require('../../assets/badges/home.png') },
-  weather: { image: require('../../assets/badges/weather.png') },
-  science: { image: require('../../assets/badges/science.png') },
-  sport: { image: require('../../assets/badges/sport.png') },
-  history: { image: require('../../assets/badges/history.png') },
-  music: { image: require('../../assets/badges/music.png') },
-  cinema: { image: require('../../assets/badges/cinema.png') },
-  traditions: { symbol: { ios: 'sparkles', android: 'celebration', web: 'celebration' } },
-  literature: { symbol: { ios: 'book', android: 'menu_book', web: 'menu_book' } },
-  architecture: { symbol: { ios: 'building.columns', android: 'account_balance', web: 'account_balance' } },
-  art: { symbol: { ios: 'paintpalette', android: 'palette', web: 'palette' } },
-  dialects: { symbol: { ios: 'bubble.left.and.bubble.right', android: 'forum', web: 'forum' } },
-  etymology: { symbol: { ios: 'text.magnifyingglass', android: 'manage_search', web: 'manage_search' } },
+const themeArtwork: Record<CollectionId, ImageSourcePropType> = {
+  nature: require('../../assets/theme-illustrations/nature.jpg'),
+  food: require('../../assets/theme-illustrations/food.jpg'),
+  travel: require('../../assets/theme-illustrations/travel.jpg'),
+  home: require('../../assets/theme-illustrations/home.jpg'),
+  weather: require('../../assets/theme-illustrations/weather.jpg'),
+  science: require('../../assets/theme-illustrations/science.jpg'),
+  sport: require('../../assets/theme-illustrations/sport.jpg'),
+  history: require('../../assets/theme-illustrations/history.jpg'),
+  music: require('../../assets/theme-illustrations/music.jpg'),
+  cinema: require('../../assets/theme-illustrations/cinema.jpg'),
+  traditions: require('../../assets/theme-illustrations/traditions.jpg'),
+  literature: require('../../assets/theme-illustrations/literature.jpg'),
+  architecture: require('../../assets/theme-illustrations/architecture.jpg'),
+  art: require('../../assets/theme-illustrations/art.jpg'),
+  dialects: require('../../assets/theme-illustrations/dialects.jpg'),
+  etymology: require('../../assets/theme-illustrations/etymology.jpg'),
 };
 
-export function ThemePictogram({ collectionId, size, color = colors.ink }: {
-  collectionId: CollectionId; size: number; color?: string;
+export function ThemePictogram({ collectionId, size }: { collectionId: CollectionId; size: number }) {
+  return <Image aria-hidden source={themeArtwork[collectionId]} resizeMode="contain"
+    style={{ width: size, height: size, borderRadius: Math.round(size * 0.18) }} />;
+}
+
+const badgeArtwork: Record<CollectionId, ImageSourcePropType> = {
+  nature: require('../../assets/theme-awards/nature.png'),
+  food: require('../../assets/theme-awards/food.png'),
+  travel: require('../../assets/theme-awards/travel.png'),
+  home: require('../../assets/theme-awards/home.png'),
+  weather: require('../../assets/theme-awards/weather.png'),
+  science: require('../../assets/theme-awards/science.png'),
+  sport: require('../../assets/theme-awards/sport.png'),
+  history: require('../../assets/theme-awards/history.png'),
+  music: require('../../assets/theme-awards/music.png'),
+  cinema: require('../../assets/theme-awards/cinema.png'),
+  traditions: require('../../assets/theme-awards/traditions.png'),
+  literature: require('../../assets/theme-awards/literature.png'),
+  architecture: require('../../assets/theme-awards/architecture.png'),
+  art: require('../../assets/theme-awards/art.png'),
+  dialects: require('../../assets/theme-awards/dialects.png'),
+  etymology: require('../../assets/theme-awards/etymology.png'),
+};
+
+export function BadgeArtwork({ collectionId, size, muted = false }: {
+  collectionId: CollectionId; size: number; muted?: boolean;
 }) {
-  const icon = themeIcons[collectionId];
-  if ('image' in icon) {
-    return <Image aria-hidden source={icon.image} resizeMode="contain" style={{ width: size, height: size }} />;
-  }
-  return <SymbolView aria-hidden name={icon.symbol} tintColor={color} size={size} />;
+  return <Image aria-hidden source={badgeArtwork[collectionId]} resizeMode="contain"
+    style={{ width: size, height: size, opacity: muted ? 0.46 : 1 }} />;
 }
 
 export function ThemeBadgeIcon({ collectionId, leagueId, size = 24 }: {
@@ -93,7 +112,7 @@ export function ThemeBadgeIcon({ collectionId, leagueId, size = 24 }: {
     width: size + 6, height: size + 6, borderRadius: size / 3,
     backgroundColor: tier?.paper ?? colors.background, borderColor: tier?.border ?? colors.border,
   }]}>
-    <ThemePictogram collectionId={collectionId} size={size} color={tier?.dark} />
+    <BadgeArtwork collectionId={collectionId} size={size} />
   </View>;
 }
 
@@ -104,7 +123,7 @@ export function AwardBadge({ badge, large = false, tone }: {
   if (tone) return <View style={[styles.cardBadge, { backgroundColor: tone.detail }]}>
     <Text style={[styles.cardBadgeTitle, { color: tone.dark }]}>{badge.title}</Text>
     <View style={styles.cardBadgeMeta}>
-      <ThemePictogram collectionId={badge.collectionId} size={16} color={tone.dark} />
+      <BadgeArtwork collectionId={badge.collectionId} size={20} />
       <Text style={[styles.cardBadgeTier, { color: tone.dark }]}>{tier.label}</Text>
     </View>
   </View>;

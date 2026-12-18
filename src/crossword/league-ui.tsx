@@ -73,7 +73,7 @@ export function LeagueCollections({ leagueId, collections, progress, locked, new
         <View aria-hidden pointerEvents="none" style={styles.cardArt}>
           <View style={[styles.cardShape, { backgroundColor: tone.art }]} />
           <View style={[styles.cardTile, { backgroundColor: tone.detail }]}>
-            <ThemePictogram collectionId={collection.id} size={30} color={tone.dark} />
+            <ThemePictogram collectionId={collection.id} size={30} />
           </View>
           {locked ? <View style={[styles.cardLock, { backgroundColor: tone.detail }]}>
             <SymbolView name={{ ios: 'lock', android: 'lock', web: 'lock' }} tintColor={tone.dark} size={13} />
