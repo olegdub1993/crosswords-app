@@ -32,7 +32,7 @@ type PuzzleGameProps =
   } };
 
 export function PuzzleGame({ puzzle, collection, league, exhibit }: PuzzleGameProps) {
-  const { progress, visit, updateLetter, reveal, error, chipWallet } = useProgress();
+  const { progress, visit, updateLetter, reveal, error, chipWallet, tryShowMockInterstitial } = useProgress();
   const { width, height } = useWindowDimensions();
   const gridColors = exhibit ? galleryGridColors : classicGridColors;
   const panelColors = exhibit ? galleryPanelColors : undefined;
@@ -356,6 +356,7 @@ export function PuzzleGame({ puzzle, collection, league, exhibit }: PuzzleGamePr
     {won && showResult && (exhibit?.renderReward?.(() => setShowResult(false)) ?? <PuzzleResult awards={awards} reduceMotion={reduceMotion}
       continueLabel={nextPuzzle ? 'Наступний кросворд →' : collection ? 'До колекції →' : exhibit ? 'До експоната →' : 'До кросвордів →'}
       onClose={() => setShowResult(false)} onContinue={continuePlaying}
+      onTryShowAd={league && nextPuzzle ? tryShowMockInterstitial : undefined}
       onOpenCollection={() => {
         if (!('leagueId' in puzzle)) return;
         setShowResult(false);

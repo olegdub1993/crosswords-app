@@ -1,5 +1,5 @@
 import { SymbolView } from 'expo-symbols';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Animated, Easing, Modal, Platform, Pressable, ScrollView, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 
 import { BadgeArtwork, badgeTiers, colors, common, MedalIcon, tones } from './design';
@@ -136,18 +136,21 @@ function RewardArtwork({ children, animate, shine = false }: { children: ReactNo
   </Animated.View>;
 }
 
-export function PuzzleResult({ awards, continueLabel, reduceMotion, onClose, onContinue, onOpenCollection, onOpenLeague }: {
+export function PuzzleResult({ awards, continueLabel, reduceMotion, onClose, onContinue, onTryShowAd, onOpenCollection, onOpenLeague }: {
   awards?: PuzzleAwards;
   continueLabel: string;
   reduceMotion: boolean;
   onClose: () => void;
   onContinue: () => void;
+  onTryShowAd?: () => boolean;
   onOpenCollection: () => void;
   onOpenLeague: (id: LeagueId) => void;
 }) {
   const { width, height } = useWindowDimensions();
   const [shown, setShown] = useState(false);
   const [stage, setStage] = useState<ResultStage>('result');
+  const [showAd, setShowAd] = useState(false);
+  const continuation = useRef<'ready' | 'ad' | 'done'>('ready');
   const badge = stage === 'badge' ? awards?.badge : undefined;
   const medal = stage === 'medal' ? awards?.medal : undefined;
   const nextStage = stage === 'result' && awards?.badge ? 'badge' : stage !== 'medal' && awards?.medal ? 'medal' : undefined;
@@ -157,11 +160,39 @@ export function PuzzleResult({ awards, continueLabel, reduceMotion, onClose, onC
   const primaryLabel = nextStage === 'badge' ? 'Переглянути бейдж →'
     : nextStage === 'medal' ? 'Переглянути медаль →' : medal ? 'До колекції →' : continueLabel;
   const dismiss = nextStage ? () => setStage(nextStage) : onClose;
-  const primary = nextStage ? dismiss : medal ? onOpenCollection : onContinue;
+  const primary = nextStage ? dismiss : medal ? onOpenCollection : requestContinue;
+
+  function requestContinue() {
+    if (continuation.current !== 'ready') return;
+    if (onTryShowAd?.()) {
+      continuation.current = 'ad';
+      setShowAd(true);
+      return;
+    }
+    continuation.current = 'done';
+    onContinue();
+  }
+
+  function closeAd() {
+    if (continuation.current !== 'ad') return;
+    continuation.current = 'done';
+    onContinue();
+  }
 
   return <Modal transparent animationType={reduceMotion ? 'none' : 'fade'} onShow={() => setShown(true)}
-    onRequestClose={dismiss}>
-    <View style={styles.backdrop}>
+    onRequestClose={showAd ? closeAd : dismiss}>
+    {showAd ? <View accessibilityViewIsModal onAccessibilityEscape={closeAd} style={styles.adScreen}>
+      <View style={styles.adCard}>
+        <View aria-hidden style={styles.adIcon}>
+          <SymbolView name={{ ios: 'play.rectangle.fill', android: 'smart_display', web: 'smart_display' }} size={36} tintColor={colors.yellow} />
+        </View>
+        <Text accessibilityRole="header" accessibilityLiveRegion="polite" style={styles.adTitle}>Тестова реклама</Text>
+        <Pressable accessibilityRole="button" onPress={closeAd}
+          style={({ pressed }) => [common.button, pressed && common.pressed]}>
+          <Text style={common.buttonText}>Закрити рекламу</Text>
+        </Pressable>
+      </View>
+    </View> : <View style={styles.backdrop}>
       <View accessibilityViewIsModal onAccessibilityEscape={dismiss} style={[styles.sheet, { maxHeight: height - 32 }]}>
         <ScrollView key={stage} style={styles.body} contentContainerStyle={[styles.content, stage === 'result' && styles.resultContent]} bounces={false}>
           {badge ? <View style={styles.awardHeading}>
@@ -224,11 +255,15 @@ export function PuzzleResult({ awards, continueLabel, reduceMotion, onClose, onC
           </Pressable>}
         </View>
       </View>
-    </View>
+    </View>}
   </Modal>;
 }
 
 const styles = StyleSheet.create({
+  adScreen: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: 18, backgroundColor: '#262044' },
+  adCard: { width: '100%', maxWidth: 380, gap: 18, padding: 20, borderRadius: 22, backgroundColor: '#372858' },
+  adIcon: { alignSelf: 'center', alignItems: 'center', justifyContent: 'center', width: 62, height: 62, borderRadius: 18, backgroundColor: '#4B3577' },
+  adTitle: { color: colors.white, textAlign: 'center', fontSize: 26, fontWeight: '900' },
   backdrop: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: 16, backgroundColor: '#261C377D' },
   sheet: { width: '100%', maxWidth: 388, borderRadius: 23, backgroundColor: colors.background, overflow: 'hidden' },
   body: { flexGrow: 0, flexShrink: 1 },

@@ -6,8 +6,9 @@ import { anagramHintPrice, findPlayableAnagram, recordAnagramWord, restoreLegacy
 
 import { claimChipReward, creditRewardedAd, recordSolvedDay, type ChipReward, type ChipWallet } from './chip-economy';
 import { getHintOffer, prepareHint, type HintKind } from './hints';
+import { recordInterstitial } from './interstitial-policy';
 import { newPlayerProgress, readPlayerProgress, type PlayerProgress } from './player-progress';
-import { archivedPuzzles, earnedBadge, earnedMedal, emptyProgress, findSolvedWords, getLeaguesProgress, isPuzzleComplete, leagues, type CollectionId, type EarnedBadge, type EarnedMedal, type League, type LeagueProgress, type PlayablePuzzle, type Progress, type SavedProgress } from './puzzles';
+import { archivedPuzzles, earnedBadge, earnedMedal, emptyProgress, findSolvedWords, getLeaguesProgress, isPuzzleComplete, leagues, puzzles, type CollectionId, type EarnedBadge, type EarnedMedal, type League, type LeagueProgress, type PlayablePuzzle, type Progress, type SavedProgress } from './puzzles';
 import { loadAnagramWordCompletion, loadLegacyAnagramCompletion, loadProgress, saveProgress } from './storage';
 
 export type PuzzleAwards = { points?: number; badge?: EarnedBadge; medal?: EarnedMedal; unlockedLeagues?: League[] };
@@ -43,6 +44,7 @@ const ProgressContext = createContext<{
   claimChips: (reward: ChipReward) => ClaimResult;
   mockNoAdsPurchased: boolean;
   beginMockRewardedAd: () => MockRewardedAd | undefined;
+  tryShowMockInterstitial: () => boolean;
   buyMockNoAds: () => 'purchased' | 'unavailable' | 'storage-error';
   previewTitle: string | null;
   setPreview: (scenario: Preview | null) => void;
@@ -236,6 +238,15 @@ export function ProgressProvider({ children }: PropsWithChildren) {
     return ad;
   }
 
+  function tryShowMockInterstitial() {
+    if (!ready || (!preview.current && !didLoadPlayer.current)) return false;
+    const current = (preview.current ?? live.current).player;
+    if (current.mockNoAdsPurchased) return false;
+    const completed = puzzles.filter(puzzle => isPuzzleComplete(puzzle, current.progress[puzzle.id])).length;
+    const interstitialHistory = recordInterstitial(current.interstitialHistory, completed, Date.now());
+    return interstitialHistory !== undefined && persist({ ...current, interstitialHistory }, true);
+  }
+
   function buyMockNoAds() {
     if (!ready || (!preview.current && !didLoadPlayer.current)) return 'unavailable';
     const current = (preview.current ?? live.current).player;
@@ -251,7 +262,7 @@ export function ProgressProvider({ children }: PropsWithChildren) {
   }, 0);
   const totalPoints = leagueProgress.reduce((total, standing) => total + standing.points, archivePoints);
   return <ProgressContext.Provider value={{
-    ready, error: previewTitle === null && error, progress, leagueProgress, legacyBadges, totalPoints, chipWallet, claimChips, mockNoAdsPurchased, beginMockRewardedAd, buyMockNoAds,
+    ready, error: previewTitle === null && error, progress, leagueProgress, legacyBadges, totalPoints, chipWallet, claimChips, mockNoAdsPurchased, beginMockRewardedAd, tryShowMockInterstitial, buyMockNoAds,
     anagramWords: player.anagramWords, anagramHints: player.anagramHints, anagramLoadFailed: previewTitle === null && anagramLoadFailed,
     completeAnagramWord, revealAnagramHint,
     previewTitle, setPreview, visit, updateLetter, reveal,

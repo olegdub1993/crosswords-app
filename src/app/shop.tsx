@@ -127,7 +127,7 @@ export default function ShopScreen() {
           </View>
           <View style={styles.copy}>
             <Text accessibilityRole="header" style={styles.cardTitle}>Без реклами</Text>
-            <Text style={styles.description}>Разова покупка прибирає рекламні банери. Ролики за фішки доступні за бажанням.</Text>
+            <Text style={styles.description}>Разова покупка прибирає автоматичні покази реклами. Ролики за фішки доступні за бажанням.</Text>
           </View>
         </View>
         {mockNoAdsPurchased ? <View style={styles.purchased}>

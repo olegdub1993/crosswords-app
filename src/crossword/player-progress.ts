@@ -2,6 +2,7 @@ import type { AnagramWords } from '@/anagrams/album';
 import { readAnagramWords } from '@/anagrams/progress';
 
 import { migrateChipWallet, newChipWallet, readChipWallet, type ChipWallet } from './chip-economy';
+import { readInterstitialHistory, type InterstitialHistory } from './interstitial-policy';
 import legacyStarterIds from './league-starters.json';
 import previousPoints from './previous-crossword-points.json';
 import { allCrosswords, collections, getLeaguesProgress, leagues, readSavedPuzzles, type CollectionId, type LeagueId, type SavedProgress } from './puzzles';
@@ -22,10 +23,11 @@ export type PlayerProgress = {
   legacyBadges: CollectionId[];
   chipWallet: ChipWallet;
   mockNoAdsPurchased: boolean;
+  interstitialHistory: InterstitialHistory;
 };
 
 export function newPlayerProgress(progress: SavedProgress = {}): PlayerProgress {
-  return { version: 10, progress, anagramWords: {}, anagramHints: {}, retainedAccess: [], retainedMedals: [], legacyBadges: [], chipWallet: newChipWallet(), mockNoAdsPurchased: false };
+  return { version: 10, progress, anagramWords: {}, anagramHints: {}, retainedAccess: [], retainedMedals: [], legacyBadges: [], chipWallet: newChipWallet(), mockNoAdsPurchased: false, interstitialHistory: readInterstitialHistory() };
 }
 
 function readLegacyScores(value: unknown): SavedProgress {
@@ -99,5 +101,6 @@ export function readPlayerProgress(raw: string | null): PlayerProgress {
   const anagramWords = readAnagramWords(document?.anagramWords);
   const anagramHints = readAnagramWords(document?.anagramHints);
   const mockNoAdsPurchased = version === 10 && document.mockNoAdsPurchased === true;
-  return { version: 10, progress, retainedAccess, retainedMedals, legacyBadges, chipWallet, anagramWords, anagramHints, mockNoAdsPurchased };
+  const interstitialHistory = readInterstitialHistory(version === 10 ? document.interstitialHistory : undefined);
+  return { version: 10, progress, retainedAccess, retainedMedals, legacyBadges, chipWallet, anagramWords, anagramHints, mockNoAdsPurchased, interstitialHistory };
 }
