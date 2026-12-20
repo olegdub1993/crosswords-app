@@ -14,7 +14,7 @@ export default function CollectedExhibitionScreen() {
   const { progress } = useProgress();
   const [selectedId, setSelectedId] = useState<ExhibitId>();
   const gallery = exhibition && getExhibitionProgress(exhibition, progress);
-  const selected = gallery?.sections.find(section => section.earned && section.id === selectedId);
+  const selected = gallery?.sections.find(section => section.id === selectedId);
 
   return <>
     <AlbumFrame backLabel="До досягнень" onBack={() => router.dismissTo('/achievements')}>
@@ -24,7 +24,7 @@ export default function CollectedExhibitionScreen() {
           : <Text style={galleryStyles.subtitle}>Збери всі експонати, щоб відкрити повну виставку.</Text>}
         <View style={styles.grid}>
           {gallery.sections.map(section => <ExhibitCard key={section.id} section={section} viewing
-            onPress={section.earned ? () => setSelectedId(section.id) : undefined} />)}
+            onPress={() => setSelectedId(section.id)} />)}
         </View>
       </> : <Text accessibilityRole="header" style={galleryStyles.title}>Виставку не знайдено</Text>}
     </AlbumFrame>

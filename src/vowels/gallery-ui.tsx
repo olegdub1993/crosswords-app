@@ -124,16 +124,25 @@ export function ExhibitPopup({ section, onClose, onOpenExhibition }: {
   onClose: () => void;
   onOpenExhibition?: () => void;
 }) {
-  return <AlbumPopup title={onOpenExhibition ? 'Експонат здобуто!' : section.title} titleAboveArtwork
+  return <AlbumPopup title={onOpenExhibition ? 'Експонат здобуто!' : section.title} titleAboveArtwork={section.earned}
     artwork={<View style={styles.popupArt}>
       {onOpenExhibition && [styles.confettiOne, styles.confettiTwo, styles.confettiThree, styles.confettiFour].map((style, index) =>
         <View key={index} aria-hidden style={[styles.confetti, style]} />)}
-      <Image accessible={false} source={art[section.id]} style={styles.largeArt} />
+      <Image accessible={false} source={art[section.id]} style={[styles.largeArt, !section.earned && styles.lockedArt]} />
     </View>}
     primary={onOpenExhibition ? { label: 'До виставки', onPress: onOpenExhibition } : { label: 'Закрити', onPress: onClose }}
     onClose={onClose}>
     {onOpenExhibition && <Text style={styles.popupName}>{section.title}</Text>}
-    <Text style={styles.popupCount}>{section.completed} із {section.total} кросвордів</Text>
+    {!section.earned && <>
+      <Text style={styles.popupStatus}>Ще не здобуто</Text>
+      <Text style={styles.popupRequirement}>Розв’яжи всі кросворди цього розділу, щоб здобути експонат.</Text>
+    </>}
+    <Text style={styles.popupCount}>{!section.earned && 'Розв’язано '}{section.completed} із {section.total} кросвордів</Text>
+    {section.lock && <Text style={[styles.popupRequirement, styles.popupLocked]}>
+      Розділ відкриється після {exhibitUnlockCount} розв’язаних кросвордів {section.lock.eitherStarter
+        ? 'в одному з двох стартових розділів.'
+        : <>у розділі <Text style={common.strong}>«{section.lock.title}»</Text>.</>}
+    </Text>}
   </AlbumPopup>;
 }
 
@@ -176,5 +185,8 @@ const styles = StyleSheet.create({
   confettiThree: { bottom: '28%', left: '8%' },
   confettiFour: { bottom: '18%', right: '8%' },
   popupName: { color: colors.ink, fontSize: 23, fontWeight: '900', textAlign: 'center' },
+  popupStatus: { color: colors.muted, fontSize: 14, fontWeight: '800', textAlign: 'center' },
+  popupRequirement: { color: colors.ink, fontSize: 14, lineHeight: 19, textAlign: 'center' },
+  popupLocked: { color: colors.muted, fontSize: 13 },
   popupCount: { color: tones.lilac.dark, fontSize: 14, fontWeight: '800', textAlign: 'center' },
 });
