@@ -1,4 +1,5 @@
 import atticCatalog from './attic-puzzles.json';
+import carpathianCatalog from './carpathian-puzzles.json';
 import cityCatalog from './stamp-puzzles.json';
 
 type Entry = {
@@ -117,4 +118,5 @@ function buildAnagram({ id, entries, size = 0 }: Level): Anagram {
 
 export const cityAnagrams = [...legacyLevels, ...catalogLevels(cityCatalog)].map(buildAnagram);
 export const atticAnagrams = catalogLevels(atticCatalog).map(buildAnagram);
-export const anagrams: readonly Anagram[] = [...cityAnagrams, ...atticAnagrams];
+export const carpathianAnagrams = catalogLevels(carpathianCatalog).map(buildAnagram);
+export const anagrams: readonly Anagram[] = [...cityAnagrams, ...atticAnagrams, ...carpathianAnagrams];

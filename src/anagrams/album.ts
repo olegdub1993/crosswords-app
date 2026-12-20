@@ -1,4 +1,4 @@
-import { atticAnagrams, cityAnagrams, type Anagram } from './data';
+import { atticAnagrams, carpathianAnagrams, cityAnagrams, type Anagram } from './data';
 
 export const anagramModeTitle = 'Анаграми';
 const cityStamps = [
@@ -27,7 +27,20 @@ const atticStamps = [
   { id: 'attic-chest', title: 'Скриня' },
 ] as const;
 
-export type StampId = (typeof cityStamps | typeof atticStamps)[number]['id'];
+const carpathianStamps = [
+  { id: 'carpathians-signpost', title: 'Вказівник' },
+  { id: 'carpathians-footbridge', title: 'Підвісний міст' },
+  { id: 'carpathians-waterfall', title: 'Водоспад' },
+  { id: 'carpathians-hut', title: 'Колиба' },
+  { id: 'carpathians-trembita', title: 'Трембіта' },
+  { id: 'carpathians-meadow', title: 'Полонина' },
+  { id: 'carpathians-flock', title: 'Отара' },
+  { id: 'carpathians-lake', title: 'Гірське озеро' },
+  { id: 'carpathians-tent', title: 'Намет' },
+  { id: 'carpathians-summit', title: 'Вершина' },
+] as const;
+
+export type StampId = (typeof cityStamps | typeof atticStamps | typeof carpathianStamps)[number]['id'];
 const puzzlesPerCollection = 10;
 
 function makeCollections(stamps: readonly { id: StampId; title: string }[], puzzles: readonly Anagram[]) {
@@ -41,8 +54,24 @@ export const stampCollections = makeCollections(cityStamps, cityAnagrams);
 export type StampCollection = (typeof stampCollections)[number];
 
 export const stampAlbums = [
-  { id: 'city-after-dark', title: 'Місто після заходу', collections: stampCollections },
-  { id: 'attic-finds', title: 'Знахідки на горищі', collections: makeCollections(atticStamps, atticAnagrams) },
+  {
+    id: 'city-after-dark',
+    title: 'Місто після заходу',
+    completionHint: 'Пройди всі розділи колекції, щоб відкрити панораму міста.',
+    collections: stampCollections,
+  },
+  {
+    id: 'attic-finds',
+    title: 'Знахідки на горищі',
+    completionHint: 'Пройди всі розділи колекції, щоб відкрити ілюстрацію горища.',
+    collections: makeCollections(atticStamps, atticAnagrams),
+  },
+  {
+    id: 'carpathian-trails',
+    title: 'Стежками Карпат',
+    completionHint: 'Пройди всі розділи колекції, щоб відкрити панораму Карпат.',
+    collections: makeCollections(carpathianStamps, carpathianAnagrams),
+  },
 ] as const;
 
 export type StampAlbum = (typeof stampAlbums)[number];

@@ -27,6 +27,16 @@ const sectionTones: Record<StampId, keyof typeof tones> = {
   'attic-sewing': 'aqua',
   'attic-gramophone': 'periwinkle',
   'attic-chest': 'apricot',
+  'carpathians-signpost': 'sage',
+  'carpathians-footbridge': 'sand',
+  'carpathians-waterfall': 'aqua',
+  'carpathians-hut': 'apricot',
+  'carpathians-trembita': 'rose',
+  'carpathians-meadow': 'mint',
+  'carpathians-flock': 'yellow',
+  'carpathians-lake': 'sky',
+  'carpathians-tent': 'coral',
+  'carpathians-summit': 'periwinkle',
 };
 
 export default function AnagramAlbumScreen() {
@@ -55,10 +65,7 @@ function AlbumContent({ album, anagramWords, anagramLoadFailed }: {
         <Text style={styles.medallion}>{earned} з {sections.length} розділів</Text>
       </View>
     </View>
-    {!albumComplete && <Text style={styles.description}>
-      {album.id === 'city-after-dark' ? 'Пройди всі розділи колекції, щоб відкрити панораму міста.'
-        : 'Пройди всі розділи колекції, щоб відкрити ілюстрацію горища.'}
-    </Text>}
+    {!albumComplete && <Text style={styles.description}>{album.completionHint}</Text>}
     <View style={styles.progress}>
       <Text style={styles.progressText}>Розв’язано {completed} із {total} анаграм</Text>
       <StampMeter completed={completed} total={total} />

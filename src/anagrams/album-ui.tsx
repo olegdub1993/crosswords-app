@@ -35,6 +35,8 @@ export const stampColors = {
   ivory: "#FFF4D7",
 };
 
+const stampAspectRatio = 160 / 194;
+
 const stampArt: Record<
   StampId,
   readonly [ImageSourcePropType, ImageSourcePropType]
@@ -118,6 +120,46 @@ const stampArt: Record<
   "attic-chest": [
     require("../../assets/anagram-stamps/attic-chest-sketch.png"),
     require("../../assets/anagram-stamps/attic-chest.png"),
+  ],
+  "carpathians-signpost": [
+    require("../../assets/anagram-stamps/carpathians-signpost-sketch.png"),
+    require("../../assets/anagram-stamps/carpathians-signpost.png"),
+  ],
+  "carpathians-footbridge": [
+    require("../../assets/anagram-stamps/carpathians-footbridge-sketch.png"),
+    require("../../assets/anagram-stamps/carpathians-footbridge.png"),
+  ],
+  "carpathians-waterfall": [
+    require("../../assets/anagram-stamps/carpathians-waterfall-sketch.png"),
+    require("../../assets/anagram-stamps/carpathians-waterfall.png"),
+  ],
+  "carpathians-hut": [
+    require("../../assets/anagram-stamps/carpathians-hut-sketch.png"),
+    require("../../assets/anagram-stamps/carpathians-hut.png"),
+  ],
+  "carpathians-trembita": [
+    require("../../assets/anagram-stamps/carpathians-trembita-sketch.png"),
+    require("../../assets/anagram-stamps/carpathians-trembita.png"),
+  ],
+  "carpathians-meadow": [
+    require("../../assets/anagram-stamps/carpathians-meadow-sketch.png"),
+    require("../../assets/anagram-stamps/carpathians-meadow.png"),
+  ],
+  "carpathians-flock": [
+    require("../../assets/anagram-stamps/carpathians-flock-sketch.png"),
+    require("../../assets/anagram-stamps/carpathians-flock.png"),
+  ],
+  "carpathians-lake": [
+    require("../../assets/anagram-stamps/carpathians-lake-sketch.png"),
+    require("../../assets/anagram-stamps/carpathians-lake.png"),
+  ],
+  "carpathians-tent": [
+    require("../../assets/anagram-stamps/carpathians-tent-sketch.png"),
+    require("../../assets/anagram-stamps/carpathians-tent.png"),
+  ],
+  "carpathians-summit": [
+    require("../../assets/anagram-stamps/carpathians-summit-sketch.png"),
+    require("../../assets/anagram-stamps/carpathians-summit.png"),
   ],
 };
 
@@ -206,12 +248,12 @@ export function Stamp({
       aria-hidden
       style={[
         styles.stamp,
-        { width: size, height: Math.round((size * 194) / 160) },
+        { width: size, height: Math.round(size / stampAspectRatio) },
       ]}
     >
       <Image
         source={art}
-        resizeMode="contain"
+        resizeMode={id.startsWith("carpathians-") ? "stretch" : "contain"}
         style={[styles.stampArt, hidden && styles.silhouette]}
       />
       {showMark && (locked || earned || hidden) && (
@@ -486,30 +528,45 @@ const buildings = [
 export const albumCoverColors: Record<StampAlbum["id"], string> = {
   "city-after-dark": stampColors.forest,
   "attic-finds": "#563929",
+  "carpathian-trails": "#21475B",
 };
 
-const atticCoverStamps = [
-  { id: "attic-radio", left: "5%", angle: "-13deg" },
-  { id: "attic-camera", left: "54%", angle: "12deg" },
-  { id: "attic-suitcase", left: "30%", angle: "-3deg" },
+const albumCoverStamps = {
+  "attic-finds": ["attic-radio", "attic-camera", "attic-suitcase"],
+  "carpathian-trails": [
+    "carpathians-signpost",
+    "carpathians-lake",
+    "carpathians-summit",
+  ],
+} as const satisfies Record<Exclude<StampAlbum["id"], "city-after-dark">, readonly StampId[]>;
+
+const coverStampPositions = [
+  { left: "5%", angle: "-13deg" },
+  { left: "54%", angle: "12deg" },
+  { left: "30%", angle: "-3deg" },
 ] as const;
 
 export function AlbumCoverArt({ id }: { id: StampAlbum["id"] }) {
   if (id === "city-after-dark") return <CitySkyline />;
+  const isCarpathian = id === "carpathian-trails";
 
   return (
-    <View aria-hidden pointerEvents="none" style={styles.atticCoverArt}>
-      {atticCoverStamps.map((stamp) => (
-        <Image
-          key={stamp.id}
-          source={stampArt[stamp.id][1]}
-          resizeMode="contain"
-          style={[
-            styles.atticCoverStamp,
-            { left: stamp.left, transform: [{ rotate: stamp.angle }] },
-          ]}
-        />
-      ))}
+    <View aria-hidden pointerEvents="none" style={styles.coverArt}>
+      {albumCoverStamps[id].map((stampId, index) => {
+        const { left, angle } = coverStampPositions[index];
+        return (
+          <Image
+            key={stampId}
+            source={stampArt[stampId][1]}
+            resizeMode={isCarpathian ? "stretch" : "contain"}
+            style={[
+              styles.coverStamp,
+              isCarpathian ? styles.wideCoverStamp : styles.atticCoverStamp,
+              { left, transform: [{ rotate: angle }] },
+            ]}
+          />
+        );
+      })}
     </View>
   );
 }
@@ -531,6 +588,13 @@ const albumRewards: Record<
     description:
       "Сонячне горище зі скринею, валізою, фотоапаратом, радіо, друкарською і швейною машинками, касетою, глобусом, біноклем і патефоном.",
     lockedText: "Збери 10 марок щоб відкрити ілюстрацію горища.",
+  },
+  "carpathian-trails": {
+    art: require("../../assets/anagram-stamps/carpathians-panorama.jpg"),
+    title: "Панорама Карпат",
+    description:
+      "Світанок у Карпатах. Стежка веде від колиби й отари через місток до озера й вершин.",
+    lockedText: "Збери 10 марок, щоб відкрити панораму Карпат.",
   },
 };
 
@@ -714,14 +778,16 @@ const styles = StyleSheet.create({
   miniPlayableCell: { backgroundColor: "#835CBD" },
   miniSolvedCell: { backgroundColor: "#579278" },
   miniActiveCell: { backgroundColor: "#6337B4" },
-  atticCoverArt: {
+  coverArt: {
     position: "absolute",
     right: 9,
     width: "44%",
     height: 98,
     justifyContent: "center",
   },
-  atticCoverStamp: { position: "absolute", width: "41%", height: "87%" },
+  coverStamp: { position: "absolute", width: "41%" },
+  atticCoverStamp: { height: "87%" },
+  wideCoverStamp: { maxWidth: 70, height: "auto", aspectRatio: stampAspectRatio },
   albumReward: {
     borderRadius: 18,
     padding: 7,

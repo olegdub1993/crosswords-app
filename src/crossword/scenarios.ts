@@ -153,7 +153,7 @@ function stampAlbumScenarios(album: StampAlbum, rewardTitle: string): Scenario[]
   ];
 }
 
-const [cityAlbum, atticAlbum] = stampAlbums;
+const [cityAlbum, atticAlbum, carpathianAlbum] = stampAlbums;
 
 function exhibitionScenarios(exhibition: VowelExhibition): Scenario[] {
   const [first] = exhibition.exhibits;
@@ -178,14 +178,16 @@ export const scenarioGroups: { title: string; scenarios: Scenario[] }[] = [
   {
     title: 'Колекції анаграм',
     scenarios: [
-      albumScenario('Дві колекції · місто 1 із 10, горище 5 із 10', '/anagrams', [
+      albumScenario('Три колекції · місто 1, горище 5, Карпати 2 марки', '/anagrams', [
         ...cityAlbum.collections[0].puzzles,
         ...atticAlbum.collections.slice(0, 5).flatMap(collection => collection.puzzles),
+        ...carpathianAlbum.collections.slice(0, 2).flatMap(collection => collection.puzzles),
       ]),
     ],
   },
   { title: cityAlbum.title, scenarios: stampAlbumScenarios(cityAlbum, 'панорама міста') },
   { title: atticAlbum.title, scenarios: stampAlbumScenarios(atticAlbum, 'ілюстрація горища') },
+  { title: carpathianAlbum.title, scenarios: stampAlbumScenarios(carpathianAlbum, 'панорама Карпат') },
   { title: galleryTitle, scenarios: vowelExhibitions.flatMap(exhibitionScenarios) },
   {
     title: 'Бейджі в досягненнях',
