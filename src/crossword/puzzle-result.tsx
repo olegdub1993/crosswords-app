@@ -3,7 +3,7 @@ import { useEffect, useRef, useState } from 'react';
 import { Animated, Easing, Modal, Platform, Pressable, ScrollView, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 
 import { BadgeArtwork, badgeTiers, colors, common, MedalIcon, tones } from './design';
-import { MockInterstitial } from './mock-interstitial';
+import { MockInterstitial, mockInterstitialDuration } from './mock-interstitial';
 import type { PuzzleAwards } from './progress';
 import type { LeagueId } from './puzzles';
 import type { ReactNode } from 'react';
@@ -150,7 +150,8 @@ export function PuzzleResult({ awards, continueLabel, reduceMotion, onClose, onC
   const { width, height } = useWindowDimensions();
   const [shown, setShown] = useState(false);
   const [stage, setStage] = useState<ResultStage>('result');
-  const [showAd, setShowAd] = useState(false);
+  const [adClosesAt, setAdClosesAt] = useState<number>();
+  const showAd = adClosesAt !== undefined;
   const continuation = useRef<'ready' | 'ad' | 'done'>('ready');
   const badge = stage === 'badge' ? awards?.badge : undefined;
   const medal = stage === 'medal' ? awards?.medal : undefined;
@@ -167,7 +168,7 @@ export function PuzzleResult({ awards, continueLabel, reduceMotion, onClose, onC
     if (continuation.current !== 'ready') return;
     if (onTryShowAd?.()) {
       continuation.current = 'ad';
-      setShowAd(true);
+      setAdClosesAt(Date.now() + mockInterstitialDuration);
       return;
     }
     continuation.current = 'done';
@@ -175,7 +176,7 @@ export function PuzzleResult({ awards, continueLabel, reduceMotion, onClose, onC
   }
 
   function closeAd() {
-    if (continuation.current !== 'ad') return;
+    if (continuation.current !== 'ad' || adClosesAt === undefined || Date.now() < adClosesAt) return;
     continuation.current = 'done';
     onContinue();
   }
@@ -183,7 +184,7 @@ export function PuzzleResult({ awards, continueLabel, reduceMotion, onClose, onC
   return <Modal transparent animationType={reduceMotion ? 'none' : 'fade'} onShow={() => setShown(true)}
     statusBarTranslucent={showAd} navigationBarTranslucent={showAd}
     onRequestClose={showAd ? closeAd : dismiss}>
-    {showAd ? <MockInterstitial onClose={closeAd} /> : <View style={styles.backdrop}>
+    {showAd ? <MockInterstitial closesAt={adClosesAt} onClose={closeAd} /> : <View style={styles.backdrop}>
       <View accessibilityViewIsModal onAccessibilityEscape={dismiss} style={[styles.sheet, { maxHeight: height - 32 }]}>
         <ScrollView key={stage} style={styles.body} contentContainerStyle={[styles.content, stage === 'result' && styles.resultContent]} bounces={false}>
           {badge ? <View style={styles.awardHeading}>

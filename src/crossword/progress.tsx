@@ -32,7 +32,7 @@ export type MockRewardedAd = {
   cancel: () => void;
 };
 
-export const mockAdDuration = 5000;
+export const mockRewardedAdDuration = 30_000;
 
 const ProgressContext = createContext<{
   ready: boolean;
@@ -225,7 +225,7 @@ export function ProgressProvider({ children }: PropsWithChildren) {
   function beginMockRewardedAd(): MockRewardedAd | undefined {
     if (!ready || activeMockAd.current || (!preview.current && !didLoadPlayer.current)) return;
     const session = preview.current ?? live.current;
-    const completesAt = Date.now() + mockAdDuration;
+    const completesAt = Date.now() + mockRewardedAdDuration;
     const ad: MockRewardedAd = {
       completesAt,
       claim() {

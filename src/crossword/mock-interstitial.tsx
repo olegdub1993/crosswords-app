@@ -1,5 +1,6 @@
 import { Image } from 'expo-image';
 import { StatusBar } from 'expo-status-bar';
+import { useEffect, useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
 
@@ -7,18 +8,40 @@ import { colors, common } from './design';
 
 const artwork = require('../../assets/ads/paper-crosswords.jpg');
 
-export function MockInterstitial({ onClose }: { onClose: () => void }) {
+export const mockInterstitialDuration = 15_000;
+
+export function MockAdArtwork() {
+  return <Image aria-hidden source={artwork} contentFit="cover" style={StyleSheet.absoluteFill} />;
+}
+
+function secondsUntil(closesAt: number) {
+  return Math.max(0, Math.ceil((closesAt - Date.now()) / 1000));
+}
+
+export function MockInterstitial({ closesAt, onClose }: { closesAt: number; onClose: () => void }) {
+  const [seconds, setSeconds] = useState(() => secondsUntil(closesAt));
+
+  useEffect(() => {
+    const timer = setInterval(() => {
+      const remaining = secondsUntil(closesAt);
+      setSeconds(remaining);
+      if (remaining === 0) clearInterval(timer);
+    }, 150);
+    return () => clearInterval(timer);
+  }, [closesAt]);
+
+  const canClose = seconds === 0;
   return <SafeAreaProvider style={styles.screen}>
     <StatusBar style="light" />
-    <View accessibilityViewIsModal onAccessibilityEscape={onClose} style={styles.creative}>
-      <Image aria-hidden source={artwork} contentFit="cover" style={StyleSheet.absoluteFill} />
+    <View accessibilityViewIsModal onAccessibilityEscape={canClose ? onClose : undefined} style={styles.creative}>
+      <MockAdArtwork />
       <SafeAreaView style={styles.content}>
         <View style={styles.header}>
           <Text style={styles.adLabel}>Демо-реклама</Text>
-          <Pressable accessibilityRole="button" accessibilityLabel="Закрити рекламу" onPress={onClose}
+          {canClose ? <Pressable accessibilityRole="button" accessibilityLabel="Закрити рекламу" onPress={onClose}
             style={({ pressed }) => [styles.closeButton, pressed && common.pressed]}>
             <Text aria-hidden allowFontScaling={false} style={styles.closeIcon}>×</Text>
-          </Pressable>
+          </Pressable> : <Text style={[styles.adLabel, styles.countdown]}>Закрити через {seconds} с</Text>}
         </View>
         <View style={styles.caption}>
           <Text accessibilityRole="header" accessibilityLiveRegion="polite" style={styles.title}>Паперові кросворди</Text>
@@ -37,6 +60,7 @@ const styles = StyleSheet.create({
     flexShrink: 1, borderRadius: 8, backgroundColor: '#211528E8',
     color: colors.white, paddingHorizontal: 10, paddingVertical: 6, fontSize: 12, fontWeight: '700',
   },
+  countdown: { minHeight: 44, textAlignVertical: 'center', paddingVertical: 12, fontVariant: ['tabular-nums'] },
   closeButton: {
     width: 44, height: 44, borderRadius: 22, borderColor: '#FFFFFF55', borderWidth: 1,
     alignItems: 'center', justifyContent: 'center', backgroundColor: '#211528E8',

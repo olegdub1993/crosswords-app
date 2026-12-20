@@ -6,7 +6,8 @@ import { AppState, Modal, Pressable, ScrollView, StyleSheet, Text, View, useWind
 import { formatChips, rewardedAdChips } from '@/crossword/chip-economy';
 import { ChipBalance, ChipIcon } from '@/crossword/chip-wallet';
 import { colors, common, Frame, IconButton, tones } from '@/crossword/design';
-import { mockAdDuration, useProgress, type MockRewardedAd } from '@/crossword/progress';
+import { MockAdArtwork } from '@/crossword/mock-interstitial';
+import { mockRewardedAdDuration, useProgress, type MockRewardedAd } from '@/crossword/progress';
 
 const playIcon = { ios: 'play.rectangle.fill', android: 'smart_display', web: 'smart_display' } as const;
 const shieldIcon = { ios: 'checkmark.shield.fill', android: 'verified_user', web: 'verified_user' } as const;
@@ -72,7 +73,7 @@ export default function ShopScreen() {
       return;
     }
     ad.current = session;
-    setSeconds(mockAdDuration / 1000);
+    setSeconds(mockRewardedAdDuration / 1000);
     setMessage('');
     setDialogError('');
     setDialog('ad');
@@ -117,7 +118,7 @@ export default function ShopScreen() {
           <SymbolView aria-hidden name={playIcon} size={20} tintColor={colors.white} />
           <Text style={common.buttonText}>Переглянути рекламу</Text>
         </Pressable>
-        <Text style={styles.caption}>Демо-ролик · {mockAdDuration / 1000} с</Text>
+        <Text style={styles.caption}>Демо-ролик · {mockRewardedAdDuration / 1000} с</Text>
       </View>
 
       <View style={styles.card}>
@@ -151,11 +152,12 @@ export default function ShopScreen() {
           <ScrollView bounces={false} contentContainerStyle={styles.dialogContent}>
             {dialog === 'ad' ? <>
               <View style={styles.adPreview}>
-                <SymbolView aria-hidden name={playIcon} size={41} tintColor={colors.yellow} />
+                <MockAdArtwork />
+                <View aria-hidden style={[StyleSheet.absoluteFill, styles.adShade]} />
                 <Text accessibilityRole="header" style={styles.adTitle}>Тестова реклама</Text>
                 <Text style={styles.adReward}>{rewardLabel} за повний перегляд</Text>
+                {seconds > 0 && <Text style={styles.countdown}>До нагороди · {seconds} с</Text>}
               </View>
-              {seconds > 0 && <Text style={styles.countdown}>До нагороди · {seconds} с</Text>}
               {seconds === 0 && <Pressable accessibilityRole="button" onPress={claimAd}
                 style={({ pressed }) => [common.button, pressed && common.pressed]}>
                 <Text style={common.buttonText}>Зарахувати фішки ще раз</Text>
@@ -202,9 +204,12 @@ const styles = StyleSheet.create({
   backdrop: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: 16, backgroundColor: '#261C377D' },
   dialog: { width: '100%', maxWidth: 388, borderRadius: 23, backgroundColor: colors.background, overflow: 'hidden' },
   dialogContent: { padding: 16, gap: 12 },
-  adPreview: { alignItems: 'center', gap: 7, borderRadius: 16, padding: 20, backgroundColor: colors.darkPurple },
+  adPreview: { minHeight: 210, justifyContent: 'center', alignItems: 'center', gap: 7, borderRadius: 16, padding: 20,
+    backgroundColor: colors.darkPurple, overflow: 'hidden' },
+  adShade: { backgroundColor: '#211528AE' },
   adTitle: { color: colors.white, fontSize: 21, fontWeight: '900', textAlign: 'center' },
   adReward: { color: colors.yellow, fontSize: 14, fontWeight: '700', textAlign: 'center' },
-  countdown: { color: colors.ink, textAlign: 'center', fontSize: 14, fontWeight: '800', fontVariant: ['tabular-nums'] },
+  countdown: { color: colors.white, marginTop: 7, paddingHorizontal: 12, paddingVertical: 7, borderRadius: 8,
+    backgroundColor: '#211528E8', textAlign: 'center', fontSize: 14, fontWeight: '800', fontVariant: ['tabular-nums'] },
   error: { fontSize: 13, color: '#9A303E' },
 });
