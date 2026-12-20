@@ -81,35 +81,81 @@ export function Library({ archive = false }: { archive?: boolean }) {
 function PuzzleSection() {
   const { progress, ready, anagramWords, anagramLoadFailed } = useProgress();
   const anagramsProgress = albumProgress(anagramWords, allStampCollections);
-  const vowelsProgress = vowelExhibitions.reduce((sum, exhibition) => {
-    const { completed, total } = getExhibitionProgress(exhibition, progress);
-    return { completed: sum.completed + completed, total: sum.total + total };
-  }, { completed: 0, total: 0 });
+  const vowelsProgress = vowelExhibitions.reduce(
+    (sum, exhibition) => {
+      const { completed, total } = getExhibitionProgress(exhibition, progress);
+      return { completed: sum.completed + completed, total: sum.total + total };
+    },
+    { completed: 0, total: 0 },
+  );
 
-  return <View style={styles.puzzleSection}>
-    <Text accessibilityRole="header" style={styles.sectionTitle}>Головоломки</Text>
-    <ModeCard title={anagramModeTitle} glyph="А" description="Складай слова з перемішаних літер."
-      destination="/anagrams" progressText={ready ? formatPuzzleProgress(anagramsProgress) : undefined} />
-    <ModeCard title={vowelModeTitle} glyph="І" description="Відновлюй слова за приголосними."
-      destination="/vowels" paper={tones.mint.paper} progressText={ready ? formatPuzzleProgress(vowelsProgress) : undefined} />
-    {anagramLoadFailed && <Text accessibilityRole="alert" style={styles.error}>Частину прогресу анаграм не вдалося відновити.</Text>}
-  </View>;
+  return (
+    <View style={styles.puzzleSection}>
+      <Text accessibilityRole="header" style={styles.sectionTitle}>
+        Головоломки
+      </Text>
+      <View style={styles.modeRow}>
+        <ModeCard
+          title={anagramModeTitle}
+          glyph="А"
+          destination="/anagrams"
+          progressText={ready ? formatPuzzleProgress(anagramsProgress) : undefined}
+        />
+        <ModeCard
+          title={vowelModeTitle}
+          glyph="І"
+          destination="/vowels"
+          paper={tones.mint.paper}
+          ink={tones.mint.dark}
+          progressText={ready ? formatPuzzleProgress(vowelsProgress) : undefined}
+        />
+      </View>
+      {anagramLoadFailed && (
+        <Text accessibilityRole="alert" style={styles.error}>
+          Частину прогресу анаграм не вдалося відновити.
+        </Text>
+      )}
+    </View>
+  );
 }
 
-function ModeCard({ title, glyph, description, destination, progressText, paper = colors.lavender }: {
-  title: string; glyph: string; description: string; destination: Href; progressText?: string; paper?: string;
+function ModeCard({
+  title,
+  glyph,
+  destination,
+  progressText,
+  paper = colors.lavender,
+  ink = colors.darkPurple,
+}: {
+  title: string;
+  glyph: string;
+  destination: Href;
+  progressText?: string;
+  paper?: string;
+  ink?: string;
 }) {
-  return <Pressable accessibilityRole="button" accessibilityLabel={progressText ? `${title}. Розв’язано ${progressText}` : title}
-    onPress={() => router.push(destination)}
-    style={({ pressed }) => [styles.modeCard, { backgroundColor: paper }, pressed && common.pressed]}>
-    <View style={styles.modeIcon} aria-hidden><Text style={styles.modeIconText}>{glyph}</Text></View>
-    <View style={styles.modeCopy}>
-      <Text style={styles.modeTitle}>{title}</Text>
-      <Text style={styles.modeDescription}>{description}</Text>
-      {progressText && <Text style={styles.modeProgress}>{progressText}</Text>}
-    </View>
-    <Text aria-hidden style={styles.modeArrow}>›</Text>
-  </Pressable>;
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={
+        progressText ? `${title}. Розв’язано ${progressText}` : title
+      }
+      onPress={() => router.push(destination)}
+      style={({ pressed }) => [
+        styles.modeCard,
+        { backgroundColor: paper },
+        pressed && common.pressed,
+      ]}
+    >
+      <View style={styles.modeIcon} aria-hidden>
+        <Text style={[styles.modeIconText, { color: ink }]}>{glyph}</Text>
+      </View>
+      <Text style={[styles.modeTitle, { color: ink }]}>{title}</Text>
+      {progressText && (
+        <Text style={[styles.modeProgress, { color: ink }]}>{progressText}</Text>
+      )}
+    </Pressable>
+  );
 }
 
 function HeroArt() {
@@ -169,14 +215,27 @@ const styles = StyleSheet.create({
   artStarSmall: { position: 'absolute', top: 18, right: 26, fontSize: 25, color: '#F5CDF8' },
   sectionTitle: { color: colors.ink, fontSize: 24, fontWeight: '900', letterSpacing: -0.6, marginTop: 3 },
   puzzleSection: { gap: 10 },
-  modeCard: { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 72, padding: 12, borderRadius: 17 },
-  modeIcon: { width: 43, height: 43, alignItems: 'center', justifyContent: 'center', borderRadius: 12, backgroundColor: colors.white },
-  modeIconText: { color: colors.purple, fontSize: 24, fontWeight: '900' },
-  modeCopy: { flex: 1, gap: 3 },
-  modeTitle: { color: colors.darkPurple, fontSize: 18, fontWeight: '900' },
-  modeDescription: { color: colors.darkPurple, fontSize: 13, fontWeight: '600' },
-  modeProgress: { color: colors.darkPurple, fontSize: 14, fontWeight: '900', fontVariant: ['tabular-nums'] },
-  modeArrow: { color: colors.darkPurple, fontSize: 28, fontWeight: '800', paddingHorizontal: 4 },
+  modeRow: { flexDirection: "row", gap: 10 },
+  modeCard: {
+    flex: 1,
+    minWidth: 0,
+    alignItems: "flex-start",
+    gap: 7,
+    minHeight: 105,
+    padding: 11,
+    borderRadius: 16,
+  },
+  modeIcon: {
+    width: 30,
+    height: 30,
+    alignItems: "center",
+    justifyContent: "center",
+    borderRadius: 10,
+    backgroundColor: "#FFFFFFB3",
+  },
+  modeIconText: { fontSize: 17, fontWeight: "900" },
+  modeTitle: { fontSize: 16, fontWeight: "900" },
+  modeProgress: { fontSize: 12, fontWeight: "700", fontVariant: ["tabular-nums"] },
   leagues: { gap: 10 },
   error: { color: '#9A303E', fontSize: 13 },
 });
