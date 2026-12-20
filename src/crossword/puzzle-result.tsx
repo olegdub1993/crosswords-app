@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from 'react';
 import { Animated, Easing, Modal, Platform, Pressable, ScrollView, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 
 import { BadgeArtwork, badgeTiers, colors, common, MedalIcon, tones } from './design';
+import { MockInterstitial } from './mock-interstitial';
 import type { PuzzleAwards } from './progress';
 import type { LeagueId } from './puzzles';
 import type { ReactNode } from 'react';
@@ -180,19 +181,9 @@ export function PuzzleResult({ awards, continueLabel, reduceMotion, onClose, onC
   }
 
   return <Modal transparent animationType={reduceMotion ? 'none' : 'fade'} onShow={() => setShown(true)}
+    statusBarTranslucent={showAd} navigationBarTranslucent={showAd}
     onRequestClose={showAd ? closeAd : dismiss}>
-    {showAd ? <View accessibilityViewIsModal onAccessibilityEscape={closeAd} style={styles.adScreen}>
-      <View style={styles.adCard}>
-        <View aria-hidden style={styles.adIcon}>
-          <SymbolView name={{ ios: 'play.rectangle.fill', android: 'smart_display', web: 'smart_display' }} size={36} tintColor={colors.yellow} />
-        </View>
-        <Text accessibilityRole="header" accessibilityLiveRegion="polite" style={styles.adTitle}>Тестова реклама</Text>
-        <Pressable accessibilityRole="button" onPress={closeAd}
-          style={({ pressed }) => [common.button, pressed && common.pressed]}>
-          <Text style={common.buttonText}>Закрити рекламу</Text>
-        </Pressable>
-      </View>
-    </View> : <View style={styles.backdrop}>
+    {showAd ? <MockInterstitial onClose={closeAd} /> : <View style={styles.backdrop}>
       <View accessibilityViewIsModal onAccessibilityEscape={dismiss} style={[styles.sheet, { maxHeight: height - 32 }]}>
         <ScrollView key={stage} style={styles.body} contentContainerStyle={[styles.content, stage === 'result' && styles.resultContent]} bounces={false}>
           {badge ? <View style={styles.awardHeading}>
@@ -260,10 +251,6 @@ export function PuzzleResult({ awards, continueLabel, reduceMotion, onClose, onC
 }
 
 const styles = StyleSheet.create({
-  adScreen: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: 18, backgroundColor: '#262044' },
-  adCard: { width: '100%', maxWidth: 380, gap: 18, padding: 20, borderRadius: 22, backgroundColor: '#372858' },
-  adIcon: { alignSelf: 'center', alignItems: 'center', justifyContent: 'center', width: 62, height: 62, borderRadius: 18, backgroundColor: '#4B3577' },
-  adTitle: { color: colors.white, textAlign: 'center', fontSize: 26, fontWeight: '900' },
   backdrop: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: 16, backgroundColor: '#261C377D' },
   sheet: { width: '100%', maxWidth: 388, borderRadius: 23, backgroundColor: colors.background, overflow: 'hidden' },
   body: { flexGrow: 0, flexShrink: 1 },

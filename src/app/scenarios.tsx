@@ -3,7 +3,7 @@ import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { colors, common, Frame, IconButton } from '@/crossword/design';
 import { useProgress } from '@/crossword/progress';
-import { createScenarioProgress, scenarioGroups } from '@/crossword/scenarios';
+import { createScenarioPreview, scenarioGroups } from '@/crossword/scenarios';
 
 export default function ScenariosScreen() {
   const { ready, previewTitle, setPreview } = useProgress();
@@ -28,9 +28,7 @@ export default function ScenariosScreen() {
         {group.scenarios.map(scenario => <Pressable key={scenario.title} accessibilityRole="button"
           disabled={!ready} accessibilityState={{ disabled: !ready }}
           onPress={() => {
-            setPreview({
-              title: scenario.title, progress: createScenarioProgress(scenario), anagramWords: scenario.anagramWords,
-            });
+            setPreview(createScenarioPreview(scenario));
             router.replace(scenario.destination);
           }}
           style={({ pressed }) => [styles.row, (pressed || !ready) && common.pressed]}>

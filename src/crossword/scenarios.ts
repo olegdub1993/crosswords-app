@@ -12,6 +12,8 @@ type Scenario = {
   completed: readonly string[];
   finalPuzzleId?: string;
   anagramWords?: AnagramWords;
+  mockNoAdsPurchased?: boolean;
+  previousAd?: { minutesAgo: number; completedAtLastShow: number };
 };
 
 const [students, apprentices] = leagues;
@@ -19,6 +21,8 @@ const puzzlesById = new Map(allCrosswords.map(puzzle => [puzzle.id, puzzle]));
 const longestTitlesFirst = [...students.collections].sort((a, b) => b.badge.title.length - a.badge.title.length);
 const [apprenticeNature] = apprentices.collections;
 const allStarters = leagues.flatMap(league => league.starterIds);
+const adPuzzle = students.puzzles[0];
+const adScenarioCompleted = students.puzzles.filter(puzzle => puzzle.collectionId !== adPuzzle.collectionId).map(puzzle => puzzle.id);
 
 const achievementScenario = (title: string, completed: readonly string[]): Scenario =>
   ({ title, destination: '/achievements', completed });
@@ -32,6 +36,29 @@ const finishScenario = (title: string, completed: readonly string[], finalPuzzle
   completed: completed.filter(id => id !== finalPuzzleId),
   finalPuzzleId,
 });
+
+const advertisingScenarios: Scenario[] = [
+  finishScenario('Другий кросворд · ще без реклами', adScenarioCompleted.slice(0, 1), adPuzzle.id),
+  finishScenario('Перший показ · третій кросворд', adScenarioCompleted.slice(0, 2), adPuzzle.id),
+  {
+    ...finishScenario('Повторний показ · 2 нові кросворди, 10 хв минули', adScenarioCompleted.slice(0, 4), adPuzzle.id),
+    previousAd: { minutesAgo: 11, completedAtLastShow: 3 },
+  },
+  {
+    ...finishScenario('Без показу · 10 хв ще не минули', adScenarioCompleted.slice(0, 4), adPuzzle.id),
+    previousAd: { minutesAgo: 2, completedAtLastShow: 3 },
+  },
+  {
+    ...finishScenario('Без показу · лише 1 новий кросворд', adScenarioCompleted.slice(0, 3), adPuzzle.id),
+    previousAd: { minutesAgo: 11, completedAtLastShow: 3 },
+  },
+  {
+    ...finishScenario('«Без реклами» · наступний кросворд без показу', adScenarioCompleted.slice(0, 2), adPuzzle.id),
+    mockNoAdsPurchased: true,
+  },
+  { title: 'Магазин · тестова покупка «Без реклами»', destination: '/shop', completed: [] },
+  { title: 'Магазин · ролик за +20 фішок після покупки', destination: '/shop', completed: [], mockNoAdsPurchased: true },
+];
 
 function completedAtScore(league: League, target: number) {
   const combinations = new Map<number, string[]>([[0, []]]);
@@ -147,6 +174,7 @@ function exhibitionScenarios(exhibition: VowelExhibition): Scenario[] {
 }
 
 export const scenarioGroups: { title: string; scenarios: Scenario[] }[] = [
+  { title: 'Реклама й магазин', scenarios: advertisingScenarios },
   {
     title: 'Колекції анаграм',
     scenarios: [
@@ -192,6 +220,17 @@ export const scenarioGroups: { title: string; scenarios: Scenario[] }[] = [
     ],
   },
 ];
+
+export function createScenarioPreview(scenario: Scenario) {
+  const { title, anagramWords, mockNoAdsPurchased, previousAd } = scenario;
+  return {
+    title, progress: createScenarioProgress(scenario), anagramWords, mockNoAdsPurchased,
+    interstitialHistory: previousAd ? {
+      lastShownAt: Date.now() - previousAd.minutesAgo * 60_000,
+      completedAtLastShow: previousAd.completedAtLastShow,
+    } : undefined,
+  };
+}
 
 export function createScenarioProgress({ completed, finalPuzzleId }: Scenario): SavedProgress {
   const progress: SavedProgress = {};

@@ -6,7 +6,7 @@ import { anagramHintPrice, findPlayableAnagram, recordAnagramWord, restoreLegacy
 
 import { claimChipReward, creditRewardedAd, recordSolvedDay, type ChipReward, type ChipWallet } from './chip-economy';
 import { getHintOffer, prepareHint, type HintKind } from './hints';
-import { recordInterstitial } from './interstitial-policy';
+import { readInterstitialHistory, recordInterstitial, type InterstitialHistory } from './interstitial-policy';
 import { newPlayerProgress, readPlayerProgress, type PlayerProgress } from './player-progress';
 import { archivedPuzzles, earnedBadge, earnedMedal, emptyProgress, findSolvedWords, getLeaguesProgress, isPuzzleComplete, leagues, puzzles, type CollectionId, type EarnedBadge, type EarnedMedal, type League, type LeagueProgress, type PlayablePuzzle, type Progress, type SavedProgress } from './puzzles';
 import { loadAnagramWordCompletion, loadLegacyAnagramCompletion, loadProgress, saveProgress } from './storage';
@@ -14,7 +14,13 @@ import { loadAnagramWordCompletion, loadLegacyAnagramCompletion, loadProgress, s
 export type PuzzleAwards = { points?: number; badge?: EarnedBadge; medal?: EarnedMedal; unlockedLeagues?: League[] };
 
 type ProgressSession = { player: PlayerProgress; lastPlayed: number };
-type Preview = { title: string; progress: SavedProgress; anagramWords?: AnagramWords };
+type Preview = {
+  title: string;
+  progress: SavedProgress;
+  anagramWords?: AnagramWords;
+  mockNoAdsPurchased?: boolean;
+  interstitialHistory?: InterstitialHistory;
+};
 type RevealResult = { status: 'revealed'; keys: string[]; awards?: PuzzleAwards } | { status: 'unchanged' | 'no-chips' | 'storage-error' };
 
 type AnagramHintResult = 'revealed' | 'no-chips' | 'storage-error' | 'unavailable';
@@ -89,7 +95,12 @@ export function ProgressProvider({ children }: PropsWithChildren) {
     if (!__DEV__) return;
     activeMockAd.current?.cancel();
     preview.current = scenario ? {
-      player: { ...newPlayerProgress(scenario.progress), anagramWords: scenario.anagramWords ?? {} },
+      player: {
+        ...newPlayerProgress(scenario.progress),
+        anagramWords: scenario.anagramWords ?? {},
+        mockNoAdsPurchased: scenario.mockNoAdsPurchased ?? false,
+        interstitialHistory: readInterstitialHistory(scenario.interstitialHistory),
+      },
       lastPlayed: 0,
     } : null;
     setPreviewTitle(scenario?.title ?? null);
