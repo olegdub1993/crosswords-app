@@ -161,8 +161,13 @@ export function PuzzleResult({ awards, continueLabel, reduceMotion, onClose, onC
   const showUnlockCard = stage === 'result' && !nextStage && unlockedLeagues.length > 0;
   const primaryLabel = nextStage === 'badge' ? 'Переглянути бейдж →'
     : nextStage === 'medal' ? 'Переглянути медаль →' : medal ? 'До колекції →' : continueLabel;
-  const dismiss = nextStage ? () => setStage(nextStage) : onClose;
+  const requireContinue = !!onTryShowAd && !nextStage && !medal;
   const primary = nextStage ? dismiss : medal ? onOpenCollection : requestContinue;
+
+  function dismiss() {
+    if (nextStage) setStage(nextStage);
+    else if (!requireContinue) onClose();
+  }
 
   function requestContinue() {
     if (continuation.current !== 'ready') return;
@@ -185,7 +190,7 @@ export function PuzzleResult({ awards, continueLabel, reduceMotion, onClose, onC
     statusBarTranslucent={showAd} navigationBarTranslucent={showAd}
     onRequestClose={showAd ? closeAd : dismiss}>
     {showAd ? <MockInterstitial closesAt={adClosesAt} onClose={closeAd} /> : <View style={styles.backdrop}>
-      <View accessibilityViewIsModal onAccessibilityEscape={dismiss} style={[styles.sheet, { maxHeight: height - 32 }]}>
+      <View accessibilityViewIsModal onAccessibilityEscape={requireContinue ? undefined : dismiss} style={[styles.sheet, { maxHeight: height - 32 }]}>
         <ScrollView key={stage} style={styles.body} contentContainerStyle={[styles.content, stage === 'result' && styles.resultContent]} bounces={false}>
           {badge ? <View style={styles.awardHeading}>
             <View style={styles.celebrationArt}>
@@ -241,10 +246,11 @@ export function PuzzleResult({ awards, continueLabel, reduceMotion, onClose, onC
             style={({ pressed }) => [styles.close, pressed && common.pressed]}>
             <Text style={styles.closeText}>Відкрито нову лігу · {league.title} →</Text>
           </Pressable>)}
-          {!nextStage && <Pressable accessibilityRole="button" onPress={onClose}
-            style={({ pressed }) => [styles.close, pressed && common.pressed]}>
-            <Text style={styles.closeText}>До сітки</Text>
-          </Pressable>}
+          {!nextStage && (requireContinue ? <View aria-hidden style={styles.close} />
+            : <Pressable accessibilityRole="button" onPress={onClose}
+              style={({ pressed }) => [styles.close, pressed && common.pressed]}>
+              <Text style={styles.closeText}>До сітки</Text>
+            </Pressable>)}
         </View>
       </View>
     </View>}
