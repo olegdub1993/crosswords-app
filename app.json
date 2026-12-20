@@ -12,6 +12,7 @@
       "icon": "./assets/krosvordyk/icon.png"
     },
     "android": {
+      "package": "com.oleg15.krosvordyk",
       "adaptiveIcon": {
         "backgroundColor": "#A8EBD4",
         "foregroundImage": "./assets/krosvordyk/foreground.png"
