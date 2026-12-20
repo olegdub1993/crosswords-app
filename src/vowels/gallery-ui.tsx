@@ -1,5 +1,5 @@
 import { Image } from 'expo-image';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, Text, View, type LayoutChangeEvent } from 'react-native';
 
 import { AlbumPopup, SectionLockIcon, StampMeter } from '@/anagrams/album-ui';
 import { colors, common, tones } from '@/crossword/design';
@@ -49,16 +49,18 @@ export const galleryStyles = StyleSheet.create({
   error: { color: '#9A303E', fontSize: 14 },
 });
 
-export function ExhibitionCover({ exhibition, earned = 0, onPress }: {
+export function ExhibitionCover({ exhibition, earned = 0, minHeight, onCopyLayout, onPress }: {
   exhibition: VowelExhibition;
   earned?: number;
+  minHeight?: number;
+  onCopyLayout?: (event: LayoutChangeEvent) => void;
   onPress?: () => void;
 }) {
   const { title, id } = exhibition;
   const artwork = exhibitionArt[id];
   const status = `${earned} із ${exhibition.exhibits.length} експонатів`;
   const face = <>
-    <View style={styles.coverCopy}>
+    <View onLayout={onCopyLayout} style={styles.coverCopy}>
       <Text accessibilityRole={onPress ? undefined : 'header'} style={styles.coverTitle}>{title}</Text>
       <View style={styles.coverMeta}>
         <Text style={styles.coverCount}>{status}</Text>
@@ -67,7 +69,7 @@ export function ExhibitionCover({ exhibition, earned = 0, onPress }: {
     </View>
     <Image accessible={false} source={artwork.cover} contentFit="cover" style={styles.coverArt} />
   </>;
-  const coverStyle = [styles.cover, { backgroundColor: artwork.color }];
+  const coverStyle = [styles.cover, { backgroundColor: artwork.color }, minHeight !== undefined && { minHeight }];
 
   return onPress ? <Pressable accessibilityRole="button" accessibilityLabel={`${title}. ${status}`}
     onPress={onPress} style={({ pressed }) => [...coverStyle, pressed && common.pressed]}>{face}</Pressable>

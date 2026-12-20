@@ -195,11 +195,11 @@ const atticCoverStamps = [
   { id: 'attic-suitcase', left: '30%', angle: '-3deg' },
 ] as const;
 
-export function AlbumCoverArt({ id, monochrome = false }: { id: StampAlbum['id']; monochrome?: boolean }) {
-  if (id === 'city-after-dark') return <CitySkyline monochrome={monochrome} />;
+export function AlbumCoverArt({ id }: { id: StampAlbum['id'] }) {
+  if (id === 'city-after-dark') return <CitySkyline />;
 
   return <View aria-hidden pointerEvents="none" style={styles.atticCoverArt}>
-    {atticCoverStamps.map(stamp => <Image key={stamp.id} source={stampArt[stamp.id][monochrome ? 0 : 1]}
+    {atticCoverStamps.map(stamp => <Image key={stamp.id} source={stampArt[stamp.id][1]}
       resizeMode="contain" style={[styles.atticCoverStamp, { left: stamp.left, transform: [{ rotate: stamp.angle }] }]} />)}
   </View>;
 }
@@ -209,13 +209,13 @@ const albumRewards: Record<StampAlbum['id'], { art: number; title: string; descr
     art: require('../../assets/anagram-stamps/city-panorama.jpg'),
     title: 'Панорама міста',
     description: 'Місто після заходу сонця. Ліхтарі освітлюють міст, яким їде трамвай.',
-    lockedText: 'За всі 10 марок відкривається панорама міста.',
+    lockedText: 'Збери 10 марок щоб відкрити панораму міста.',
   },
   'attic-finds': {
     art: require('../../assets/anagram-stamps/attic-panorama.jpg'),
     title: 'Горище зі знахідками',
     description: 'Сонячне горище зі скринею, валізою, фотоапаратом, радіо, друкарською і швейною машинками, касетою, глобусом, біноклем і патефоном.',
-    lockedText: 'За всі 10 марок відкривається ілюстрація горища.',
+    lockedText: 'Збери 10 марок щоб відкрити ілюстрацію горища.',
   },
 };
 
@@ -230,15 +230,14 @@ export function AlbumReward({ id, earned }: { id: StampAlbum['id']; earned: bool
   </View>;
 }
 
-function CitySkyline({ monochrome = false }: { monochrome?: boolean }) {
+function CitySkyline() {
   return <View aria-hidden pointerEvents="none" style={styles.skyline}>
-    <View style={[styles.moon, monochrome && styles.monochromeMoon]} />
+    <View style={styles.moon} />
     {buildings.map(({ left, height, width }, index) => <View key={left}
-      style={[styles.building, monochrome && styles.monochromeBuilding, { left, height, width }]}>
+      style={[styles.building, { left, height, width }]}>
       <View style={styles.windows}>
         {Array.from({ length: height >= 45 ? 4 : 2 }, (_, window) =>
-          <View key={window} style={[styles.window, index % 2 === 1 && styles.goldWindow,
-            monochrome && styles.monochromeWindow]} />)}
+          <View key={window} style={[styles.window, index % 2 === 1 && styles.goldWindow]} />)}
       </View>
     </View>)}
   </View>;
@@ -289,14 +288,11 @@ const styles = StyleSheet.create({
   },
   albumRewardArt: { width: '100%', aspectRatio: 1.5, borderRadius: 11 },
   albumRewardTitle: { color: stampColors.forest, fontSize: 20, fontWeight: '900', paddingHorizontal: 8, paddingVertical: 9 },
-  rewardLocked: { color: colors.muted, fontSize: 12, lineHeight: 17, fontWeight: '600' },
+  rewardLocked: { color: colors.muted, fontSize: 15, fontWeight: '700' },
   skyline: { width: '46%', height: 110, position: 'absolute', right: 8, bottom: 17 },
   moon: { position: 'absolute', right: '13%', top: 4, width: 36, height: 36, borderRadius: 18, backgroundColor: '#F8DE9F', borderWidth: 4, borderColor: '#D9C98C' },
   building: { position: 'absolute', bottom: 0, borderColor: '#90B19A', borderWidth: 1, borderRadius: 2, backgroundColor: '#235247', alignItems: 'center', paddingTop: 6 },
   windows: { width: 16, gap: 4, flexDirection: 'row', flexWrap: 'wrap' },
   window: { width: 5, height: 7, borderRadius: 1, backgroundColor: '#B1C9A9' },
   goldWindow: { backgroundColor: '#EACB86' },
-  monochromeMoon: { backgroundColor: '#E3E3E3', borderColor: '#C9C9C9' },
-  monochromeBuilding: { backgroundColor: '#505050', borderColor: '#A2A2A2' },
-  monochromeWindow: { backgroundColor: '#CCCCCC' },
 });

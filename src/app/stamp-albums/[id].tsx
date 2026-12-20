@@ -21,6 +21,7 @@ export default function StampAlbumScreen() {
     return { collection, ...progress, label };
   }) ?? [];
   const earnedCount = entries.filter(entry => entry.earned).length;
+  const albumComplete = earnedCount === entries.length;
   const selected = entries.find(entry => entry.collection.id === selectedId);
 
   return <Frame>
@@ -35,6 +36,7 @@ export default function StampAlbumScreen() {
               <Text style={styles.count}>{earnedCount} із {entries.length} марок</Text>
             </View>
           </View>
+          {!albumComplete && <AlbumReward id={album.id} earned={false} />}
           {anagramLoadFailed && <Text accessibilityRole="alert" style={styles.error}>Частину прогресу марок не вдалося відновити.</Text>}
           <View style={styles.grid}>
             {entries.map(entry => {
@@ -49,7 +51,7 @@ export default function StampAlbumScreen() {
               </Pressable>;
             })}
           </View>
-          <AlbumReward id={album.id} earned={earnedCount === entries.length} />
+          {albumComplete && <AlbumReward id={album.id} earned />}
         </> : <Text accessibilityRole="header" style={styles.missing}>Альбом не знайдено</Text>}
     </ScrollView>
     {ready && selected && <StampDetails entry={selected} onClose={() => setSelectedId(undefined)} />}
@@ -60,7 +62,10 @@ function StampDetails({ entry, onClose }: { entry: StampEntry; onClose: () => vo
   const { collection, completed, total, earned, label } = entry;
   return <StampPopup collection={collection} completed={completed} title={collection.title} onClose={onClose}>
     <Text style={[styles.detailStatus, earned && styles.earnedStatus]}>{label}</Text>
-    {!earned && <Text style={styles.stampStatus}>Розв’язано {completed} із {total} сторінок</Text>}
+    {!earned && <>
+      <Text style={styles.stampRequirement}>Розв’яжи всі анаграми цього розділу, щоб здобути марку.</Text>
+      <Text style={styles.stampStatus}>Розв’язано {completed} із {total} сторінок</Text>
+    </>}
   </StampPopup>;
 }
 
@@ -78,5 +83,6 @@ const styles = StyleSheet.create({
   earnedStatus: { color: stampColors.forest },
   missing: { color: colors.ink, fontSize: 24, fontWeight: '900' },
   error: { color: '#9A303E', fontSize: 13 },
+  stampRequirement: { alignSelf: 'center', maxWidth: 280, color: colors.ink, fontSize: 14, lineHeight: 19, textAlign: 'center' },
   detailStatus: { color: colors.muted, fontSize: 14, fontWeight: '800', textAlign: 'center' },
 });

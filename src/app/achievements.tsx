@@ -1,6 +1,6 @@
 import { router } from 'expo-router';
 import { useState } from 'react';
-import { ActivityIndicator, Modal, Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
+import { ActivityIndicator, Modal, Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View, type LayoutChangeEvent } from 'react-native';
 
 import { albumProgress, stampAlbums, type StampAlbum } from '@/anagrams/album';
 import { AlbumCoverArt, albumCoverColors, stampColors } from '@/anagrams/album-ui';
@@ -14,11 +14,21 @@ import { getExhibitionProgress } from '@/vowels/gallery';
 import { galleryTitle, vowelExhibitions } from '@/vowels/gallery-catalog';
 import { ExhibitionCover } from '@/vowels/gallery-ui';
 
+const albumCoverPadding = 15;
+const minimumCoverHeight = 128;
+
 export default function AchievementsScreen() {
   const { progress, ready, error, leagueProgress, legacyBadges, anagramWords, anagramLoadFailed } = useProgress();
   const [selectedMedal, setSelectedMedal] = useState<LeagueId | null>(null);
+  const [coverContentHeights, setCoverContentHeights] = useState<Record<string, number>>({});
+  const coverHeight = Math.max(minimumCoverHeight, ...Object.values(coverContentHeights));
   const medalDetails = leagueProgress.find(({ league }) => league.id === selectedMedal);
   const puzzleBadges = vowelCollections.filter(collection => getVowelCollectionProgress(collection, progress).earned);
+
+  function measureCover(id: string, height: number) {
+    const measured = Math.ceil(height);
+    setCoverContentHeights(previous => previous[id] === measured ? previous : { ...previous, [id]: measured });
+  }
 
   return <Frame>
     <ScrollView contentContainerStyle={styles.content}>
@@ -53,13 +63,15 @@ export default function AchievementsScreen() {
         <View style={styles.section}>
           <Text accessibilityRole="header" style={styles.sectionTitle}>Альбоми марок</Text>
           {stampAlbums.map(album => <StampAlbumCard key={album.id} album={album}
-            earned={albumProgress(anagramWords, album.collections).earned} />)}
+            earned={albumProgress(anagramWords, album.collections).earned} minHeight={coverHeight}
+            onCopyLayout={event => measureCover(album.id, event.nativeEvent.layout.height + albumCoverPadding * 2)} />)}
           {anagramLoadFailed && <Text accessibilityRole="alert" style={styles.error}>Частину прогресу анаграм не вдалося відновити.</Text>}
         </View>
         <View style={styles.section}>
           <Text accessibilityRole="header" style={styles.sectionTitle}>{galleryTitle}</Text>
           {vowelExhibitions.map(exhibition => <ExhibitionCover key={exhibition.id} exhibition={exhibition}
-            earned={getExhibitionProgress(exhibition, progress).earned} onPress={() =>
+            earned={getExhibitionProgress(exhibition, progress).earned} minHeight={coverHeight}
+            onCopyLayout={event => measureCover(exhibition.id, event.nativeEvent.layout.height)} onPress={() =>
               router.push({ pathname: '/vowel-exhibitions/[id]', params: { id: exhibition.id } })} />)}
         </View>
         {puzzleBadges.length > 0 && <View style={styles.section}>
@@ -80,39 +92,28 @@ export default function AchievementsScreen() {
   </Frame>;
 }
 
-function StampAlbumCard({ album, earned }: { album: StampAlbum; earned: number }) {
-  const [width, setWidth] = useState(0);
-  const total = album.collections.length;
-  const count = `${earned} із ${total} марок`;
-  const complete = earned === total;
-
+function StampAlbumCard({ album, earned, minHeight, onCopyLayout }: {
+  album: StampAlbum;
+  earned: number;
+  minHeight: number;
+  onCopyLayout: (event: LayoutChangeEvent) => void;
+}) {
+  const count = `${earned} із ${album.collections.length} марок`;
   return <Pressable accessibilityRole="button"
     accessibilityLabel={`${album.title}. ${count}`} accessibilityHint="Відкрити альбом"
     onPress={() => router.push({ pathname: '/stamp-albums/[id]', params: { id: album.id } })}
-    onLayout={({ nativeEvent }) => setWidth(nativeEvent.layout.width)}
     style={({ pressed }) => [styles.albumCard, pressed && common.pressed]}>
-    <StampAlbumFace album={album} count={count} monochrome={!complete} />
-    {earned > 0 && !complete && width > 0 && <View aria-hidden pointerEvents="none"
-      style={[styles.albumReveal, { width: width * earned / total }]}>
-      <StampAlbumFace album={album} count={count} width={width} />
-    </View>}
-  </Pressable>;
-}
-
-function StampAlbumFace({ album, count, monochrome = false, width }: {
-  album: StampAlbum; count: string; monochrome?: boolean; width?: number;
-}) {
-  return <View aria-hidden style={[styles.albumFace, { backgroundColor: albumCoverColors[album.id] },
-    monochrome && styles.albumMonochrome, width !== undefined && { width, height: '100%' }]}>
-    <AlbumCoverArt id={album.id} monochrome={monochrome} />
-    <View style={styles.albumCopy}>
-      <Text style={[styles.albumTitle, monochrome && styles.albumMonochromeText]}>{album.title}</Text>
-      <View style={styles.albumMeta}>
-        <Text style={[styles.albumCount, monochrome && styles.albumMonochromeCount]}>{count}</Text>
-        <Text style={[styles.albumArrow, monochrome && styles.albumMonochromeText]}>→</Text>
+    <View aria-hidden style={[styles.albumFace, { minHeight, backgroundColor: albumCoverColors[album.id] }]}>
+      <AlbumCoverArt id={album.id} />
+      <View onLayout={onCopyLayout} style={styles.albumCopy}>
+        <Text style={styles.albumTitle}>{album.title}</Text>
+        <View style={styles.albumMeta}>
+          <Text style={styles.albumCount}>{count}</Text>
+          <Text style={styles.albumArrow}>→</Text>
+        </View>
       </View>
     </View>
-  </View>;
+  </Pressable>;
 }
 
 function MedalDetails({ standing, onClose }: { standing: LeagueProgress; onClose: () => void }) {
@@ -160,11 +161,7 @@ const styles = StyleSheet.create({
   section: { gap: 9 },
   sectionTitle: { color: colors.ink, fontSize: 21, fontWeight: '900', letterSpacing: -0.35 },
   albumCard: { borderRadius: 18, overflow: 'hidden' },
-  albumFace: { minHeight: 128, justifyContent: 'center', padding: 15 },
-  albumMonochrome: { backgroundColor: '#363636' },
-  albumMonochromeText: { color: '#F5F5F5' },
-  albumMonochromeCount: { color: '#303030', backgroundColor: '#E5E5E5' },
-  albumReveal: { position: 'absolute', top: 0, bottom: 0, left: 0, overflow: 'hidden' },
+  albumFace: { justifyContent: 'center', padding: albumCoverPadding },
   albumCopy: { width: '58%', gap: 8 },
   albumTitle: { color: stampColors.ivory, fontSize: 23, fontWeight: '900', letterSpacing: -0.4 },
   albumMeta: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 8 },
