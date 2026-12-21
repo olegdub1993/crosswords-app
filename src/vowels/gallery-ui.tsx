@@ -28,9 +28,21 @@ const art = {
   'dinosaur-island': require('../../assets/vowel-gallery/dinosaur-island.jpg'),
   'moon-base': require('../../assets/vowel-gallery/moon-base.jpg'),
   'firefly-forest': require('../../assets/vowel-gallery/firefly-forest.jpg'),
+  'ocean-coral': require('../../assets/vowel-gallery/ocean-coral.jpg'),
+  'ocean-nautilus': require('../../assets/vowel-gallery/ocean-nautilus.jpg'),
+  'ocean-urchin': require('../../assets/vowel-gallery/ocean-urchin.jpg'),
+  'ocean-star': require('../../assets/vowel-gallery/ocean-star.jpg'),
+  'ocean-seahorse': require('../../assets/vowel-gallery/ocean-seahorse.jpg'),
+  'ocean-jellyfish': require('../../assets/vowel-gallery/ocean-jellyfish.jpg'),
+  'ocean-octopus': require('../../assets/vowel-gallery/ocean-octopus.jpg'),
+  'ocean-ray': require('../../assets/vowel-gallery/ocean-ray.jpg'),
+  'ocean-lanternfish': require('../../assets/vowel-gallery/ocean-lanternfish.jpg'),
+  'ocean-whale': require('../../assets/vowel-gallery/ocean-whale.jpg'),
 } satisfies Record<ExhibitId, number>;
 
-const exhibitionArt = {
+const exhibitionArt: Record<VowelExhibition['id'], {
+  cover: number; hall: number; color: string; hallAspectRatio?: number;
+}> = {
   'curious-inventions': {
     cover: art.airship,
     hall: require('../../assets/vowel-gallery/invention-hall.jpg'),
@@ -41,7 +53,13 @@ const exhibitionArt = {
     hall: require('../../assets/vowel-gallery/miniature-hall.jpg'),
     color: '#233E5A',
   },
-} satisfies Record<VowelExhibition['id'], { cover: number; hall: number; color: string }>;
+  'ocean-depths': {
+    cover: require('../../assets/vowel-gallery/ocean-cover.jpg'),
+    hall: require('../../assets/vowel-gallery/ocean-panorama.jpg'),
+    hallAspectRatio: 16 / 9,
+    color: '#124B53',
+  },
+};
 
 export const galleryStyles = StyleSheet.create({
   title: { color: colors.ink, fontSize: 30, fontWeight: '900', letterSpacing: -0.8 },
@@ -112,10 +130,11 @@ export function ExhibitCard({ section, onPress, viewing = false }: {
 }
 
 export function ExhibitionHall({ exhibition }: { exhibition: VowelExhibition }) {
+  const artwork = exhibitionArt[exhibition.id];
   return <View style={styles.hall}>
     <Text accessibilityRole="header" style={styles.hallTitle}>Повна виставка</Text>
-    <Image source={exhibitionArt[exhibition.id].hall} accessibilityLabel={`Зал виставки «${exhibition.title}»`}
-      style={styles.hallArt} contentFit="cover" />
+    <Image source={artwork.hall} accessibilityLabel={`Зал виставки «${exhibition.title}»`}
+      style={[styles.hallArt, { aspectRatio: artwork.hallAspectRatio ?? 1.5 }]} contentFit="cover" />
   </View>;
 }
 
@@ -176,7 +195,7 @@ const styles = StyleSheet.create({
   collectedMeter: { alignSelf: 'stretch', marginTop: 2 },
   hall: { gap: 10, marginTop: 4, padding: 12, borderRadius: 16, backgroundColor: tones.yellow.detail },
   hallTitle: { color: colors.ink, fontSize: 21, fontWeight: '900' },
-  hallArt: { width: '100%', aspectRatio: 1.5, borderRadius: 12 },
+  hallArt: { width: '100%', borderRadius: 12 },
   popupArt: { alignSelf: 'stretch', alignItems: 'center', paddingHorizontal: 28 },
   largeArt: { width: '100%', maxWidth: 216, aspectRatio: 1, borderRadius: 14 },
   confetti: { position: 'absolute', width: 9, height: 9, borderRadius: 2, backgroundColor: '#EBA828', transform: [{ rotate: '32deg' }] },

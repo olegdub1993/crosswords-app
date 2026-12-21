@@ -2,6 +2,7 @@ import type { Color } from '@/crossword/puzzles';
 
 import inventionPuzzles from './invention-puzzles.json';
 import miniaturePuzzles from './miniature-puzzles.json';
+import oceanPuzzles from './ocean-puzzles.json';
 
 const inventions = [
   { id: 'airship', title: 'Літальна машина', color: 'mint' },
@@ -29,8 +30,21 @@ const miniatures = [
   { id: 'firefly-forest', title: 'Ліс світляків', color: 'periwinkle' },
 ] as const satisfies readonly ExhibitDefinition<keyof typeof miniaturePuzzles>[];
 
-export type ExhibitId = keyof typeof inventionPuzzles | keyof typeof miniaturePuzzles;
-type ExhibitionId = 'curious-inventions' | 'miniature-worlds';
+const oceanExhibits = [
+  { id: 'ocean-coral', title: 'Коралова гілка', color: 'rose' },
+  { id: 'ocean-urchin', title: 'Морський їжак', color: 'lilac' },
+  { id: 'ocean-nautilus', title: 'Мушля наутилуса', color: 'sand' },
+  { id: 'ocean-star', title: 'Морська зірка', color: 'apricot' },
+  { id: 'ocean-seahorse', title: 'Морський коник', color: 'mint' },
+  { id: 'ocean-jellyfish', title: 'Медуза', color: 'periwinkle' },
+  { id: 'ocean-octopus', title: 'Восьминіг', color: 'coral' },
+  { id: 'ocean-ray', title: 'Скат', color: 'sky' },
+  { id: 'ocean-lanternfish', title: 'Риба-ліхтарик', color: 'aqua' },
+  { id: 'ocean-whale', title: 'Кит', color: 'blue' },
+] as const satisfies readonly ExhibitDefinition<keyof typeof oceanPuzzles>[];
+
+export type ExhibitId = keyof typeof inventionPuzzles | keyof typeof miniaturePuzzles | keyof typeof oceanPuzzles;
+type ExhibitionId = 'curious-inventions' | 'miniature-worlds' | 'ocean-depths';
 
 type ExhibitDefinition<Id extends ExhibitId> = { id: Id; title: string; color: Color };
 type Grid = { size: number; entries: { answer: string; row: number; col: number; direction: string }[] };
@@ -61,6 +75,7 @@ export const galleryTitle = 'Галерея слів';
 export const vowelExhibitions: readonly VowelExhibition[] = [
   { id: 'curious-inventions', title: 'Дивні винаходи', exhibits: buildExhibits(inventions, inventionPuzzles, 'inventions') },
   { id: 'miniature-worlds', title: 'Мініатюрні світи', exhibits: buildExhibits(miniatures, miniaturePuzzles, 'miniatures') },
+  { id: 'ocean-depths', title: 'На дні океану', exhibits: buildExhibits(oceanExhibits, oceanPuzzles, 'ocean') },
 ];
 
 export const galleryVowelGrids = vowelExhibitions.flatMap(exhibition => exhibition.exhibits.flatMap(exhibit => exhibit.puzzles));
