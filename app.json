@@ -28,7 +28,7 @@
       [
         "expo-splash-screen",
         {
-          "backgroundColor": "#5A31C9",
+          "backgroundColor": "#214E40",
           "image": "./assets/krosvordyk/splash.png",
           "imageWidth": 152
         }

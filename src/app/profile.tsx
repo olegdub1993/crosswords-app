@@ -53,9 +53,9 @@ const styles = StyleSheet.create({
   totalValue: { color: colors.ink, fontSize: 22, fontWeight: '900' },
   achievements: {
     minHeight: 56, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between',
-    gap: 12, paddingHorizontal: 15, paddingVertical: 10, borderRadius: 16, backgroundColor: colors.lavender,
+    gap: 12, paddingHorizontal: 15, paddingVertical: 10, borderRadius: 16, backgroundColor: colors.primarySoft,
   },
-  achievementsTitle: { flex: 1, color: colors.darkPurple, fontSize: 18, fontWeight: '800' },
-  arrow: { color: colors.purple, fontSize: 24, fontWeight: '800' },
+  achievementsTitle: { flex: 1, color: colors.primaryDark, fontSize: 18, fontWeight: '800' },
+  arrow: { color: colors.primary, fontSize: 24, fontWeight: '800' },
   error: { color: '#9A303E', fontSize: 13 },
 });

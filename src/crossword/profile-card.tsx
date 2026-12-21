@@ -55,7 +55,7 @@ export function ProfileCard() {
     }
   }
 
-  if (!profile) return <ActivityIndicator accessibilityLabel="Завантажуємо профіль" color={colors.purple} />;
+  if (!profile) return <ActivityIndicator accessibilityLabel="Завантажуємо профіль" color={colors.primary} />;
 
   return <View style={styles.card}>
     {draft ? <>
@@ -68,7 +68,7 @@ export function ProfileCard() {
           onChangeText={name => setDraft({ ...draft, name })}
           placeholder="Як тебе називати?"
           placeholderTextColor={colors.muted}
-          selectionColor={colors.purple}
+          selectionColor={colors.primary}
           autoCapitalize="words"
           autoCorrect={false}
           maxLength={maxNameLength}
@@ -133,14 +133,14 @@ const styles = StyleSheet.create({
   input: { minHeight: 48, borderRadius: 12, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.background, paddingHorizontal: 12, paddingVertical: 8, color: colors.ink, fontSize: 16, fontWeight: '700' },
   options: { flexDirection: 'row', gap: 8 },
   option: { flex: 1, minWidth: 0, alignItems: 'center', position: 'relative', paddingHorizontal: 6, paddingVertical: 9, borderRadius: 14, borderWidth: 2, borderColor: colors.border, backgroundColor: colors.background },
-  selected: { borderColor: colors.purple, backgroundColor: '#F1E9FF' },
+  selected: { borderColor: colors.primary, backgroundColor: colors.primarySoft },
   portrait: { width: 56, height: 56, borderRadius: 28 },
-  checkmark: { position: 'absolute', top: 6, right: 6, width: 19, height: 19, borderRadius: 10, backgroundColor: colors.purple, alignItems: 'center', justifyContent: 'center' },
+  checkmark: { position: 'absolute', top: 6, right: 6, width: 19, height: 19, borderRadius: 10, backgroundColor: colors.primary, alignItems: 'center', justifyContent: 'center' },
   checkmarkText: { color: colors.white, fontSize: 11, fontWeight: '900' },
   actions: { flexDirection: 'row', gap: 8 },
   action: { flex: 1, paddingHorizontal: 6 },
   secondaryButton: { minHeight: 46, borderRadius: 14, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.outer },
   editButton: { alignSelf: 'flex-start', minHeight: 44, justifyContent: 'center' },
-  secondaryLabel: { color: colors.purple, fontSize: 14, fontWeight: '800' },
+  secondaryLabel: { color: colors.primary, fontSize: 14, fontWeight: '800' },
   error: { color: '#9A303E', fontSize: 13 },
 });

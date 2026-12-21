@@ -11,7 +11,7 @@ export default function LeagueScreen() {
   const standing = leagueProgress.find(item => item.league.id === id);
   const goBack = () => router.dismissTo('/');
 
-  if (!ready) return <Frame><ActivityIndicator accessibilityLabel="Завантажуємо прогрес" color={colors.purple} style={styles.center} /></Frame>;
+  if (!ready) return <Frame><ActivityIndicator accessibilityLabel="Завантажуємо прогрес" color={colors.primary} style={styles.center} /></Frame>;
   if (!standing) return <Frame>
     <View style={styles.content}>
       <IconButton label="Назад" icon="‹" onPress={goBack} />

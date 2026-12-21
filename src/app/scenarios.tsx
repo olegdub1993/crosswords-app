@@ -49,5 +49,5 @@ const styles = StyleSheet.create({
   sectionTitle: { color: colors.ink, fontSize: 19, fontWeight: '800', marginVertical: 4 },
   row: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8, minHeight: 44, paddingHorizontal: 12, paddingVertical: 6, borderWidth: 1, borderColor: colors.border, borderRadius: 12, backgroundColor: colors.white },
   rowTitle: { color: colors.ink, fontWeight: '700', fontSize: 15, flex: 1 },
-  arrow: { color: colors.purple, fontWeight: '800', fontSize: 23 },
+  arrow: { color: colors.primary, fontWeight: '800', fontSize: 23 },
 });

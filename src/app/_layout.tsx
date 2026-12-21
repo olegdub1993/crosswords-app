@@ -41,13 +41,13 @@ function AppContent() {
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: colors.purple },
+  container: { flex: 1, backgroundColor: colors.primary },
   navigation: { flex: 1 },
   splash: {
     ...StyleSheet.absoluteFill,
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: colors.purple,
+    backgroundColor: colors.primary,
   },
   splashLabel: { position: 'absolute', top: '50%', left: 18, right: 18, marginTop: splashLogoSize / 2 + 20, gap: 16, alignItems: 'center' },
   title: { color: colors.white, fontSize: 34, fontWeight: '900', letterSpacing: -1.2, textAlign: 'center' },

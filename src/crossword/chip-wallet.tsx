@@ -63,7 +63,7 @@ export function ChipWalletPanel({ onOpenShop }: { onOpenShop: () => void }) {
         </View>
       </View>
       {remaining > 0 ? <View style={styles.timer}>
-        <SymbolView aria-hidden name={{ ios: 'clock', android: 'schedule', web: 'schedule' }} size={17} tintColor={colors.darkPurple} />
+        <SymbolView aria-hidden name={{ ios: 'clock', android: 'schedule', web: 'schedule' }} size={17} tintColor={colors.primaryDark} />
         <Text style={styles.timerValue}>{formatCountdown(remaining)}</Text>
       </View> : <Pressable accessibilityRole="button" disabled={!ready}
         accessibilityState={{ disabled: !ready }} onPress={() => claim('recharge')}
@@ -113,8 +113,8 @@ const styles = StyleSheet.create({
   heading: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 },
   title: { color: colors.ink, fontSize: 26, fontWeight: '900', letterSpacing: -0.5 },
   sectionTitle: { color: colors.ink, fontSize: 17, fontWeight: '900' },
-  balance: { flexDirection: 'row', alignItems: 'center', gap: 7, minHeight: 33, paddingHorizontal: 8, borderRadius: 10, backgroundColor: '#EEE5FF' },
-  balanceText: { color: colors.darkPurple, fontSize: 13, fontWeight: '900' },
+  balance: { flexDirection: 'row', alignItems: 'center', gap: 7, minHeight: 33, paddingHorizontal: 8, borderRadius: 10, backgroundColor: colors.primarySoft },
+  balanceText: { color: colors.primaryDark, fontSize: 13, fontWeight: '900' },
   token: {
     width: 18, height: 18, borderRadius: 5, borderWidth: 1, borderBottomWidth: 2,
     borderColor: '#CF9439', backgroundColor: colors.yellow, alignItems: 'center', justifyContent: 'center', transform: [{ rotate: '-10deg' }],
@@ -123,17 +123,17 @@ const styles = StyleSheet.create({
   tokenInset: { width: 8, height: 8, borderRadius: 2, borderWidth: 1, borderColor: '#896129' },
   largeTokenInset: { width: 16, height: 16, borderWidth: 2, borderRadius: 4 },
   block: { padding: 12, gap: 9, borderRadius: 16, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.white },
-  recharge: { backgroundColor: '#F1E9FF' },
+  recharge: { backgroundColor: colors.primarySoft },
   rechargeHeader: { flexDirection: 'row', alignItems: 'center', gap: 12 },
   rechargeCopy: { flexShrink: 1 },
   amount: { color: colors.ink, fontSize: 24, lineHeight: 28, fontWeight: '900', letterSpacing: -0.5 },
   detail: { color: colors.muted, fontSize: 12, lineHeight: 16, flexShrink: 1 },
   button: { minHeight: 42, paddingVertical: 8, borderRadius: 11 },
-  timer: { minHeight: 42, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, borderRadius: 11, backgroundColor: '#E5D9F7' },
-  timerValue: { color: colors.darkPurple, fontSize: 16, fontWeight: '900', letterSpacing: 0.5, fontVariant: ['tabular-nums'] },
+  timer: { minHeight: 42, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, borderRadius: 11, backgroundColor: colors.primaryTint },
+  timerValue: { color: colors.primaryDark, fontSize: 16, fontWeight: '900', letterSpacing: 0.5, fontVariant: ['tabular-nums'] },
   streakCount: { color: tones.mint.dark, fontSize: 12, fontWeight: '800' },
   days: { flexDirection: 'row', gap: 6 },
-  day: { flex: 1, minHeight: 42, alignItems: 'center', justifyContent: 'center', borderRadius: 9, backgroundColor: '#F5EDF9', padding: 4 },
+  day: { flex: 1, minHeight: 42, alignItems: 'center', justifyContent: 'center', borderRadius: 9, backgroundColor: colors.background, padding: 4 },
   dayDone: { backgroundColor: '#E0F5E8' },
   dayTarget: { backgroundColor: '#FFF0BD' },
   dayMark: { color: tones.mint.dark, fontSize: 16, lineHeight: 18, fontWeight: '900' },
@@ -141,8 +141,8 @@ const styles = StyleSheet.create({
   reward: { color: colors.ink, fontSize: 12, fontWeight: '800', flexShrink: 1 },
   streakButton: { minHeight: 42, justifyContent: 'center', borderRadius: 9, backgroundColor: colors.yellow, paddingHorizontal: 9 },
   streakButtonText: { color: '#503511', fontSize: 12, fontWeight: '900' },
-  shopLink: { flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: 57, padding: 12, borderRadius: 16, backgroundColor: colors.lavender },
+  shopLink: { flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: 57, padding: 12, borderRadius: 16, backgroundColor: colors.primarySoft },
   shopCopy: { flex: 1, gap: 2 },
-  shopArrow: { color: colors.darkPurple, fontSize: 24, fontWeight: '800' },
-  message: { color: colors.darkPurple, fontSize: 13, fontWeight: '700' },
+  shopArrow: { color: colors.primaryDark, fontSize: 24, fontWeight: '800' },
+  message: { color: colors.primaryDark, fontSize: 13, fontWeight: '700' },
 });

@@ -36,7 +36,7 @@ export default function AnagramScreen() {
   }
 
   return <AlbumFrame backLabel={entry ? 'До розділу' : 'До колекцій анаграм'} onBack={backToCollection}>
-    {!ready ? <ActivityIndicator accessibilityLabel="Завантажуємо прогрес" color={colors.purple} />
+    {!ready ? <ActivityIndicator accessibilityLabel="Завантажуємо прогрес" color={colors.primary} />
       : entry && section?.lock ? <>
         {heading}
         <SectionLockNotice section={entry.collection} lock={section.lock} />
@@ -47,5 +47,5 @@ export default function AnagramScreen() {
 const styles = StyleSheet.create({
   heading: { gap: 3 },
   subtitle: { color: colors.muted, fontSize: 13, fontWeight: '700' },
-  title: { color: colors.darkPurple, fontSize: 25, fontWeight: '900' },
+  title: { color: colors.primaryDark, fontSize: 25, fontWeight: '900' },
 });

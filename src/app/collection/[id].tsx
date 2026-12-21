@@ -21,7 +21,7 @@ export default function CollectionScreen() {
     </View>
   </Frame>;
 
-  if (!ready) return <Frame><ActivityIndicator accessibilityLabel="Завантажуємо прогрес" color={colors.purple} style={styles.center} /></Frame>;
+  if (!ready) return <Frame><ActivityIndicator accessibilityLabel="Завантажуємо прогрес" color={colors.primary} style={styles.center} /></Frame>;
   if (!standing.unlocked) return <LockedLeague standing={standing} />;
 
   const { league } = standing;

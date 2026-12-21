@@ -59,5 +59,5 @@ const styles = StyleSheet.create({
   copy: { flex: 1, minWidth: 0, gap: 2 },
   name: { color: colors.ink, fontSize: 16, fontWeight: '900' },
   meta: { color: colors.muted, fontSize: 13, fontWeight: '600' },
-  action: { color: colors.darkPurple, fontSize: 13, fontWeight: '900' },
+  action: { color: colors.primaryDark, fontSize: 13, fontWeight: '900' },
 });

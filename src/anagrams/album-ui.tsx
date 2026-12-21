@@ -414,7 +414,7 @@ export function StampPopup({
 
 export function SectionLockIcon({
   size = 12,
-  color = colors.darkPurple,
+  color = colors.primaryDark,
 }: {
   size?: number;
   color?: string;
@@ -699,7 +699,7 @@ const styles = StyleSheet.create({
     borderColor: "#BCA879",
   },
   markText: {
-    color: colors.darkPurple,
+    color: colors.primaryDark,
     fontWeight: "900",
     includeFontPadding: false,
   },
@@ -740,7 +740,7 @@ const styles = StyleSheet.create({
     justifyContent: "center",
   },
   popupSecondaryText: {
-    color: colors.darkPurple,
+    color: colors.primaryDark,
     fontSize: 14,
     fontWeight: "800",
   },
@@ -749,13 +749,13 @@ const styles = StyleSheet.create({
     padding: 12,
     borderRadius: 14,
     borderWidth: 1,
-    borderColor: "#D9C9EE",
-    backgroundColor: "#F1E9FA",
+    borderColor: colors.border,
+    backgroundColor: colors.primarySoft,
   },
   lockTitle: { flexDirection: "row", alignItems: "center", gap: 7 },
-  lockHeading: { color: colors.darkPurple, fontSize: 14, fontWeight: "800" },
+  lockHeading: { color: colors.primaryDark, fontSize: 14, fontWeight: "800" },
   lockDescription: { color: colors.muted, fontSize: 13, lineHeight: 18 },
-  lockPrerequisite: { color: colors.darkPurple, fontWeight: "800" },
+  lockPrerequisite: { color: colors.primaryDark, fontWeight: "800" },
   stampLock: {
     right: 0,
     bottom: 1,
@@ -766,18 +766,18 @@ const styles = StyleSheet.create({
     width: 40,
     height: 40,
     borderRadius: 7,
-    backgroundColor: "#EDE4F4",
+    backgroundColor: colors.primarySoft,
   },
   miniSolved: { backgroundColor: "#E3F0E6" },
-  miniActive: { backgroundColor: "#E4D6FB" },
+  miniActive: { backgroundColor: colors.primaryTint },
   miniCell: {
     position: "absolute",
     borderRadius: 0.75,
-    backgroundColor: "#D9CBE8",
+    backgroundColor: colors.border,
   },
-  miniPlayableCell: { backgroundColor: "#835CBD" },
+  miniPlayableCell: { backgroundColor: colors.primaryMedium },
   miniSolvedCell: { backgroundColor: "#579278" },
-  miniActiveCell: { backgroundColor: "#6337B4" },
+  miniActiveCell: { backgroundColor: colors.primary },
   coverArt: {
     position: "absolute",
     right: 9,

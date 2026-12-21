@@ -34,7 +34,7 @@ type PuzzleGameProps =
 export function PuzzleGame({ puzzle, collection, league, exhibit }: PuzzleGameProps) {
   const { progress, visit, updateLetter, reveal, error, chipWallet, tryShowMockInterstitial } = useProgress();
   const { width, height } = useWindowDimensions();
-  const gridColors = exhibit ? galleryGridColors : classicGridColors;
+  const gridColors = exhibit ? galleryGridColors : league ? classicGridColors : starterGridColors;
   const panelColors = exhibit ? galleryPanelColors : undefined;
   const saved = progress[puzzle.id] ?? emptyProgress;
   const solvedWords = useMemo(() => findSolvedWords(puzzle, saved), [puzzle, saved]);
@@ -387,16 +387,28 @@ function Key({ label, onPress, erase, small, gallery }: {
   </Pressable>;
 }
 
-const classicGridColors = StyleSheet.create({
-  board: { backgroundColor: colors.darkPurple },
-  block: { backgroundColor: '#422B70' },
+const starterGridColors = StyleSheet.create({
+  board: { backgroundColor: colors.primaryDark },
+  block: { backgroundColor: colors.primary },
   cell: { backgroundColor: '#FFF9F0' },
-  activeWord: { backgroundColor: '#E4D4FF' },
+  activeWord: { backgroundColor: colors.primaryTint },
   activeCell: { backgroundColor: colors.yellow, borderColor: '#E5A923' },
   solvedCell: { backgroundColor: '#AFE6BB' },
-  number: { color: '#543965' },
+  number: { color: colors.primaryDark },
   letter: { color: colors.ink },
 });
+
+const classicGridColors = {
+  ...starterGridColors,
+  ...StyleSheet.create({
+    board: { backgroundColor: '#472930' },
+    block: { backgroundColor: '#754550' },
+    cell: { backgroundColor: '#FFF6EC' },
+    activeWord: { backgroundColor: '#EFD5D8' },
+    number: { color: '#472930' },
+    letter: { color: '#29261F' },
+  }),
+};
 
 const galleryGridColors = StyleSheet.create({
   board: { backgroundColor: '#203451' },
@@ -438,16 +450,16 @@ const styles = StyleSheet.create({
   number: { position: 'absolute', top: 0, left: 2, fontSize: 9, fontWeight: '800', lineHeight: 11 },
   smallNumber: { fontSize: 7.5, lineHeight: 9 },
   letter: { fontWeight: '900', marginTop: 3 },
-  clue: { flexDirection: 'row', alignItems: 'center', gap: 8, borderRadius: 15, backgroundColor: '#EDE3FF', paddingHorizontal: 6, paddingVertical: 8, minHeight: 67 },
-  clueButton: { backgroundColor: '#F9F2FF', width: 34, height: 41, borderRadius: 10 },
+  clue: { flexDirection: 'row', alignItems: 'center', gap: 8, borderRadius: 15, backgroundColor: colors.primarySoft, paddingHorizontal: 6, paddingVertical: 8, minHeight: 67 },
+  clueButton: { backgroundColor: colors.white, width: 34, height: 41, borderRadius: 10 },
   clueBody: { flex: 1, gap: 3 },
-  direction: { color: '#6034A7', fontWeight: '900', fontSize: 11 },
+  direction: { color: colors.primary, fontWeight: '900', fontSize: 11 },
   clueText: { color: colors.ink, fontSize: 15, fontWeight: '700', lineHeight: 19 },
-  feedback: { color: '#69487E', minHeight: 14, fontSize: 12, fontWeight: '700', textAlign: 'center', marginVertical: -4 },
+  feedback: { color: colors.primaryDark, minHeight: 14, fontSize: 12, fontWeight: '700', textAlign: 'center', marginVertical: -4 },
   playPanel: { paddingHorizontal: 14, paddingTop: 6, paddingBottom: 6, gap: 6 },
-  keyboard: { backgroundColor: '#ECE2F7', padding: 5, borderRadius: 13, rowGap: 5 },
+  keyboard: { backgroundColor: colors.primarySoft, padding: 5, borderRadius: 13, rowGap: 5 },
   keyRow: { flexDirection: 'row', columnGap: 3 },
-  key: { flex: 1, backgroundColor: colors.white, minHeight: 43, borderRadius: 5, borderBottomWidth: 2, borderBottomColor: '#D1BEDF', alignItems: 'center', justifyContent: 'center' },
-  erase: { backgroundColor: '#D9C5F4', flex: 1.3 },
+  key: { flex: 1, backgroundColor: colors.white, minHeight: 43, borderRadius: 5, borderBottomWidth: 2, borderBottomColor: colors.primaryEdge, alignItems: 'center', justifyContent: 'center' },
+  erase: { backgroundColor: colors.primaryTint, flex: 1.3 },
   keyText: { color: colors.ink, fontSize: 16, fontWeight: '900' },
 });

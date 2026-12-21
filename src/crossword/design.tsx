@@ -7,9 +7,10 @@ import { formatChips } from './chip-economy';
 import { leagues, type CollectionId, type EarnedBadge, type LeagueId } from './puzzles';
 
 export const colors = {
-  background: '#FAF7F1', outer: '#EDE5FA', ink: '#261C37', muted: '#665A73',
-  purple: '#5A31C9', darkPurple: '#301E55', yellow: '#FFDA69', lavender: '#E5D9FF',
-  white: '#FFFDFC', border: '#E7DCF0', pink: '#F9A5CB',
+  background: '#FAF7F1', outer: '#E4EEE7', ink: '#261C37', muted: '#665A73',
+  primary: '#214E40', primaryDark: '#193E34', primaryMedium: '#3D6957',
+  primarySoft: '#DCEEE3', primaryTint: '#CCE8D8', primaryEdge: '#A9C5B6',
+  yellow: '#FFDA69', white: '#FFFDFC', border: '#D8E6DD', pink: '#F9A5CB',
 };
 
 export const tones = {
@@ -180,12 +181,12 @@ export function HintButton({ expanded, onPress, price }: { expanded: boolean; on
     aria-expanded={expanded} onPress={onPress}
     style={({ pressed }) => [styles.hintButton, cost && styles.pricedHintButton, pressed && common.pressed]}>
     <SymbolView aria-hidden name={{ ios: 'lightbulb', android: 'lightbulb', web: 'lightbulb' }}
-      size={22} tintColor={colors.darkPurple} />
+      size={22} tintColor={colors.primaryDark} />
     {cost && <Text style={styles.hintPrice}>{cost}</Text>}
   </Pressable>;
 }
 
-export function WordProgress({ completed, total, filledColor = colors.purple, emptyColor = '#EADFF4' }: {
+export function WordProgress({ completed, total, filledColor = colors.primary, emptyColor = colors.primarySoft }: {
   completed: number;
   total: number;
   filledColor?: string;
@@ -212,7 +213,7 @@ export function SolvedBadge() {
 }
 
 export const common = StyleSheet.create({
-  button: { minHeight: 46, paddingHorizontal: 16, paddingVertical: 10, borderRadius: 14, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.purple, flexDirection: 'row', gap: 10 },
+  button: { minHeight: 46, paddingHorizontal: 16, paddingVertical: 10, borderRadius: 14, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.primary, flexDirection: 'row', gap: 10 },
   buttonText: { color: colors.white, fontSize: 15, fontWeight: '800' },
   pressed: { opacity: 0.76 },
   strong: { color: colors.ink, fontWeight: '900' },
@@ -237,7 +238,7 @@ const styles = StyleSheet.create({
   largeAwardText: { fontSize: 14, lineHeight: 19 },
   hintButton: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center', borderRadius: 14, backgroundColor: '#FFE8A9' },
   pricedHintButton: { width: 'auto', flexDirection: 'row', gap: 5, paddingHorizontal: 9 },
-  hintPrice: { color: colors.darkPurple, fontSize: 12, fontWeight: '800' },
+  hintPrice: { color: colors.primaryDark, fontSize: 12, fontWeight: '800' },
   iconButton: { width: 44, height: 44, borderRadius: 14, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.white, borderColor: colors.border, borderWidth: 1 },
   icon: { color: colors.ink, fontSize: 25, fontWeight: '700', lineHeight: 31 },
   wordProgress: { flexDirection: 'row', height: 5, gap: 4, marginBottom: 1 },

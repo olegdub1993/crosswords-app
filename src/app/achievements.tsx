@@ -86,7 +86,7 @@ export default function AchievementsScreen() {
             </View>
           </View>)}
         </View>}
-      </> : <ActivityIndicator accessibilityLabel="Завантажуємо досягнення" color={colors.purple} />}
+      </> : <ActivityIndicator accessibilityLabel="Завантажуємо досягнення" color={colors.primary} />}
     </ScrollView>
     {medalDetails && <MedalDetails standing={medalDetails} onClose={() => setSelectedMedal(null)} />}
   </Frame>;
@@ -180,7 +180,7 @@ const styles = StyleSheet.create({
   },
   puzzleBadgeGlyph: { fontSize: 24, fontWeight: '900' },
   empty: {
-    padding: 13, borderRadius: 15, backgroundColor: colors.lavender, color: colors.darkPurple,
+    padding: 13, borderRadius: 15, backgroundColor: colors.primarySoft, color: colors.primaryDark,
     fontSize: 14, fontWeight: '600', lineHeight: 20,
   },
   modalBackdrop: {
@@ -195,6 +195,6 @@ const styles = StyleSheet.create({
   modalProgress: { alignSelf: 'stretch', borderRadius: 12, padding: 10, gap: 5 },
   modalProgressText: { fontSize: 14, fontWeight: '800' },
   modalClose: { marginHorizontal: 18, marginBottom: 18 },
-  arrow: { color: colors.darkPurple, fontSize: 25, fontWeight: '800' },
+  arrow: { color: colors.primaryDark, fontSize: 25, fontWeight: '800' },
   error: { color: '#9A303E', fontSize: 13 },
 });

@@ -24,7 +24,7 @@ export default function AnagramCollectionScreen() {
   }
 
   return <AlbumFrame backLabel="До колекції анаграм" onBack={backToAlbum}>
-    {!ready ? <ActivityIndicator accessibilityLabel="Завантажуємо прогрес" color={colors.purple} />
+    {!ready ? <ActivityIndicator accessibilityLabel="Завантажуємо прогрес" color={colors.primary} />
       : entry ? <SectionContent section={entry.section} anagramWords={anagramWords} />
       : <Text accessibilityRole="header" style={styles.title}>Розділ не знайдено</Text>}
   </AlbumFrame>;
@@ -84,7 +84,7 @@ function SectionContent({ section, anagramWords }: { section: AlbumSection; anag
 
 const styles = StyleSheet.create({
   hero: { padding: 15, borderRadius: 18, backgroundColor: '#CDEBDB' },
-  lockedHero: { gap: 8, backgroundColor: '#EEE5F7', borderWidth: 1, borderColor: '#D9C9EE' },
+  lockedHero: { gap: 8, backgroundColor: colors.primarySoft, borderWidth: 1, borderColor: colors.border },
   heroHeader: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12 },
   heroCopy: { flex: 1, gap: 5 },
   sequence: { color: stampColors.forest, fontSize: 12, fontWeight: '700' },
@@ -98,10 +98,10 @@ const styles = StyleSheet.create({
   row: { minHeight: 52, flexDirection: 'row', alignItems: 'center', gap: 9, paddingHorizontal: 8, paddingVertical: 5, borderWidth: 1, borderRadius: 10, borderColor: colors.border, backgroundColor: colors.white },
   rowCopy: { flex: 1, gap: 3 },
   doneRow: { borderColor: '#CDDFD0', backgroundColor: '#F4F9F4' },
-  nextRow: { borderColor: '#AF96E3', backgroundColor: '#F1E9FE' },
+  nextRow: { borderColor: colors.primaryEdge, backgroundColor: colors.primarySoft },
   rowTitle: { color: colors.ink, fontSize: 14, fontWeight: '800' },
   rowDetail: { color: colors.muted, fontSize: 11, fontWeight: '600' },
   rowStatus: { color: colors.muted, fontSize: 12, fontWeight: '700', flexShrink: 1 },
   doneStatus: { color: stampColors.forest },
-  nextStatus: { color: colors.darkPurple },
+  nextStatus: { color: colors.primaryDark },
 });

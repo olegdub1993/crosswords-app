@@ -1,4 +1,4 @@
-import { type Href, router, useFocusEffect } from "expo-router";
+import { router, useFocusEffect } from "expo-router";
 import { useCallback, useState } from "react";
 import {
   Pressable,
@@ -186,6 +186,23 @@ export function Library({ archive = false }: { archive?: boolean }) {
   );
 }
 
+const modeCards = {
+  anagrams: {
+    title: anagramModeTitle,
+    destination: "/anagrams",
+    paper: "#C2D8B1",
+    ink: "#26402D",
+    iconPaper: "#EBF2E2",
+  },
+  vowels: {
+    title: vowelModeTitle,
+    destination: "/vowels",
+    paper: "#2A616B",
+    ink: "#FFF7E5",
+    iconPaper: "#37747E",
+  },
+} as const;
+
 function PuzzleSection() {
   const { progress, ready, anagramWords, anagramLoadFailed } = useProgress();
   const anagramsProgress = albumProgress(anagramWords, allStampCollections);
@@ -204,17 +221,11 @@ function PuzzleSection() {
       </Text>
       <View style={styles.modeRow}>
         <ModeCard
-          title={anagramModeTitle}
-          glyph="А"
-          destination="/anagrams"
+          mode="anagrams"
           progressText={ready ? formatPuzzleProgress(anagramsProgress) : undefined}
         />
         <ModeCard
-          title={vowelModeTitle}
-          glyph="І"
-          destination="/vowels"
-          paper={tones.mint.paper}
-          ink={tones.mint.dark}
+          mode="vowels"
           progressText={ready ? formatPuzzleProgress(vowelsProgress) : undefined}
         />
       </View>
@@ -228,20 +239,15 @@ function PuzzleSection() {
 }
 
 function ModeCard({
-  title,
-  glyph,
-  destination,
+  mode,
   progressText,
-  paper = colors.lavender,
-  ink = colors.darkPurple,
 }: {
-  title: string;
-  glyph: string;
-  destination: Href;
+  mode: keyof typeof modeCards;
   progressText?: string;
-  paper?: string;
-  ink?: string;
 }) {
+  const { title, destination, paper, ink, iconPaper } = modeCards[mode];
+  const anagrams = mode === "anagrams";
+  const tileTone = { backgroundColor: iconPaper, borderColor: ink };
   return (
     <Pressable
       accessibilityRole="button"
@@ -255,8 +261,21 @@ function ModeCard({
         pressed && common.pressed,
       ]}
     >
-      <View style={styles.modeIcon} aria-hidden>
-        <Text style={[styles.modeIconText, { color: ink }]}>{glyph}</Text>
+      <View style={[styles.modeIcon, { backgroundColor: iconPaper }]} aria-hidden>
+        <View style={[styles.modeTile, anagrams ? styles.modeTileLeft : styles.modeTileVowel, tileTone]}>
+          <Text allowFontScaling={false} style={[styles.modeTileText, { color: ink }]}>
+            {anagrams ? "Л" : "І"}
+          </Text>
+        </View>
+        {anagrams ? (
+          <View style={[styles.modeTile, styles.modeTileRight, tileTone]}>
+            <Text allowFontScaling={false} style={[styles.modeTileText, { color: ink }]}>С</Text>
+          </View>
+        ) : (
+          <View style={styles.modeTilePlus}>
+            <Text allowFontScaling={false} style={[styles.modeTileText, styles.modePlusText]}>+</Text>
+          </View>
+        )}
       </View>
       <Text style={[styles.modeTitle, { color: ink }]}>{title}</Text>
       {progressText && (
@@ -276,7 +295,7 @@ function HeroArt() {
       <View style={styles.tiles}>
         {[
           { value: "С", x: 0, y: 0, color: "#FFF7EB" },
-          { value: "Л", x: 1, y: 0, color: "#CFBAFF" },
+          { value: "Л", x: 1, y: 0, color: tones.sky.paper },
           { value: "О", x: 2, y: 0, color: colors.yellow },
           { value: "В", x: 2, y: 1, color: "#F9ABCC" },
           { value: "А", x: 2, y: 2, color: "#A6EBC8" },
@@ -326,13 +345,13 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     gap: 6,
-    backgroundColor: "#F0E6FD",
+    backgroundColor: colors.primarySoft,
     paddingHorizontal: 12,
     paddingVertical: 7,
     borderRadius: 20,
   },
-  progressStar: { color: colors.purple, fontSize: 16 },
-  progressText: { color: "#543489", fontWeight: "900", fontSize: 13 },
+  progressStar: { color: colors.primary, fontSize: 16 },
+  progressText: { color: colors.primaryDark, fontWeight: "900", fontSize: 13 },
   profileButton: {
     minHeight: 44,
     borderRadius: 14,
@@ -340,7 +359,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 9,
   },
   compactProfileButton: { gap: 3, paddingHorizontal: 5 },
-  profileLabel: { color: colors.purple, fontWeight: "800", fontSize: 14 },
+  profileLabel: { color: colors.primary, fontWeight: "800", fontSize: 14 },
   profileCount: {
     borderRadius: 8,
     backgroundColor: colors.white,
@@ -357,11 +376,11 @@ const styles = StyleSheet.create({
     fontWeight: "900",
     letterSpacing: -2.5,
   },
-  accent: { color: colors.purple },
+  accent: { color: colors.primary },
   subtitle: { color: colors.muted, fontSize: 15, fontWeight: "500" },
   hero: {
     minHeight: 238,
-    backgroundColor: colors.purple,
+    backgroundColor: colors.primary,
     borderRadius: 24,
     overflow: "hidden",
     padding: 18,
@@ -372,7 +391,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 10,
     paddingVertical: 5,
     borderRadius: 20,
-    backgroundColor: "#794FE4",
+    backgroundColor: colors.primaryMedium,
   },
   dateText: { color: colors.white, fontSize: 12, fontWeight: "800" },
   heroTitle: {
@@ -382,9 +401,9 @@ const styles = StyleSheet.create({
     lineHeight: 37,
     letterSpacing: -1.6,
   },
-  heroSubtitle: { color: "#FAF1FF", fontSize: 13, fontWeight: "600" },
+  heroSubtitle: { color: "#FFF6DF", fontSize: 13, fontWeight: "600" },
   heroButton: { backgroundColor: colors.yellow, marginTop: 4 },
-  heroButtonText: { fontSize: 15, fontWeight: "900", color: "#302147" },
+  heroButtonText: { fontSize: 15, fontWeight: "900", color: "#2E251B" },
   canvas: {
     width: 164,
     height: 221,
@@ -396,7 +415,7 @@ const styles = StyleSheet.create({
     width: 224,
     height: 224,
     borderWidth: 1,
-    borderColor: "#9877F0",
+    borderColor: "#FFF6DF50",
     borderRadius: 112,
     position: "absolute",
     left: 6,
@@ -407,7 +426,7 @@ const styles = StyleSheet.create({
     height: 178,
     left: 28,
     top: 16,
-    backgroundColor: "#7041DB",
+    backgroundColor: colors.primaryMedium,
   },
   tiles: {
     position: "absolute",
@@ -425,7 +444,7 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
     borderBottomWidth: 3,
-    borderBottomColor: "#29145040",
+    borderBottomColor: "#193E3440",
   },
   tileLetter: {
     color: colors.ink,
@@ -445,7 +464,7 @@ const styles = StyleSheet.create({
     top: 18,
     right: 26,
     fontSize: 25,
-    color: "#F5CDF8",
+    color: "#FFF6DF",
   },
   sectionTitle: {
     color: colors.ink,
@@ -465,15 +484,32 @@ const styles = StyleSheet.create({
     padding: 11,
     borderRadius: 16,
   },
-  modeIcon: {
-    width: 30,
-    height: 30,
+  modeIcon: { width: 32, height: 32, borderRadius: 9 },
+  modeTile: {
+    position: "absolute",
+    width: 14,
+    height: 16,
+    borderRadius: 3,
+    borderWidth: 1,
     alignItems: "center",
     justifyContent: "center",
-    borderRadius: 10,
-    backgroundColor: "#FFFFFFB3",
   },
-  modeIconText: { fontSize: 17, fontWeight: "900" },
+  modeTileLeft: { left: 5, top: 8, transform: [{ rotate: "-13deg" }] },
+  modeTileRight: { left: 14, top: 9, transform: [{ rotate: "11deg" }] },
+  modeTileVowel: { left: 7, top: 8 },
+  modeTilePlus: {
+    position: "absolute",
+    right: 3,
+    top: 4,
+    width: 11,
+    height: 11,
+    borderRadius: 5,
+    alignItems: "center",
+    justifyContent: "center",
+    backgroundColor: "#F4D88C",
+  },
+  modeTileText: { fontSize: 10, lineHeight: 10, fontWeight: "900", includeFontPadding: false },
+  modePlusText: { color: "#243E35" },
   modeTitle: { fontSize: 16, fontWeight: "900" },
   modeProgress: { fontSize: 12, fontWeight: "700", fontVariant: ["tabular-nums"] },
   leagues: { gap: 10 },

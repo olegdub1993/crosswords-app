@@ -23,7 +23,7 @@ export default function PuzzleScreen() {
   </Frame>;
 
   if (!ready) return <Frame>
-    <ActivityIndicator accessibilityLabel="Завантажуємо прогрес" color={colors.purple} style={{ flex: 1 }} />
+    <ActivityIndicator accessibilityLabel="Завантажуємо прогрес" color={colors.primary} style={{ flex: 1 }} />
   </Frame>;
 
   if (!standing.unlocked) return <LockedLeague standing={standing} />;

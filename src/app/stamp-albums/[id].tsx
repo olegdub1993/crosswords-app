@@ -27,7 +27,7 @@ export default function StampAlbumScreen() {
   return <Frame>
     <ScrollView contentContainerStyle={styles.content}>
       <IconButton label="До досягнень" icon="‹" onPress={() => router.dismissTo('/achievements')} />
-      {!ready ? <ActivityIndicator accessibilityLabel="Завантажуємо альбом" color={colors.purple} />
+      {!ready ? <ActivityIndicator accessibilityLabel="Завантажуємо альбом" color={colors.primary} />
         : album ? <>
           <View style={[styles.cover, { backgroundColor: albumCoverColors[album.id] }]}>
             <AlbumCoverArt id={album.id} />
