@@ -1,11 +1,13 @@
 import { SymbolView } from 'expo-symbols';
 import { useEffect, useRef, useState } from 'react';
-import { Animated, Easing, Modal, Platform, Pressable, ScrollView, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
+import { AccessibilityInfo, Animated, Easing, Modal, Platform, Pressable, ScrollView, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 
 import { BadgeArtwork, badgeTiers, colors, common, MedalIcon, tones } from './design';
 import { MockInterstitial, mockInterstitialDuration } from './mock-interstitial';
 import type { PuzzleAwards } from './progress';
 import type { LeagueId } from './puzzles';
+import { RankIcon } from './word-workshop-card';
+import { workshopTitle, type WorkshopRank } from './word-workshop';
 import type { ReactNode } from 'react';
 
 const completionCells = [[1, 2, 1], [0, 2, 0], [0, 2, 1]] as const;
@@ -23,7 +25,23 @@ const badgeSparkles = [
   [0.59, -0.72, 9], [0.85, 0.15, 4], [0.66, 0.72, -10],
 ] as const;
 
-type ResultStage = 'result' | 'badge' | 'medal';
+type ResultStage = 'result' | 'badge' | 'medal' | 'rank';
+
+export function useReduceMotion() {
+  const [reduceMotion, setReduceMotion] = useState(true);
+  useEffect(() => {
+    let active = true;
+    const subscription = AccessibilityInfo.addEventListener('reduceMotionChanged', setReduceMotion);
+    AccessibilityInfo.isReduceMotionEnabled().then(enabled => {
+      if (active) setReduceMotion(enabled);
+    }, () => undefined);
+    return () => {
+      active = false;
+      subscription?.remove();
+    };
+  }, []);
+  return reduceMotion;
+}
 
 function CrosswordCompleteMark({ animate, shown }: { animate: boolean; shown: boolean }) {
   const [appearance] = useState(() => new Animated.Value(0));
@@ -61,8 +79,8 @@ function CrosswordCompleteMark({ animate, shown }: { animate: boolean; shown: bo
 function CelebrationConfetti({ width, stage, animate, shown }: { width: number; stage: ResultStage; animate: boolean; shown: boolean }) {
   const [flight] = useState(() => new Animated.Value(0));
   const badge = stage === 'badge';
-  const medal = stage === 'medal';
-  const travelX = Math.min(Math.max(0, (width - 80) / 2), medal ? 153 : 131);
+  const fullConfetti = stage === 'medal' || stage === 'rank';
+  const travelX = Math.min(Math.max(0, (width - 80) / 2), fullConfetti ? 153 : 131);
   const travelY = stage === 'result' ? 22 : 55;
   const opacity = flight.interpolate({ inputRange: [0, 0.15, 0.65, 1], outputRange: [0, 1, 1, 0.87] });
 
@@ -70,16 +88,16 @@ function CelebrationConfetti({ width, stage, animate, shown }: { width: number; 
     if (!animate || !shown) return;
     const animation = Animated.timing(flight, {
       toValue: 1,
-      duration: medal ? 1150 : 750,
+      duration: fullConfetti ? 1150 : 750,
       easing: Easing.out(Easing.quad),
       useNativeDriver: Platform.OS !== 'web',
       isInteraction: false,
     });
     animation.start();
     return () => animation.stop();
-  }, [animate, flight, medal, shown]);
+  }, [animate, flight, fullConfetti, shown]);
 
-  const particles = badge ? badgeSparkles : medal ? confetti : confetti.filter((_, index) => index % 2 === 0);
+  const particles = badge ? badgeSparkles : fullConfetti ? confetti : confetti.filter((_, index) => index % 2 === 0);
   return <Animated.View pointerEvents="none" aria-hidden style={[StyleSheet.absoluteFill, { opacity: animate ? opacity : 0.87 }]}>
     {particles.map(([x, y, rotation], index) => {
       const endX = x * travelX;
@@ -137,6 +155,23 @@ function RewardArtwork({ children, animate, shine = false }: { children: ReactNo
   </Animated.View>;
 }
 
+export const workshopRankRewardTitle = 'Нове звання!';
+
+export function WorkshopRankArtwork({ rank, reduceMotion, shown = true }: { rank: WorkshopRank; reduceMotion: boolean; shown?: boolean }) {
+  const { width } = useWindowDimensions();
+  return <View style={styles.celebrationArt}>
+    <CelebrationConfetti width={width} stage="rank" animate={!reduceMotion} shown={shown} />
+    <RewardArtwork animate={shown && !reduceMotion} shine><RankIcon rank={rank} size={116} /></RewardArtwork>
+  </View>;
+}
+
+export function WorkshopRankCaption({ rank }: { rank: WorkshopRank }) {
+  return <View style={styles.rankCaption}>
+    <Text style={styles.awardName}>{rank.title}</Text>
+    <Text style={styles.medalDescription}>{workshopTitle}</Text>
+  </View>;
+}
+
 export function PuzzleResult({ awards, continueLabel, reduceMotion, onClose, onContinue, onTryShowAd, onOpenCollection, onOpenLeague }: {
   awards?: PuzzleAwards;
   continueLabel: string;
@@ -155,14 +190,19 @@ export function PuzzleResult({ awards, continueLabel, reduceMotion, onClose, onC
   const continuation = useRef<'ready' | 'ad' | 'done'>('ready');
   const badge = stage === 'badge' ? awards?.badge : undefined;
   const medal = stage === 'medal' ? awards?.medal : undefined;
-  const nextStage = stage === 'result' && awards?.badge ? 'badge' : stage !== 'medal' && awards?.medal ? 'medal' : undefined;
+  const rank = stage === 'rank' ? awards?.workshopRank : undefined;
+  const nextStage = stage === 'result' && awards?.badge ? 'badge'
+    : (stage === 'result' || stage === 'badge') && awards?.medal ? 'medal'
+    : stage !== 'rank' && awards?.workshopRank ? 'rank' : undefined;
+  const goToCollection = !!awards?.medal && (stage === 'medal' || stage === 'rank');
   const animate = shown && !reduceMotion;
   const unlockedLeagues = awards?.unlockedLeagues ?? [];
   const showUnlockCard = stage === 'result' && !nextStage && unlockedLeagues.length > 0;
   const primaryLabel = nextStage === 'badge' ? 'Переглянути бейдж →'
-    : nextStage === 'medal' ? 'Переглянути медаль →' : medal ? 'До колекції →' : continueLabel;
-  const requireContinue = !!onTryShowAd && !nextStage && !medal;
-  const primary = nextStage ? dismiss : medal ? onOpenCollection : requestContinue;
+    : nextStage === 'medal' ? 'Переглянути медаль →'
+    : nextStage === 'rank' ? 'Переглянути звання →' : goToCollection ? 'До колекції →' : continueLabel;
+  const requireContinue = !!onTryShowAd && !nextStage && !goToCollection;
+  const primary = nextStage ? dismiss : goToCollection ? onOpenCollection : requestContinue;
 
   function dismiss() {
     if (nextStage) setStage(nextStage);
@@ -208,6 +248,10 @@ export function PuzzleResult({ awards, continueLabel, reduceMotion, onClose, onC
             <Text accessibilityRole="header" accessibilityLiveRegion="polite" style={styles.title}>Медаль здобуто!</Text>
             <Text style={styles.awardName}>{medal.title}</Text>
             <Text style={styles.medalDescription}>Усі кросворди ліги розв’язано.</Text>
+          </View> : rank ? <View style={styles.awardHeading}>
+            <WorkshopRankArtwork rank={rank} reduceMotion={reduceMotion} shown={shown} />
+            <Text accessibilityRole="header" accessibilityLiveRegion="polite" style={styles.title}>{workshopRankRewardTitle}</Text>
+            <WorkshopRankCaption rank={rank} />
           </View> : <View style={styles.resultHeading}>
             <View style={[styles.celebrationArt, styles.completionArt]}>
               <CelebrationConfetti width={width} stage={stage} animate={!reduceMotion} shown={shown} />
@@ -279,6 +323,7 @@ const styles = StyleSheet.create({
   rewardArt: { width: 124, height: 124, alignItems: 'center', justifyContent: 'center' },
   glintTrack: { position: 'absolute', top: 15, left: 22, width: 80, height: 73, borderRadius: 28, overflow: 'hidden' },
   glint: { position: 'absolute', top: -14, width: 14, height: 108, backgroundColor: '#FFF4BA', borderRadius: 8 },
+  rankCaption: { alignItems: 'center', gap: 6 },
   awardName: { color: colors.ink, fontSize: 21, fontWeight: '900', textAlign: 'center' },
   medalDescription: { color: colors.muted, fontSize: 14, fontWeight: '600', textAlign: 'center' },
   points: { color: tones.mint.dark, backgroundColor: tones.mint.paper, paddingHorizontal: 10, paddingVertical: 4, borderRadius: 9, fontSize: 13, fontWeight: '800' },

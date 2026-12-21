@@ -8,6 +8,7 @@ import { colors, common, Frame, IconButton, MedalIcon, MedalPlate, tones } from 
 import { ThemeBadgeCollection } from '@/crossword/badge-collection';
 import { CardProgressBar } from '@/crossword/league-ui';
 import { useProgress } from '@/crossword/progress';
+import { WordWorkshopCard } from '@/crossword/word-workshop-card';
 import { vowelCollections } from '@/crossword/puzzle-collections';
 import { getVowelCollectionProgress, leagues, type LeagueId, type LeagueProgress, vowelModeTitle } from '@/crossword/puzzles';
 import { getExhibitionProgress } from '@/vowels/gallery';
@@ -18,7 +19,7 @@ const albumCoverPadding = 15;
 const minimumCoverHeight = 128;
 
 export default function AchievementsScreen() {
-  const { progress, ready, error, leagueProgress, legacyBadges, anagramWords, anagramLoadFailed } = useProgress();
+  const { progress, ready, error, leagueProgress, legacyBadges, anagramWords } = useProgress();
   const [selectedMedal, setSelectedMedal] = useState<LeagueId | null>(null);
   const [coverContentHeights, setCoverContentHeights] = useState<Record<string, number>>({});
   const coverHeight = Math.max(minimumCoverHeight, ...Object.values(coverContentHeights));
@@ -38,6 +39,7 @@ export default function AchievementsScreen() {
       </View>
       {error && <Text accessibilityRole="alert" style={styles.error}>Не вдалося відновити прогрес на цьому пристрої.</Text>}
       {ready ? <>
+        <WordWorkshopCard />
         <View style={styles.section}>
           <Text accessibilityRole="header" style={styles.sectionTitle}>Медалі за ліги</Text>
           {leagueProgress.map(({ league, medal }) => {
@@ -65,7 +67,6 @@ export default function AchievementsScreen() {
           {stampAlbums.map(album => <StampAlbumCard key={album.id} album={album}
             earned={albumProgress(anagramWords, album.collections).earned} minHeight={coverHeight}
             onCopyLayout={event => measureCover(album.id, event.nativeEvent.layout.height + albumCoverPadding * 2)} />)}
-          {anagramLoadFailed && <Text accessibilityRole="alert" style={styles.error}>Частину прогресу анаграм не вдалося відновити.</Text>}
         </View>
         <View style={styles.section}>
           <Text accessibilityRole="header" style={styles.sectionTitle}>{galleryTitle}</Text>

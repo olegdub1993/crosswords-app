@@ -4,7 +4,9 @@ import { sectionUnlockPages, stampAlbums, stampSketchPages, type AnagramWords, t
 import type { Anagram } from '@/anagrams/data';
 import { galleryTitle, vowelExhibitions, type VowelExhibition } from '@/vowels/gallery-catalog';
 
-import { allCrosswords, findVowelPuzzle, leagues, type League, type LeagueId, type SavedProgress } from './puzzles';
+import { allCrosswords, findVowelPuzzle, leagues, puzzles, type League, type LeagueId, type SavedProgress } from './puzzles';
+
+import { workshopTitle } from './word-workshop';
 
 type Scenario = {
   title: string;
@@ -120,12 +122,18 @@ const leagueProgressScenarios = leagues.map((league, index) => {
   };
 });
 
+function completedAnagramWords(pages: readonly Anagram[]): AnagramWords {
+  return Object.fromEntries(pages.map(({ id, words }) => [id, words.map(word => word.id)]));
+}
+
 function albumScenario(
   title: string, destination: Href, completedPages: readonly Anagram[], partialPage?: Anagram,
 ): Scenario {
-  const anagramWords = Object.fromEntries(completedPages.map(({ id, words }) => [id, words.map(word => word.id)]));
-  if (partialPage) anagramWords[partialPage.id] = partialPage.words.slice(0, -1).map(word => word.id);
-  return { title, destination, completed: [], anagramWords };
+  const anagramWords = completedAnagramWords(completedPages);
+  return {
+    title, destination, completed: [],
+    anagramWords: partialPage ? { ...anagramWords, [partialPage.id]: partialPage.words.slice(0, -1).map(word => word.id) } : anagramWords,
+  };
 }
 
 function stampAlbumScenarios(album: StampAlbum, rewardTitle: string): Scenario[] {
@@ -173,7 +181,48 @@ function exhibitionScenarios(exhibition: VowelExhibition): Scenario[] {
   ];
 }
 
+function workshopScenarios(): Scenario[] {
+  const pages = stampAlbums.flatMap(album => album.collections.flatMap(collection => collection.puzzles));
+  const vowelIds = vowelExhibitions.flatMap(exhibition => exhibition.exhibits.flatMap(exhibit => exhibit.puzzles.map(({ id }) => id)));
+  const classicIds = puzzles.map(({ id }) => id);
+  const lastPage = pages.at(-1)!;
+  const lastVowelId = vowelIds.at(-1)!;
+  const lastClassicId = classicIds.at(-1)!;
+
+  return [
+    {
+      ...finishScenario('Читач · одна літера в класичному кросворді', [...classicIds.slice(0, 2), ...vowelIds.slice(0, 2)], classicIds[2]),
+      anagramWords: completedAnagramWords(pages.slice(0, 2)),
+    },
+    {
+      ...albumScenario('Читач · одне слово в анаграмі', { pathname: '/anagrams/[id]', params: { id: pages[1].id } }, pages.slice(0, 1), pages[1]),
+      completed: [...classicIds.slice(0, 3), ...vowelIds.slice(0, 2)],
+    },
+    {
+      title: 'Читач · одна літера в «Додай голосні»',
+      destination: { pathname: '/vowels/[id]', params: { id: vowelIds[1] } },
+      completed: [...classicIds.slice(0, 3), vowelIds[0]], finalPuzzleId: vowelIds[1],
+      anagramWords: completedAnagramWords(pages.slice(0, 2)),
+    },
+    {
+      ...finishScenario('Лексикограф · бейдж, медаль і звання', [...classicIds, ...vowelIds], lastClassicId),
+      anagramWords: completedAnagramWords(pages),
+    },
+    {
+      ...albumScenario('Лексикограф · остання марка і звання', { pathname: '/anagrams/[id]', params: { id: lastPage.id } }, pages.slice(0, -1), lastPage),
+      completed: [...classicIds, ...vowelIds],
+    },
+    {
+      title: 'Лексикограф · останній експонат і звання',
+      destination: { pathname: '/vowels/[id]', params: { id: lastVowelId } },
+      completed: [...classicIds, ...vowelIds.slice(0, -1)], finalPuzzleId: lastVowelId,
+      anagramWords: completedAnagramWords(pages),
+    },
+  ];
+}
+
 export const scenarioGroups: { title: string; scenarios: Scenario[] }[] = [
+  { title: workshopTitle, scenarios: workshopScenarios() },
   { title: 'Реклама й магазин', scenarios: advertisingScenarios },
   {
     title: 'Колекції анаграм',

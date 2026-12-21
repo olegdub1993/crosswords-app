@@ -1,6 +1,6 @@
 import { router, useFocusEffect } from 'expo-router';
 import { type ComponentRef, type ReactNode, useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { AccessibilityInfo, Animated, Platform, Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
+import { Animated, Platform, Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 
 import { formatChips } from './chip-economy';
 import { ChipBalance } from './chip-wallet';
@@ -8,7 +8,8 @@ import { colors, common, Frame, HintButton, IconButton, SolvedBadge, WordProgres
 import { HintMenu, type HintDialog } from './hint-menu';
 import { getRevealableCells, type HintKind } from './hints';
 import { type PuzzleAwards, useProgress } from './progress';
-import { PuzzleResult } from './puzzle-result';
+import { PuzzleResult, useReduceMotion } from './puzzle-result';
+import type { WorkshopRank } from './word-workshop';
 import { cellKey, emptyProgress, findSolvedWords, formatLetterCount, isLetter, isPuzzleComplete, keyboard, type Cell, type Collection, type League, type Puzzle, type VowelPuzzle, vowelModeTitle, vowelPuzzles, type Word } from './puzzles';
 
 const boardPadding = 8;
@@ -28,7 +29,7 @@ type PuzzleGameProps =
     title: string;
     puzzles: readonly VowelPuzzle[];
     onBack: () => void;
-    renderReward?: (onClose: () => void) => ReactNode;
+    renderReward?: (onClose: () => void, workshopRank?: WorkshopRank) => ReactNode;
   } };
 
 export function PuzzleGame({ puzzle, collection, league, exhibit }: PuzzleGameProps) {
@@ -48,7 +49,7 @@ export function PuzzleGame({ puzzle, collection, league, exhibit }: PuzzleGamePr
   const [awards, setAwards] = useState<PuzzleAwards>();
   const [showResult, setShowResult] = useState(false);
   const resultOpened = useRef(false);
-  const [reduceMotion, setReduceMotion] = useState(true);
+  const reduceMotion = useReduceMotion();
   const [cellScales] = useState(() => Object.fromEntries(
     Object.keys(puzzle.cells).map(key => [key, new Animated.Value(1)]),
   ));
@@ -70,19 +71,7 @@ export function PuzzleGame({ puzzle, collection, league, exhibit }: PuzzleGamePr
   const cellSize = Math.min(widthCellSize, Math.max(minOverviewCellSize, heightCellSize));
   const letterCount = formatLetterCount(activeWord.cells.length);
 
-  useEffect(() => {
-    let active = true;
-    const subscription = AccessibilityInfo.addEventListener('reduceMotionChanged', setReduceMotion);
-    AccessibilityInfo.isReduceMotionEnabled().then(enabled => {
-      if (active) setReduceMotion(enabled);
-    }, () => undefined);
-
-    return () => {
-      active = false;
-      subscription?.remove();
-      stopPulse.current?.();
-    };
-  }, []);
+  useEffect(() => () => stopPulse.current?.(), []);
 
   useEffect(() => {
     const newWords = solvedWords.filter(word => !previousSolvedWords.current.includes(word));
@@ -353,7 +342,7 @@ export function PuzzleGame({ puzzle, collection, league, exhibit }: PuzzleGamePr
         </View>)}
       </View>
     </View>}
-    {won && showResult && (exhibit?.renderReward?.(() => setShowResult(false)) ?? <PuzzleResult awards={awards} reduceMotion={reduceMotion}
+    {won && showResult && (exhibit?.renderReward?.(() => setShowResult(false), awards?.workshopRank) ?? <PuzzleResult awards={awards} reduceMotion={reduceMotion}
       continueLabel={nextPuzzle ? 'Наступний кросворд →' : collection ? 'До колекції →' : exhibit ? 'До експоната →' : 'До кросвордів →'}
       onClose={() => setShowResult(false)} onContinue={continuePlaying}
       onTryShowAd={league && nextPuzzle ? tryShowMockInterstitial : undefined}

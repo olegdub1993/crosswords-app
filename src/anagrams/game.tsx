@@ -3,7 +3,8 @@ import { Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-na
 
 import { formatChips } from '@/crossword/chip-economy';
 import { ChipIcon } from '@/crossword/chip-wallet';
-import { useProgress } from '@/crossword/progress';
+import { useProgress, type AnagramWordResult } from '@/crossword/progress';
+import { useReduceMotion, WorkshopRankArtwork, WorkshopRankCaption, workshopRankRewardTitle } from '@/crossword/puzzle-result';
 import { colors, common, HintButton, SolvedBadge, tones, WordProgress } from '@/crossword/design';
 
 import type { AlbumSection } from './album';
@@ -41,16 +42,23 @@ export function AnagramGame({ anagram, section, heading, onBack, onContinue, has
 }) {
   const { anagramWords, anagramHints, completeAnagramWord, revealAnagramHint } = useProgress();
   const solved = new Set(anagramWords[anagram.id]);
-  const [reward, setReward] = useState(0);
-  const [resultStep, setResultStep] = useState<'result' | 'stamp' | 'closed'>('result');
+  const [reward, setReward] = useState<AnagramWordResult>();
+  const [resultStep, setResultStep] = useState<'result' | 'stamp' | 'rank' | 'closed'>('result');
+  const reduceMotion = useReduceMotion();
   const openWords = anagram.words.filter(word => !solved.has(word.id));
   const [attempt, setAttempt] = useState(() => startAttempt(openWords[0]?.id));
   const currentAttempt = useRef(attempt);
   const word = openWords.find(item => item.id === attempt.wordId);
   const won = openWords.length === 0;
   const showingStamp = resultStep === 'stamp';
-  const stampPending = section.earned && resultStep === 'result';
+  const rank = resultStep === 'rank' ? reward?.workshopRank : undefined;
+  const nextStep = section.earned && resultStep === 'result' ? 'stamp'
+    : (resultStep === 'result' || showingStamp) && reward?.workshopRank ? 'rank' : undefined;
   const continueLabel = hasNext ? 'Наступна сторінка' : 'До розділу';
+  const resultAction = nextStep ? {
+    label: nextStep === 'stamp' ? 'Переглянути марку' : 'Переглянути звання →', onPress: closeResult,
+  } : showingStamp || (rank && section.earned) ? { label: 'До розділу', onPress: onBack }
+    : { label: continueLabel, onPress: onContinue };
   const hintPurchased = !!word && anagramHints[anagram.id]?.includes(word.id);
 
   const filled = new Map<string, string>();
@@ -68,12 +76,12 @@ export function AnagramGame({ anagram, section, heading, onBack, onContinue, has
   }
 
   function saveWord(answered: AnagramWord, completedAttempt: Attempt) {
-    const chips = completeAnagramWord(anagram.id, answered.id);
-    if (chips === false) {
+    const completed = completeAnagramWord(anagram.id, answered.id);
+    if (completed === false) {
       updateAttempt({ ...completedAttempt, saveFailed: true });
       return;
     }
-    if (chips > 0) setReward(chips);
+    if (completed.chips > 0) setReward(completed);
     const nextWord = openWords.find(item => item.id !== answered.id);
     updateAttempt(startAttempt(nextWord?.id));
   }
@@ -114,7 +122,7 @@ export function AnagramGame({ anagram, section, heading, onBack, onContinue, has
   }
 
   function closeResult() {
-    setResultStep(stampPending ? 'stamp' : 'closed');
+    setResultStep(nextStep ?? 'closed');
   }
 
   return <>
@@ -163,16 +171,14 @@ export function AnagramGame({ anagram, section, heading, onBack, onContinue, has
         </Pressable>
       </>}
     </AlbumFrame>
-    {won && reward > 0 && resultStep !== 'closed' && <AlbumPopup
-      title={showingStamp ? 'Марку здобуто!' : 'Розв’язано!'}
-      artwork={showingStamp ? <StampPreview collection={section.collection} completed={section.completed} />
+    {won && reward && resultStep !== 'closed' && <AlbumPopup
+      title={rank ? workshopRankRewardTitle : showingStamp ? 'Марку здобуто!' : 'Розв’язано!'}
+      artwork={rank ? <WorkshopRankArtwork rank={rank} reduceMotion={reduceMotion} />
+        : showingStamp ? <StampPreview collection={section.collection} completed={section.completed} />
         : <View aria-hidden style={styles.resultIcon}><Text style={styles.resultCheck}>✓</Text></View>}
-      primary={showingStamp ? { label: 'До розділу', onPress: onBack }
-        : stampPending ? { label: 'Переглянути марку', onPress: closeResult }
-        : { label: continueLabel, onPress: onContinue }}
-      dismissLabel={stampPending ? undefined : 'До сітки'} onClose={closeResult}>
-      {showingStamp ? <Text style={styles.stampRewardName}>{section.collection.title}</Text> : <>
-        <View style={styles.reward}><ChipIcon /><Text style={styles.rewardText}>+{formatChips(reward)} до балансу</Text></View>
+      primary={resultAction} dismissLabel={nextStep ? undefined : 'До сітки'} onClose={closeResult}>
+      {rank ? <WorkshopRankCaption rank={rank} /> : showingStamp ? <Text style={styles.stampRewardName}>{section.collection.title}</Text> : <>
+        <View style={styles.reward}><ChipIcon /><Text style={styles.rewardText}>+{formatChips(reward.chips)} до балансу</Text></View>
         <View style={styles.resultProgress}>
           <Text style={styles.resultProgressText}>У розділі пройдено {section.completed} із {section.total} сторінок</Text>
           <StampMeter completed={section.completed} total={section.total} />

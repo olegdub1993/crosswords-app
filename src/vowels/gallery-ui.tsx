@@ -1,8 +1,11 @@
 import { Image } from 'expo-image';
+import { useState } from 'react';
 import { Pressable, StyleSheet, Text, View, type LayoutChangeEvent } from 'react-native';
 
 import { AlbumPopup, SectionLockIcon, StampMeter } from '@/anagrams/album-ui';
 import { colors, common, tones } from '@/crossword/design';
+import { useReduceMotion, WorkshopRankArtwork, WorkshopRankCaption, workshopRankRewardTitle } from '@/crossword/puzzle-result';
+import type { WorkshopRank } from '@/crossword/word-workshop';
 
 import { exhibitUnlockCount, type ExhibitProgress } from './gallery';
 import type { ExhibitId, VowelExhibition } from './gallery-catalog';
@@ -138,30 +141,40 @@ export function ExhibitionHall({ exhibition }: { exhibition: VowelExhibition }) 
   </View>;
 }
 
-export function ExhibitPopup({ section, onClose, onOpenExhibition }: {
+export function ExhibitPopup({ section, onClose, onOpenExhibition, workshopRank }: {
   section: ExhibitProgress;
   onClose: () => void;
   onOpenExhibition?: () => void;
+  workshopRank?: WorkshopRank;
 }) {
-  return <AlbumPopup title={onOpenExhibition ? 'Експонат здобуто!' : section.title} titleAboveArtwork={section.earned}
-    artwork={<View style={styles.popupArt}>
+  const [showRank, setShowRank] = useState(false);
+  const reduceMotion = useReduceMotion();
+  const rank = showRank ? workshopRank : undefined;
+  const openRank = workshopRank && !showRank ? () => setShowRank(true) : undefined;
+  const title = rank ? workshopRankRewardTitle : onOpenExhibition ? 'Експонат здобуто!' : section.title;
+  const primary = openRank ? { label: 'Переглянути звання →', onPress: openRank }
+    : onOpenExhibition ? { label: 'До виставки', onPress: onOpenExhibition }
+    : { label: 'Закрити', onPress: onClose };
+  return <AlbumPopup title={title} titleAboveArtwork={!rank && section.earned}
+    artwork={rank ? <WorkshopRankArtwork rank={rank} reduceMotion={reduceMotion} /> : <View style={styles.popupArt}>
       {onOpenExhibition && [styles.confettiOne, styles.confettiTwo, styles.confettiThree, styles.confettiFour].map((style, index) =>
         <View key={index} aria-hidden style={[styles.confetti, style]} />)}
       <Image accessible={false} source={art[section.id]} style={[styles.largeArt, !section.earned && styles.lockedArt]} />
     </View>}
-    primary={onOpenExhibition ? { label: 'До виставки', onPress: onOpenExhibition } : { label: 'Закрити', onPress: onClose }}
-    onClose={onClose}>
-    {onOpenExhibition && <Text style={styles.popupName}>{section.title}</Text>}
-    {!section.earned && <>
-      <Text style={styles.popupStatus}>Ще не здобуто</Text>
-      <Text style={styles.popupRequirement}>Розв’яжи всі кросворди цього розділу, щоб здобути експонат.</Text>
+    primary={primary} dismissLabel={rank ? 'До сітки' : undefined} onClose={openRank ?? onClose}>
+    {rank ? <WorkshopRankCaption rank={rank} /> : <>
+      {onOpenExhibition && <Text style={styles.popupName}>{section.title}</Text>}
+      {!section.earned && <>
+        <Text style={styles.popupStatus}>Ще не здобуто</Text>
+        <Text style={styles.popupRequirement}>Розв’яжи всі кросворди цього розділу, щоб здобути експонат.</Text>
+      </>}
+      <Text style={styles.popupCount}>{!section.earned && 'Розв’язано '}{section.completed} із {section.total} кросвордів</Text>
+      {section.lock && <Text style={[styles.popupRequirement, styles.popupLocked]}>
+        Розділ відкриється після {exhibitUnlockCount} розв’язаних кросвордів {section.lock.eitherStarter
+          ? 'в одному з двох стартових розділів.'
+          : <>у розділі <Text style={common.strong}>«{section.lock.title}»</Text>.</>}
+      </Text>}
     </>}
-    <Text style={styles.popupCount}>{!section.earned && 'Розв’язано '}{section.completed} із {section.total} кросвордів</Text>
-    {section.lock && <Text style={[styles.popupRequirement, styles.popupLocked]}>
-      Розділ відкриється після {exhibitUnlockCount} розв’язаних кросвордів {section.lock.eitherStarter
-        ? 'в одному з двох стартових розділів.'
-        : <>у розділі <Text style={common.strong}>«{section.lock.title}»</Text>.</>}
-    </Text>}
   </AlbumPopup>;
 }
 

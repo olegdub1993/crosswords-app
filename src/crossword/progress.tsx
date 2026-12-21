@@ -11,7 +11,17 @@ import { newPlayerProgress, readPlayerProgress, type PlayerProgress } from './pl
 import { archivedPuzzles, earnedBadge, earnedMedal, emptyProgress, findSolvedWords, getLeaguesProgress, isPuzzleComplete, leagues, puzzles, type CollectionId, type EarnedBadge, type EarnedMedal, type League, type LeagueProgress, type PlayablePuzzle, type Progress, type SavedProgress } from './puzzles';
 import { loadAnagramWordCompletion, loadLegacyAnagramCompletion, loadProgress, saveProgress } from './storage';
 
-export type PuzzleAwards = { points?: number; badge?: EarnedBadge; medal?: EarnedMedal; unlockedLeagues?: League[] };
+import { getNewWorkshopRank, type WorkshopRank } from './word-workshop';
+
+export type PuzzleAwards = {
+  points?: number;
+  badge?: EarnedBadge;
+  medal?: EarnedMedal;
+  unlockedLeagues?: League[];
+  workshopRank?: WorkshopRank;
+};
+
+export type AnagramWordResult = { chips: number; workshopRank?: WorkshopRank };
 
 type ProgressSession = { player: PlayerProgress; lastPlayed: number };
 type Preview = {
@@ -46,7 +56,7 @@ const ProgressContext = createContext<{
   anagramHints: AnagramWords;
   revealAnagramHint: (id: string, wordId: string) => AnagramHintResult;
   anagramLoadFailed: boolean;
-  completeAnagramWord: (id: string, wordId: string) => number | false;
+  completeAnagramWord: (id: string, wordId: string) => AnagramWordResult | false;
   claimChips: (reward: ChipReward) => ClaimResult;
   mockNoAdsPurchased: boolean;
   beginMockRewardedAd: () => MockRewardedAd | undefined;
@@ -142,11 +152,13 @@ export function ProgressProvider({ children }: PropsWithChildren) {
     const next = { ...previous, [puzzle.id]: { ...saved, ...value, complete, earnedPoints } };
     const wallet = hintWallet ?? current.chipWallet;
     const chipWallet = complete && 'leagueId' in puzzle ? recordSolvedDay(wallet, Date.now()) : wallet;
-    const requireSave = hintWallet !== undefined || (complete && exhibitByVowelPuzzle.has(puzzle.id));
-    if (!persist({ ...current, progress: next, chipWallet }, requireSave)) return false;
+    const nextPlayer = { ...current, progress: next, chipWallet };
+    const workshopRank = complete ? getNewWorkshopRank(current, nextPlayer) : undefined;
+    const requireSave = hintWallet !== undefined || (complete && exhibitByVowelPuzzle.has(puzzle.id)) || !!workshopRank;
+    if (!persist(nextPlayer, requireSave)) return false;
 
     if (complete) {
-      if (!('leagueId' in puzzle)) return {};
+      if (!('leagueId' in puzzle)) return { workshopRank };
       const league = leagues.find(item => item.id === puzzle.leagueId);
       const collection = league?.collections.find(item => item.id === puzzle.collectionId);
       const badge = collection && !earnedBadge(collection, previous) ? earnedBadge(collection, next) : undefined;
@@ -155,7 +167,7 @@ export function ProgressProvider({ children }: PropsWithChildren) {
       const unlockedLeagues = getLeaguesProgress(next, current.retainedAccess)
         .filter((standing, index) => standing.unlocked && !previousLeagues[index].unlocked)
         .map(standing => standing.league);
-      return { badge, medal, points: puzzle.points, unlockedLeagues };
+      return { badge, medal, points: puzzle.points, unlockedLeagues, workshopRank };
     }
   }
 
@@ -192,12 +204,15 @@ export function ProgressProvider({ children }: PropsWithChildren) {
     const current = (preview.current ?? live.current).player;
     const result = recordAnagramWord(current.anagramWords, id, wordId);
     if (!result) return false;
-    if (result.solvedWords === current.anagramWords) return 0;
+    if (result.solvedWords === current.anagramWords) return { chips: 0 };
 
     const balance = current.chipWallet.balance + result.chips;
     if (!Number.isSafeInteger(balance)) return false;
     const chipWallet = result.chips ? { ...current.chipWallet, balance } : current.chipWallet;
-    return persist({ ...current, anagramWords: result.solvedWords, chipWallet }, true) ? result.chips : false;
+    const nextPlayer = { ...current, anagramWords: result.solvedWords, chipWallet };
+    if (!persist(nextPlayer, true)) return false;
+    const workshopRank = result.chips > 0 ? getNewWorkshopRank(current, nextPlayer) : undefined;
+    return { chips: result.chips, workshopRank };
   }
 
   function revealAnagramHint(id: string, wordId: string): AnagramHintResult {
