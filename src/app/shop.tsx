@@ -6,7 +6,7 @@ import { AppState, Image, Modal, Pressable, ScrollView, StyleSheet, Text, View, 
 import { formatChips, rewardedAdChips } from '@/crossword/chip-economy';
 import { WalletCard } from '@/crossword/chip-wallet';
 import { colors, common, Frame, IconButton, tones } from '@/crossword/design';
-import { MockAdArtwork } from '@/crossword/mock-interstitial';
+import { MockAdScreen } from '@/crossword/mock-interstitial';
 import { mockRewardedAdDuration, useProgress, type MockRewardedAd } from '@/crossword/progress';
 
 const playIcon = { ios: 'play.rectangle.fill', android: 'smart_display', web: 'smart_display' } as const;
@@ -95,7 +95,7 @@ export default function ShopScreen() {
     }
   }
 
-  const dismiss = dialog === 'ad' ? closeAd : () => setDialog(null);
+  const dismissPurchase = () => setDialog(null);
 
   return <Frame>
     <ScrollView contentContainerStyle={styles.page} bounces={false}>
@@ -135,35 +135,36 @@ export default function ShopScreen() {
       </View>
     </ScrollView>
 
-    {dialog && <Modal transparent animationType="fade" onRequestClose={dismiss}>
+    {dialog === 'ad' && <Modal animationType="fade" presentationStyle="fullScreen"
+      statusBarTranslucent navigationBarTranslucent onRequestClose={closeAd}>
+      <MockAdScreen onClose={closeAd}>
+        <Text style={styles.adReward}>{rewardLabel} за повний перегляд</Text>
+        {seconds > 0 && <Text style={styles.countdown}>До нагороди · {seconds} с</Text>}
+        {!!dialogError && <>
+          <Text accessibilityRole="alert" style={styles.adError}>{dialogError}</Text>
+          <Pressable accessibilityRole="button" onPress={claimAd}
+            style={({ pressed }) => [common.button, styles.watchButton, pressed && common.pressed]}>
+            <Text style={styles.watchText}>Зарахувати фішки ще раз</Text>
+          </Pressable>
+        </>}
+      </MockAdScreen>
+    </Modal>}
+
+    {dialog === 'purchase' && <Modal transparent animationType="fade" onRequestClose={dismissPurchase}>
       <View style={styles.backdrop}>
-        <View accessibilityViewIsModal onAccessibilityEscape={dismiss} style={[styles.dialog, { maxHeight: height - 32 }]}>
+        <View accessibilityViewIsModal onAccessibilityEscape={dismissPurchase} style={[styles.dialog, { maxHeight: height - 32 }]}>
           <ScrollView bounces={false} contentContainerStyle={styles.dialogContent}>
-            {dialog === 'ad' ? <>
-              <View style={styles.adPreview}>
-                <MockAdArtwork />
-                <View aria-hidden style={[StyleSheet.absoluteFill, styles.adShade]} />
-                <Text accessibilityRole="header" style={styles.adTitle}>Тестова реклама</Text>
-                <Text style={styles.adReward}>{rewardLabel} за повний перегляд</Text>
-                {seconds > 0 && <Text style={styles.countdown}>До нагороди · {seconds} с</Text>}
-              </View>
-              {seconds === 0 && <Pressable accessibilityRole="button" onPress={claimAd}
-                style={({ pressed }) => [common.button, pressed && common.pressed]}>
-                <Text style={common.buttonText}>Зарахувати фішки ще раз</Text>
-              </Pressable>}
-            </> : <>
-              <Image aria-hidden source={shield} resizeMode="contain" style={styles.dialogShield} />
-              <Text accessibilityRole="header" style={styles.cardTitle}>Без реклами</Text>
-              <Text style={styles.description}>Це тестова активація разової покупки. Гроші не списуються.</Text>
-              <Pressable accessibilityRole="button" onPress={confirmPurchase}
-                style={({ pressed }) => [common.button, pressed && common.pressed]}>
-                <Text style={[common.buttonText, styles.confirmText]}>Підтвердити тестову покупку</Text>
-              </Pressable>
-            </>}
+            <Image aria-hidden source={shield} resizeMode="contain" style={styles.dialogShield} />
+            <Text accessibilityRole="header" style={styles.cardTitle}>Без реклами</Text>
+            <Text style={styles.description}>Це тестова активація разової покупки. Гроші не списуються.</Text>
+            <Pressable accessibilityRole="button" onPress={confirmPurchase}
+              style={({ pressed }) => [common.button, pressed && common.pressed]}>
+              <Text style={[common.buttonText, styles.confirmText]}>Підтвердити тестову покупку</Text>
+            </Pressable>
             {!!dialogError && <Text accessibilityRole="alert" style={styles.error}>{dialogError}</Text>}
-            <Pressable accessibilityRole="button" onPress={dismiss}
+            <Pressable accessibilityRole="button" onPress={dismissPurchase}
               style={({ pressed }) => [common.button, styles.outlineButton, pressed && common.pressed]}>
-              <Text style={styles.outlineText}>{dialog === 'ad' ? 'Закрити рекламу' : 'Скасувати'}</Text>
+              <Text style={styles.outlineText}>Скасувати</Text>
             </Pressable>
           </ScrollView>
         </View>
@@ -201,12 +202,8 @@ const styles = StyleSheet.create({
   backdrop: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: 16, backgroundColor: '#261C377D' },
   dialog: { width: '100%', maxWidth: 388, borderRadius: 23, backgroundColor: colors.background, overflow: 'hidden' },
   dialogContent: { padding: 16, gap: 12 },
-  adPreview: { minHeight: 210, justifyContent: 'center', alignItems: 'center', gap: 7, borderRadius: 16, padding: 20,
-    backgroundColor: colors.primaryDark, overflow: 'hidden' },
-  adShade: { backgroundColor: '#211528AE' },
-  adTitle: { color: colors.white, fontSize: 21, fontWeight: '900', textAlign: 'center' },
-  adReward: { color: colors.yellow, fontSize: 14, fontWeight: '700', textAlign: 'center' },
-  countdown: { color: colors.white, marginTop: 7, paddingHorizontal: 12, paddingVertical: 7, borderRadius: 8,
-    backgroundColor: '#211528E8', textAlign: 'center', fontSize: 14, fontWeight: '800', fontVariant: ['tabular-nums'] },
+  adReward: { color: colors.yellow, marginTop: 7, fontSize: 15, fontWeight: '800' },
+  countdown: { color: colors.white, marginTop: 5, fontSize: 14, fontWeight: '700', fontVariant: ['tabular-nums'] },
+  adError: { color: colors.white, marginVertical: 10, fontSize: 14 },
   error: { fontSize: 13, color: '#9A303E' },
 });

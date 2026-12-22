@@ -1,6 +1,6 @@
 import { Image } from 'expo-image';
 import { StatusBar } from 'expo-status-bar';
-import { useEffect, useState } from 'react';
+import { type PropsWithChildren, useEffect, useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
 
@@ -9,10 +9,6 @@ import { colors, common } from './design';
 const artwork = require('../../assets/ads/paper-crosswords.jpg');
 
 export const mockInterstitialDuration = 15_000;
-
-export function MockAdArtwork() {
-  return <Image aria-hidden source={artwork} contentFit="cover" style={StyleSheet.absoluteFill} />;
-}
 
 function secondsUntil(closesAt: number) {
   return Math.max(0, Math.ceil((closesAt - Date.now()) / 1000));
@@ -30,21 +26,29 @@ export function MockInterstitial({ closesAt, onClose }: { closesAt: number; onCl
     return () => clearInterval(timer);
   }, [closesAt]);
 
-  const canClose = seconds === 0;
+  return <MockAdScreen onClose={onClose} closeIn={seconds} />;
+}
+
+export function MockAdScreen({ onClose, closeIn = 0, children }: PropsWithChildren<{
+  onClose: () => void;
+  closeIn?: number;
+}>) {
+  const canClose = closeIn === 0;
   return <SafeAreaProvider style={styles.screen}>
     <StatusBar style="light" />
     <View accessibilityViewIsModal onAccessibilityEscape={canClose ? onClose : undefined} style={styles.creative}>
-      <MockAdArtwork />
+      <Image aria-hidden source={artwork} contentFit="cover" style={StyleSheet.absoluteFill} />
       <SafeAreaView style={styles.content}>
         <View style={styles.header}>
           <Text style={styles.adLabel}>Демо-реклама</Text>
           {canClose ? <Pressable accessibilityRole="button" accessibilityLabel="Закрити рекламу" onPress={onClose}
             style={({ pressed }) => [styles.closeButton, pressed && common.pressed]}>
             <Text aria-hidden allowFontScaling={false} style={styles.closeIcon}>×</Text>
-          </Pressable> : <Text style={[styles.adLabel, styles.countdown]}>Закрити через {seconds} с</Text>}
+          </Pressable> : <Text style={[styles.adLabel, styles.countdown]}>Закрити через {closeIn} с</Text>}
         </View>
         <View style={styles.caption}>
           <Text accessibilityRole="header" accessibilityLiveRegion="polite" style={styles.title}>Паперові кросворди</Text>
+          {children}
         </View>
       </SafeAreaView>
     </View>
