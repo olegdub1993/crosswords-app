@@ -1,9 +1,9 @@
 import { SymbolView } from 'expo-symbols';
 import { useEffect, useState } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { AppState, Image, Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 
-import { formatChips, rechargeReward, streakLength, streakReward, streakRewardProgress, type ChipReward } from './chip-economy';
-import { colors, common, tones } from './design';
+import { formatChips, rechargeInterval, rechargeReward, rewardedAdChips, streakLength, streakReward, streakRewardProgress, type ChipReward } from './chip-economy';
+import { colors, common } from './design';
 import { useProgress } from './progress';
 
 export function ChipIcon({ large = false }: { large?: boolean }) {
@@ -25,97 +25,128 @@ export function formatCountdown(milliseconds: number) {
     .map(part => String(part).padStart(2, '0')).join(':');
 }
 
+const rechargeHours = rechargeInterval / (60 * 60 * 1000);
+
 export function ChipWalletPanel({ onOpenShop, streakFirst = false }: { onOpenShop: () => void; streakFirst?: boolean }) {
   const { chipWallet, claimChips, ready } = useProgress();
+  const compact = useWindowDimensions().width < 350;
   const [now, setNow] = useState(Date.now);
   const [message, setMessage] = useState('');
+  const [saveFailed, setSaveFailed] = useState(false);
   const remaining = Math.max(0, chipWallet.rechargeAt - now);
   const days = streakRewardProgress(chipWallet, now);
   const canClaimStreak = chipWallet.pendingStreakRewards > 0;
 
   useEffect(() => {
-    const tick = setInterval(() => setNow(Date.now()), 1000);
-    return () => clearInterval(tick);
+    const refresh = () => setNow(Date.now());
+    const midnight = new Date(now).setHours(24, 0, 0, 0);
+    const timer = setTimeout(refresh, remaining ? Math.min(1000, remaining) : midnight - now + 50);
+    return () => clearTimeout(timer);
+  }, [now, remaining]);
+
+  useEffect(() => {
+    const listener = AppState.addEventListener('change', state => {
+      if (state === 'active') setNow(Date.now());
+    });
+    return () => listener.remove();
   }, []);
+
+  useEffect(() => {
+    if (!message) return;
+    const timer = setTimeout(() => setMessage(''), 2500);
+    return () => clearTimeout(timer);
+  }, [message]);
 
   function claim(reward: ChipReward) {
     const result = claimChips(reward);
     setNow(Date.now());
+    setSaveFailed(result === 'storage-error');
     if (result === 'claimed') {
-      const amount = reward === 'recharge' ? rechargeReward : streakReward;
-      setMessage('Додано ' + formatChips(amount) + '.');
-    } else if (result === 'storage-error') {
-      setMessage('Не вдалося зберегти фішки. Спробуй ще раз.');
+      setMessage('Додано ' + formatChips(reward === 'recharge' ? rechargeReward : streakReward));
     }
   }
 
-  const streakPanel = <View style={styles.block}>
-    <View style={styles.heading}>
-      <Text accessibilityRole="header" style={styles.sectionTitle}>Серія днів</Text>
-      <Text style={styles.streakCount}>{days} із {streakLength} днів</Text>
+  const streakPanel = <View style={[styles.panel, styles.streak, compact && styles.compactPanel]}>
+    <View style={styles.streakHeader}>
+      <Image aria-hidden source={require('../../assets/profile/streak.png')} resizeMode="contain"
+        style={[styles.flame, compact && styles.compactFlame]} />
+      <View style={styles.copy}>
+        <Text accessibilityRole="header" style={[styles.streakTitle, compact && styles.compactTitle]}>Серія днів</Text>
+        <Text style={styles.streakCount}>{days} із {streakLength} днів</Text>
+      </View>
+      <View style={[styles.reward, compact && styles.compactReward]}>
+        <ChipIcon />
+        <Text style={styles.rewardText}>+{formatChips(streakReward)}</Text>
+      </View>
     </View>
     <View style={styles.days}>
       {Array.from({ length: streakLength }, (_, index) => {
         const done = index < days;
-        const target = index + 1 === streakLength;
-        return <View key={index} style={[styles.day, done ? styles.dayDone : target ? styles.dayTarget : undefined]}>
-          <Text aria-hidden style={styles.dayMark}>{done ? '✓' : target ? '✦' : '·'}</Text>
-          <Text style={styles.dayLabel}>День {index + 1}</Text>
+        const day = index + 1;
+        return <View key={day} style={[styles.day, done && styles.dayDone]}>
+          <View aria-hidden style={[styles.dot, done && styles.dotDone]}>
+            <Text allowFontScaling={false} style={[styles.mark, done && styles.check]}>
+              {done ? '✓' : day === streakLength ? '✦' : day}
+            </Text>
+          </View>
+          <Text style={[styles.dayLabel, done && styles.completedLabel]}>День {day}</Text>
         </View>;
       })}
     </View>
-    <View style={styles.heading}>
-      <Text style={styles.reward}>Нагорода · +{formatChips(streakReward)}</Text>
-      {canClaimStreak ? <Pressable accessibilityRole="button" accessibilityLabel={'Забрати ' + formatChips(streakReward) + ' за серію'}
-        onPress={() => claim('streak')} style={({ pressed }) => [styles.streakButton, pressed && common.pressed]}>
-        <Text style={styles.streakButtonText}>Забрати +{streakReward}</Text>
-      </Pressable> : <Text style={styles.detail}>{days === streakLength ? 'Забрано ✓' : (streakLength - days === 1 ? 'Ще 1 день' : 'Ще ' + (streakLength - days) + ' дні')}</Text>}
-    </View>
-    <Text style={styles.detail}>Розв’яжи хоча б один кросворд за день, щоб продовжити серію.</Text>
+    {canClaimStreak ? <Pressable accessibilityRole="button" accessibilityLabel={'Забрати ' + formatChips(streakReward) + ' за серію'}
+      disabled={!ready} onPress={() => claim('streak')}
+      style={({ pressed }) => [common.button, (pressed || !ready) && common.pressed]}>
+      <Text style={common.buttonText}>Забрати +{formatChips(streakReward)}</Text>
+    </Pressable> : days === streakLength
+      ? <Text style={styles.received}>✓ Нагороду за серію отримано</Text>
+      : <Text style={styles.note}>Розв’язуй хоча б один кросворд щодня, щоб продовжити серію.</Text>}
   </View>;
 
   return <View style={styles.content}>
-    <View style={styles.heading}>
-      <Text accessibilityRole="header" style={styles.title}>Фішки</Text>
-      <ChipBalance balance={chipWallet.balance} />
-    </View>
+    {saveFailed && <Text accessibilityRole="alert" style={styles.error}>Не вдалося зберегти фішки. Спробуй ще раз.</Text>}
     {streakFirst && streakPanel}
-    <View style={[styles.block, styles.recharge]}>
-      <View style={styles.rechargeHeader}>
-        <ChipIcon large />
-        <View style={styles.rechargeCopy}>
-          <Text style={styles.detail}>Регулярне поповнення</Text>
-          <Text style={styles.amount}>+{formatChips(rechargeReward)}</Text>
+    <View style={[styles.panel, styles.wallet, compact && styles.compactPanel]}>
+      <View aria-hidden style={styles.ring} />
+      <View aria-hidden style={[styles.ring, styles.innerRing]} />
+      <View style={styles.heading}>
+        <View style={styles.copy}>
+          <Text accessibilityRole="header" style={styles.balanceLabel}>{message || 'Мій баланс'}</Text>
+          <Text accessibilityLiveRegion="polite" style={[
+            styles.amount, compact && styles.compactAmount, chipWallet.balance >= 1000 && styles.largeBalance,
+          ]}>
+            {formatChips(chipWallet.balance)}
+          </Text>
         </View>
+        <Image aria-hidden source={require('../../assets/profile/chips.png')} resizeMode="contain"
+          style={[styles.coins, compact && styles.compactCoins]} />
       </View>
-      {remaining > 0 ? <View style={styles.timer}>
-        <SymbolView aria-hidden name={{ ios: 'clock', android: 'schedule', web: 'schedule' }} size={17} tintColor={colors.primaryDark} />
+      <View style={[styles.heading, styles.rule]}>
+        <Text style={styles.refill}>+{formatChips(rechargeReward)}</Text>
+        <Text style={styles.schedule}>{remaining ? 'До поповнення' : 'Кожні ' + rechargeHours + ' годин'}</Text>
+      </View>
+      {remaining > 0 ? <View style={[common.button, styles.timer]}>
+        <SymbolView aria-hidden name={{ ios: 'clock', android: 'schedule', web: 'schedule' }} size={17} tintColor="#FFF9E9" />
         <Text style={styles.timerValue}>{formatCountdown(remaining)}</Text>
-      </View> : <Pressable accessibilityRole="button" disabled={!ready}
-        accessibilityState={{ disabled: !ready }} onPress={() => claim('recharge')}
-        style={({ pressed }) => [common.button, styles.button, (pressed || !ready) && common.pressed]}>
-        <Text style={common.buttonText}>Забрати фішки</Text>
+      </View> : <Pressable accessibilityRole="button" disabled={!ready} accessibilityState={{ disabled: !ready }}
+        onPress={() => claim('recharge')}
+        style={({ pressed }) => [common.button, styles.claim, (pressed || !ready) && common.pressed]}>
+        <Text style={styles.claimLabel}>Забрати фішки</Text>
       </Pressable>}
-      <Text style={styles.detail}>{remaining > 0 ? 'До наступного поповнення' : 'Можна забирати раз на 6 годин.'}</Text>
     </View>
     {!streakFirst && streakPanel}
     <Pressable accessibilityRole="button" onPress={onOpenShop}
-      style={({ pressed }) => [styles.shopLink, pressed && common.pressed]}>
-      <View style={styles.shopCopy}>
-        <Text style={styles.sectionTitle}>Магазин</Text>
-        <Text style={styles.detail}>Фішки за перегляд реклами</Text>
+      style={({ pressed }) => [styles.shop, pressed && common.pressed]}>
+      <Image aria-hidden source={require('../../assets/profile/shop.png')} resizeMode="contain" style={styles.shopIcon} />
+      <View style={styles.copy}>
+        <Text style={styles.shopTitle}>Магазин</Text>
+        <Text style={styles.shopDetail}>+{formatChips(rewardedAdChips)} за відео</Text>
       </View>
-      <Text aria-hidden style={styles.shopArrow}>›</Text>
+      <Text aria-hidden style={styles.arrow}>›</Text>
     </Pressable>
-    {!!message && <Text accessibilityLiveRegion="polite" style={styles.message}>{message}</Text>}
   </View>;
 }
 
 const styles = StyleSheet.create({
-  content: { gap: 12 },
-  heading: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 },
-  title: { color: colors.ink, fontSize: 26, fontWeight: '900', letterSpacing: -0.5 },
-  sectionTitle: { color: colors.ink, fontSize: 17, fontWeight: '900' },
   balance: { flexDirection: 'row', alignItems: 'center', gap: 7, minHeight: 33, paddingHorizontal: 8, borderRadius: 10, backgroundColor: colors.primarySoft },
   balanceText: { color: colors.primaryDark, fontSize: 13, fontWeight: '900' },
   token: {
@@ -125,27 +156,55 @@ const styles = StyleSheet.create({
   largeToken: { width: 39, height: 39, borderRadius: 11, borderBottomWidth: 4 },
   tokenInset: { width: 8, height: 8, borderRadius: 2, borderWidth: 1, borderColor: '#896129' },
   largeTokenInset: { width: 16, height: 16, borderWidth: 2, borderRadius: 4 },
-  block: { padding: 12, gap: 9, borderRadius: 16, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.white },
-  recharge: { backgroundColor: colors.primarySoft },
-  rechargeHeader: { flexDirection: 'row', alignItems: 'center', gap: 12 },
-  rechargeCopy: { flexShrink: 1 },
-  amount: { color: colors.ink, fontSize: 24, lineHeight: 28, fontWeight: '900', letterSpacing: -0.5 },
-  detail: { color: colors.muted, fontSize: 12, lineHeight: 16, flexShrink: 1 },
-  button: { minHeight: 42, paddingVertical: 8, borderRadius: 11 },
-  timer: { minHeight: 42, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, borderRadius: 11, backgroundColor: colors.primaryTint },
-  timerValue: { color: colors.primaryDark, fontSize: 16, fontWeight: '900', letterSpacing: 0.5, fontVariant: ['tabular-nums'] },
-  streakCount: { color: tones.mint.dark, fontSize: 12, fontWeight: '800' },
-  days: { flexDirection: 'row', gap: 6 },
-  day: { flex: 1, minHeight: 42, alignItems: 'center', justifyContent: 'center', borderRadius: 9, backgroundColor: colors.background, padding: 4 },
-  dayDone: { backgroundColor: '#E0F5E8' },
-  dayTarget: { backgroundColor: '#FFF0BD' },
-  dayMark: { color: tones.mint.dark, fontSize: 16, lineHeight: 18, fontWeight: '900' },
-  dayLabel: { color: colors.ink, fontSize: 11, fontWeight: '700' },
-  reward: { color: colors.ink, fontSize: 12, fontWeight: '800', flexShrink: 1 },
-  streakButton: { minHeight: 42, justifyContent: 'center', borderRadius: 9, backgroundColor: colors.yellow, paddingHorizontal: 9 },
-  streakButtonText: { color: '#503511', fontSize: 12, fontWeight: '900' },
-  shopLink: { flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: 57, padding: 12, borderRadius: 16, backgroundColor: colors.primarySoft },
-  shopCopy: { flex: 1, gap: 2 },
-  shopArrow: { color: colors.primaryDark, fontSize: 24, fontWeight: '800' },
-  message: { color: colors.primaryDark, fontSize: 13, fontWeight: '700' },
+  content: { gap: 12 },
+  panel: { padding: 15, gap: 12, borderRadius: 18, overflow: 'hidden' },
+  compactPanel: { padding: 13 },
+  wallet: { backgroundColor: colors.primary },
+  ring: {
+    position: 'absolute', width: 212, height: 212, borderRadius: 106, top: -68, right: -67,
+    borderWidth: 1, borderColor: '#FFFFFF22', backgroundColor: '#FFFFFF09',
+  },
+  innerRing: { width: 173, height: 173, borderRadius: 87, top: -48, right: -47 },
+  heading: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 },
+  copy: { flex: 1, gap: 4 },
+  balanceLabel: { color: '#D6EFE1', fontSize: 13, fontWeight: '700' },
+  amount: { color: '#FFF9E9', fontSize: 31, fontWeight: '900', letterSpacing: -1, fontVariant: ['tabular-nums'] },
+  compactAmount: { fontSize: 27 },
+  largeBalance: { fontSize: 22, letterSpacing: -0.5 },
+  coins: { width: 102, height: 82 },
+  compactCoins: { width: 80, height: 73 },
+  rule: { paddingTop: 11, borderTopWidth: 1, borderTopColor: '#FFFFFF33' },
+  refill: { color: '#FFDF8B', fontSize: 14, fontWeight: '900' },
+  schedule: { color: '#D6EFE1', fontSize: 12, fontWeight: '700', flexShrink: 1, textAlign: 'right' },
+  claim: { backgroundColor: colors.yellow },
+  claimLabel: { color: '#332914', fontSize: 14, fontWeight: '900' },
+  timer: { backgroundColor: '#FFFFFF22', gap: 6 },
+  timerValue: { color: '#FFF9E9', fontSize: 15, fontWeight: '900', fontVariant: ['tabular-nums'] },
+  streak: { backgroundColor: '#FBD6C7', gap: 10 },
+  streakHeader: { flexDirection: 'row', alignItems: 'center', gap: 5 },
+  flame: { width: 47, height: 45, marginLeft: -5 },
+  compactFlame: { width: 40 },
+  streakTitle: { color: '#753628', fontSize: 19, fontWeight: '900', letterSpacing: -0.5 },
+  compactTitle: { fontSize: 17 },
+  streakCount: { color: '#753628', fontSize: 12, fontWeight: '700' },
+  reward: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 9, paddingVertical: 6, borderRadius: 10, backgroundColor: '#FFF5DE' },
+  compactReward: { gap: 4, paddingHorizontal: 6 },
+  rewardText: { color: '#683915', fontSize: 12, fontWeight: '800' },
+  days: { flexDirection: 'row', gap: 7 },
+  day: { flex: 1, minHeight: 65, alignItems: 'center', justifyContent: 'center', gap: 4, borderRadius: 12, backgroundColor: '#FFF0E9', padding: 5 },
+  dayDone: { backgroundColor: '#FFF8EE' },
+  dot: { width: 26, height: 26, borderRadius: 13, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.yellow },
+  dotDone: { backgroundColor: '#287257' },
+  mark: { color: '#775017', fontSize: 16, lineHeight: 20, fontWeight: '900' },
+  check: { color: colors.white },
+  dayLabel: { color: '#85432C', fontSize: 12, fontWeight: '700', textAlign: 'center' },
+  completedLabel: { color: colors.primary },
+  note: { color: '#753628', fontWeight: '600', fontSize: 13, lineHeight: 18 },
+  received: { color: colors.primaryDark, fontWeight: '800', fontSize: 14, textAlign: 'center', paddingVertical: 10 },
+  shop: { flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 82, paddingHorizontal: 13, paddingVertical: 10, borderRadius: 18, backgroundColor: '#CFE5F7' },
+  shopIcon: { width: 65, height: 56 },
+  shopTitle: { color: '#204866', fontSize: 17, fontWeight: '900', letterSpacing: -0.5 },
+  shopDetail: { color: '#204866', fontSize: 12, fontWeight: '700' },
+  arrow: { color: '#204866', fontSize: 24, fontWeight: '800' },
+  error: { color: '#9A303E', fontSize: 13 },
 });
