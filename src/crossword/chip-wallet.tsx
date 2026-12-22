@@ -1,5 +1,5 @@
 import { SymbolView } from 'expo-symbols';
-import { useEffect, useState } from 'react';
+import { type PropsWithChildren, useEffect, useState } from 'react';
 import { AppState, Image, Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 
 import { formatChips, rechargeInterval, rechargeReward, rewardedAdChips, streakLength, streakReward, streakRewardProgress, type ChipReward } from './chip-economy';
@@ -23,6 +23,36 @@ export function formatCountdown(milliseconds: number) {
   const seconds = Math.ceil(milliseconds / 1000);
   return [Math.floor(seconds / 3600), Math.floor(seconds / 60) % 60, seconds % 60]
     .map(part => String(part).padStart(2, '0')).join(':');
+}
+
+export function WalletCard({ balance, reward, label, schedule, children }: PropsWithChildren<{
+  balance: number;
+  reward: number;
+  label?: string;
+  schedule?: string;
+}>) {
+  const compact = useWindowDimensions().width < 350;
+  return <View style={[styles.panel, styles.wallet, compact && styles.compactPanel]}>
+    <View aria-hidden style={styles.ring} />
+    <View aria-hidden style={[styles.ring, styles.innerRing]} />
+    <View style={styles.heading}>
+      <View style={styles.copy}>
+        <Text accessibilityRole="header" style={styles.balanceLabel}>{label || 'Мій баланс'}</Text>
+        <Text accessibilityLiveRegion="polite" style={[
+          styles.amount, compact && styles.compactAmount, balance >= 1000 && styles.largeBalance,
+        ]}>
+          {formatChips(balance)}
+        </Text>
+      </View>
+      <Image aria-hidden source={require('../../assets/profile/chips.png')} resizeMode="contain"
+        style={[styles.coins, compact && styles.compactCoins]} />
+    </View>
+    <View style={[styles.heading, styles.rule]}>
+      <Text style={styles.refill}>+{formatChips(reward)}</Text>
+      {schedule && <Text style={styles.schedule}>{schedule}</Text>}
+    </View>
+    {children}
+  </View>;
 }
 
 const rechargeHours = rechargeInterval / (60 * 60 * 1000);
@@ -105,25 +135,8 @@ export function ChipWalletPanel({ onOpenShop, streakFirst = false }: { onOpenSho
   return <View style={styles.content}>
     {saveFailed && <Text accessibilityRole="alert" style={styles.error}>Не вдалося зберегти фішки. Спробуй ще раз.</Text>}
     {streakFirst && streakPanel}
-    <View style={[styles.panel, styles.wallet, compact && styles.compactPanel]}>
-      <View aria-hidden style={styles.ring} />
-      <View aria-hidden style={[styles.ring, styles.innerRing]} />
-      <View style={styles.heading}>
-        <View style={styles.copy}>
-          <Text accessibilityRole="header" style={styles.balanceLabel}>{message || 'Мій баланс'}</Text>
-          <Text accessibilityLiveRegion="polite" style={[
-            styles.amount, compact && styles.compactAmount, chipWallet.balance >= 1000 && styles.largeBalance,
-          ]}>
-            {formatChips(chipWallet.balance)}
-          </Text>
-        </View>
-        <Image aria-hidden source={require('../../assets/profile/chips.png')} resizeMode="contain"
-          style={[styles.coins, compact && styles.compactCoins]} />
-      </View>
-      <View style={[styles.heading, styles.rule]}>
-        <Text style={styles.refill}>+{formatChips(rechargeReward)}</Text>
-        <Text style={styles.schedule}>{remaining ? 'До поповнення' : 'Кожні ' + rechargeHours + ' годин'}</Text>
-      </View>
+    <WalletCard balance={chipWallet.balance} reward={rechargeReward} label={message}
+      schedule={remaining ? 'До поповнення' : 'Кожні ' + rechargeHours + ' годин'}>
       {remaining > 0 ? <View style={[common.button, styles.timer]}>
         <SymbolView aria-hidden name={{ ios: 'clock', android: 'schedule', web: 'schedule' }} size={17} tintColor="#FFF9E9" />
         <Text style={styles.timerValue}>{formatCountdown(remaining)}</Text>
@@ -132,7 +145,7 @@ export function ChipWalletPanel({ onOpenShop, streakFirst = false }: { onOpenSho
         style={({ pressed }) => [common.button, styles.claim, (pressed || !ready) && common.pressed]}>
         <Text style={styles.claimLabel}>Забрати фішки</Text>
       </Pressable>}
-    </View>
+    </WalletCard>
     {!streakFirst && streakPanel}
     <Pressable accessibilityRole="button" onPress={onOpenShop}
       style={({ pressed }) => [styles.shop, pressed && common.pressed]}>

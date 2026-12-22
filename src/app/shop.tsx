@@ -1,21 +1,22 @@
 import { router, useFocusEffect } from 'expo-router';
 import { SymbolView } from 'expo-symbols';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { AppState, Modal, Pressable, ScrollView, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
+import { AppState, Image, Modal, Pressable, ScrollView, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 
 import { formatChips, rewardedAdChips } from '@/crossword/chip-economy';
-import { ChipBalance, ChipIcon } from '@/crossword/chip-wallet';
+import { WalletCard } from '@/crossword/chip-wallet';
 import { colors, common, Frame, IconButton, tones } from '@/crossword/design';
 import { MockAdArtwork } from '@/crossword/mock-interstitial';
 import { mockRewardedAdDuration, useProgress, type MockRewardedAd } from '@/crossword/progress';
 
 const playIcon = { ios: 'play.rectangle.fill', android: 'smart_display', web: 'smart_display' } as const;
-const shieldIcon = { ios: 'checkmark.shield.fill', android: 'verified_user', web: 'verified_user' } as const;
+const shield = require('../../assets/profile/shield.png');
 const rewardLabel = '+' + formatChips(rewardedAdChips);
 
 export default function ShopScreen() {
   const { chipWallet, ready, mockNoAdsPurchased, beginMockRewardedAd, buyMockNoAds } = useProgress();
-  const { height } = useWindowDimensions();
+  const { height, width } = useWindowDimensions();
+  const compact = width < 350;
   const [dialog, setDialog] = useState<'ad' | 'purchase' | null>(null);
   const [seconds, setSeconds] = useState(0);
   const [message, setMessage] = useState('');
@@ -89,7 +90,6 @@ export default function ShopScreen() {
     const result = buyMockNoAds();
     if (result === 'purchased') {
       setDialog(null);
-      setMessage('«Без реклами» активовано.');
     } else {
       setDialogError('Не вдалося активувати опцію. Спробуй ще раз.');
     }
@@ -101,49 +101,38 @@ export default function ShopScreen() {
     <ScrollView contentContainerStyle={styles.page} bounces={false}>
       <View style={styles.header}>
         <IconButton label="Назад" icon="‹" onPress={() => router.canGoBack() ? router.back() : router.replace('/')} />
-        <Text accessibilityRole="header" style={styles.title}>Магазин</Text>
-        <ChipBalance balance={chipWallet.balance} />
+        <Text accessibilityRole="header" style={[styles.title, compact && styles.compactTitle]}>Магазин</Text>
       </View>
 
-      <View style={[styles.card, styles.rewardCard]}>
-        <View style={styles.cardHeader}>
-          <ChipIcon large />
-          <View style={styles.copy}>
-            <Text accessibilityRole="header" style={styles.cardTitle}>{rewardLabel}</Text>
-            <Text style={styles.description}>Додивися рекламу до кінця й отримай фішки на підказки.</Text>
-          </View>
-        </View>
+      <WalletCard balance={chipWallet.balance} reward={rewardedAdChips}>
         <Pressable accessibilityRole="button" onPress={watchAd} disabled={!ready}
-          style={({ pressed }) => [common.button, (pressed || !ready) && common.pressed]}>
-          <SymbolView aria-hidden name={playIcon} size={20} tintColor={colors.white} />
-          <Text style={common.buttonText}>Переглянути рекламу</Text>
+          accessibilityHint={'За повний перегляд отримаєш ' + formatChips(rewardedAdChips)}
+          style={({ pressed }) => [common.button, styles.watchButton, (pressed || !ready) && common.pressed]}>
+          <SymbolView aria-hidden name={playIcon} size={18} tintColor="#332914" />
+          <Text style={styles.watchText}>Переглянути рекламу</Text>
         </Pressable>
-        <Text style={styles.caption}>Демо-ролик · {mockRewardedAdDuration / 1000} с</Text>
-      </View>
+      </WalletCard>
+      {!!message && <Text accessibilityLiveRegion="polite" style={styles.feedback}>{message}</Text>}
 
-      <View style={styles.card}>
-        <View style={styles.cardHeader}>
-          <View aria-hidden style={styles.shield}>
-            <SymbolView name={shieldIcon} size={24} tintColor={tones.mint.dark} />
-          </View>
+      <View style={[styles.offer, compact && styles.compactOffer]}>
+        <View style={styles.offerHeader}>
+          <Image aria-hidden source={shield} resizeMode="contain" style={styles.shield} />
           <View style={styles.copy}>
-            <Text accessibilityRole="header" style={styles.cardTitle}>Без реклами</Text>
-            <Text style={styles.description}>Разова покупка прибирає автоматичні покази реклами. Ролики за фішки доступні за бажанням.</Text>
+            <Text accessibilityRole="header" style={styles.offerTitle}>Без реклами</Text>
+            <Text style={styles.tag}>Разова покупка</Text>
           </View>
         </View>
+        <Text style={styles.benefit}>
+          {mockNoAdsPurchased ? 'Рекламу між кросвордами вимкнено.' : 'Вимикає рекламу між кросвордами.'}
+          {' '}Відео за фішки можна дивитися й після покупки.
+        </Text>
         {mockNoAdsPurchased ? <View style={styles.purchased}>
-          <Text style={styles.purchasedText}>✓ Активовано</Text>
+          <Text accessibilityLiveRegion="polite" style={styles.purchasedText}>✓ Активовано</Text>
         </View> : <Pressable accessibilityRole="button" onPress={openPurchase} disabled={!ready}
-          style={({ pressed }) => [common.button, styles.outlineButton, (pressed || !ready) && common.pressed]}>
-          <Text style={styles.outlineText}>Спробувати покупку</Text>
+          style={({ pressed }) => [common.button, styles.purchaseButton, (pressed || !ready) && common.pressed]}>
+          <Text style={styles.purchaseText}>Спробувати покупку</Text>
         </Pressable>}
       </View>
-
-      {!!message && <Text accessibilityLiveRegion="polite" style={styles.feedback}>{message}</Text>}
-      {!mockNoAdsPurchased && <View style={styles.adBanner}>
-        <Text style={styles.adLabel}>Реклама</Text>
-        <Text style={styles.description}>Демо-банер</Text>
-      </View>}
     </ScrollView>
 
     {dialog && <Modal transparent animationType="fade" onRequestClose={dismiss}>
@@ -163,11 +152,12 @@ export default function ShopScreen() {
                 <Text style={common.buttonText}>Зарахувати фішки ще раз</Text>
               </Pressable>}
             </> : <>
+              <Image aria-hidden source={shield} resizeMode="contain" style={styles.dialogShield} />
               <Text accessibilityRole="header" style={styles.cardTitle}>Без реклами</Text>
               <Text style={styles.description}>Це тестова активація разової покупки. Гроші не списуються.</Text>
               <Pressable accessibilityRole="button" onPress={confirmPurchase}
                 style={({ pressed }) => [common.button, pressed && common.pressed]}>
-                <Text style={common.buttonText}>Підтвердити тестову покупку</Text>
+                <Text style={[common.buttonText, styles.confirmText]}>Підтвердити тестову покупку</Text>
               </Pressable>
             </>}
             {!!dialogError && <Text accessibilityRole="alert" style={styles.error}>{dialogError}</Text>}
@@ -183,24 +173,31 @@ export default function ShopScreen() {
 }
 
 const styles = StyleSheet.create({
-  page: { padding: 18, gap: 14 },
-  header: { flexDirection: 'row', alignItems: 'center', gap: 10, marginBottom: 2 },
-  title: { flex: 1, color: colors.ink, fontSize: 28, fontWeight: '900', letterSpacing: -0.7 },
-  card: { padding: 14, gap: 13, borderWidth: 1, borderColor: colors.border, borderRadius: 18, backgroundColor: colors.white },
-  rewardCard: { backgroundColor: colors.primarySoft },
-  cardHeader: { flexDirection: 'row', alignItems: 'flex-start', gap: 11 },
-  copy: { flex: 1, gap: 3 },
-  cardTitle: { color: colors.ink, fontSize: 22, fontWeight: '900', letterSpacing: -0.4 },
-  description: { color: colors.muted, fontSize: 14, lineHeight: 20 },
-  caption: { color: colors.muted, textAlign: 'center', fontSize: 12 },
-  shield: { width: 39, height: 39, borderRadius: 11, backgroundColor: tones.mint.paper, alignItems: 'center', justifyContent: 'center' },
-  outlineButton: { backgroundColor: colors.white, borderWidth: 1, borderColor: colors.border },
+  page: { padding: 16, gap: 12 },
+  header: { flexDirection: 'row', alignItems: 'center', gap: 11, marginBottom: 3 },
+  title: { flex: 1, color: colors.ink, fontSize: 28, fontWeight: '900', letterSpacing: -0.8 },
+  compactTitle: { fontSize: 24 },
+  watchButton: { backgroundColor: colors.yellow, gap: 7 },
+  watchText: { color: '#332914', fontSize: 14, fontWeight: '900', flexShrink: 1, textAlign: 'center' },
+  offer: { padding: 15, gap: 12, borderRadius: 18, backgroundColor: '#CFE5F7' },
+  compactOffer: { padding: 13 },
+  offerHeader: { flexDirection: 'row', alignItems: 'center', gap: 10 },
+  shield: { width: 72, height: 70 },
+  copy: { flex: 1, gap: 5 },
+  offerTitle: { color: '#204866', fontSize: 21, fontWeight: '900', letterSpacing: -0.5 },
+  tag: { alignSelf: 'flex-start', color: '#204866', backgroundColor: '#E7F2FB', paddingVertical: 4, paddingHorizontal: 8, borderRadius: 8, fontSize: 12, fontWeight: '800' },
+  benefit: { color: '#204866', fontSize: 13, lineHeight: 18, fontWeight: '600' },
+  purchaseButton: { backgroundColor: '#F3F9FF' },
+  purchaseText: { color: '#204866', fontSize: 14, fontWeight: '900', textAlign: 'center', flexShrink: 1 },
+  purchased: { minHeight: 46, padding: 8, borderRadius: 14, backgroundColor: '#E6F6E8', alignItems: 'center', justifyContent: 'center' },
+  purchasedText: { color: tones.mint.dark, fontSize: 14, fontWeight: '900' },
+  feedback: { color: colors.primaryDark, fontSize: 14, fontWeight: '700', textAlign: 'center' },
+  dialogShield: { width: 104, height: 90, alignSelf: 'center' },
+  cardTitle: { color: colors.ink, fontSize: 22, fontWeight: '900', letterSpacing: -0.4, textAlign: 'center' },
+  description: { color: colors.muted, fontSize: 14, lineHeight: 20, textAlign: 'center' },
+  confirmText: { textAlign: 'center', flexShrink: 1 },
+  outlineButton: { backgroundColor: colors.primarySoft },
   outlineText: { color: colors.primaryDark, fontSize: 14, fontWeight: '800', textAlign: 'center', flexShrink: 1 },
-  purchased: { alignSelf: 'flex-start', paddingHorizontal: 10, paddingVertical: 6, borderRadius: 9, backgroundColor: tones.mint.paper },
-  purchasedText: { color: tones.mint.dark, fontSize: 13, fontWeight: '800' },
-  feedback: { color: colors.primaryDark, fontSize: 14, fontWeight: '700' },
-  adBanner: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 8, padding: 11, borderRadius: 12, borderWidth: 1, borderColor: colors.border },
-  adLabel: { color: colors.primaryDark, fontSize: 11, fontWeight: '800', backgroundColor: colors.primarySoft, paddingHorizontal: 6, paddingVertical: 3, borderRadius: 5 },
   backdrop: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: 16, backgroundColor: '#261C377D' },
   dialog: { width: '100%', maxWidth: 388, borderRadius: 23, backgroundColor: colors.background, overflow: 'hidden' },
   dialogContent: { padding: 16, gap: 12 },
