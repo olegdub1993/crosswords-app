@@ -162,16 +162,17 @@ export function MedalPlate({ leagueId, size = 146 }: { leagueId: LeagueId; size?
   </View>;
 }
 
-export function IconButton({ label, icon, onPress, style, disabled = false }: {
+export function IconButton({ label, icon, onPress, style, iconColor, disabled = false }: {
   label: string;
   icon: string;
   onPress: () => void;
   style?: StyleProp<ViewStyle>;
+  iconColor?: string;
   disabled?: boolean;
 }) {
   return <Pressable accessibilityRole="button" accessibilityLabel={label} disabled={disabled} onPress={onPress}
     style={({ pressed }) => [styles.iconButton, style, (pressed || disabled) && styles.dim]}>
-    <Text style={styles.icon}>{icon}</Text>
+    <Text style={[styles.icon, iconColor && { color: iconColor }]}>{icon}</Text>
   </Pressable>;
 }
 

@@ -42,8 +42,9 @@ export function PuzzleGame({ puzzle, collection, league, exhibit, weekly }: Puzz
   const { progress, moveCursor, tutorials, updateLetter, reveal, error, chipWallet, tryShowMockInterstitial } = useProgress();
   const { width, height } = useWindowDimensions();
   const classicClues = !!league || !!weekly;
-  const gridColors = exhibit ? galleryGridColors : classicClues ? classicGridColors : starterGridColors;
-  const panelColors = exhibit ? galleryPanelColors : undefined;
+  const theme = weekly ? weeklyTheme : exhibit ? galleryTheme : undefined;
+  const gridColors = theme?.grid ?? (league ? classicGridColors : starterGridColors);
+  const panelColors = theme?.panel;
   const saved = progress[puzzle.id] ?? emptyProgress;
   const { activeWord, selected, solved: solvedWords, locked: lockedCells } = useMemo(
     () => resolveCursor(puzzle, saved), [puzzle, saved]);
@@ -293,7 +294,7 @@ export function PuzzleGame({ puzzle, collection, league, exhibit, weekly }: Puzz
         </Pressable>}
         {!won && <HintButton expanded={hintDialog !== null} onPress={openHints} />}
       </View>
-      <WordProgress completed={done} total={puzzle.words.length} {...(exhibit ? galleryProgressColors : undefined)} />
+      <WordProgress completed={done} total={puzzle.words.length} {...theme?.progress} />
       <View style={[styles.board, gridColors.board]} accessibilityLabel={`Сітка кросворду ${puzzle.rows} × ${puzzle.cols}`}
         onLayout={event => setBoardTop(event.nativeEvent.layout.y)}>
         {Array.from({ length: puzzle.rows }, (_, row) =>
@@ -325,18 +326,20 @@ export function PuzzleGame({ puzzle, collection, league, exhibit, weekly }: Puzz
     </ScrollView>
     {!won && <View style={styles.playPanel}>
       <View style={[styles.clue, panelColors?.clue]}>
-        <IconButton label="Попереднє слово" icon="‹" onPress={() => page(-1)} style={[styles.clueButton, panelColors?.clueButton]} />
+        <IconButton label="Попереднє слово" icon="‹" onPress={() => page(-1)}
+          iconColor={theme?.arrowColor} style={[styles.clueButton, panelColors?.clueButton]} />
         <View style={styles.clueBody}>
           <Text style={[styles.direction, panelColors?.direction]}>{activeWord.number} {activeWord.direction === 'across' ? '→ По горизонталі' : '↓ По вертикалі'}{classicClues && ` · ${letterCount}`}</Text>
           <Text accessibilityLiveRegion="polite" style={[styles.clueText, panelColors?.clueText]}>{activeWord.clue}</Text>
         </View>
-        <IconButton label="Наступне слово" icon="›" onPress={() => page(1)} style={[styles.clueButton, panelColors?.clueButton]} />
+        <IconButton label="Наступне слово" icon="›" onPress={() => page(1)}
+          iconColor={theme?.arrowColor} style={[styles.clueButton, panelColors?.clueButton]} />
       </View>
       {!!message && <Text accessibilityLiveRegion="polite" style={styles.feedback}>{message}</Text>}
       <View accessibilityLabel="Українська клавіатура" style={[styles.keyboard, panelColors?.keyboard]}>
         {keyboard.map((keys, index) => <View key={keys} style={styles.keyRow}>
-          {Array.from(keys, letter => <Key key={letter} label={letter} onPress={() => enter(selected, letter)} small={compact} gallery={!!exhibit} />)}
-          {index === 2 && <Key label="⌫" onPress={erase} erase small={compact} gallery={!!exhibit} />}
+          {Array.from(keys, letter => <Key key={letter} label={letter} onPress={() => enter(selected, letter)} small={compact} panel={panelColors} />)}
+          {index === 2 && <Key label="⌫" onPress={erase} erase small={compact} panel={panelColors} />}
         </View>)}
       </View>
     </View>}
@@ -365,13 +368,13 @@ export function PuzzleGame({ puzzle, collection, league, exhibit, weekly }: Puzz
   </Frame>;
 }
 
-function Key({ label, onPress, erase, small, gallery }: {
-  label: string; onPress: () => void; erase?: boolean; small: boolean; gallery: boolean;
+function Key({ label, onPress, erase, small, panel }: {
+  label: string; onPress: () => void; erase?: boolean; small: boolean; panel?: typeof galleryPanelColors;
 }) {
   return <Pressable accessibilityRole="button" accessibilityLabel={erase ? 'Стерти літеру' : label} onPress={onPress}
     style={({ pressed }) => [styles.key, small && { minHeight: 36 }, erase && styles.erase,
-      gallery && galleryPanelColors.key, gallery && erase && galleryPanelColors.erase, pressed && common.pressed]}>
-    <Text style={[styles.keyText, gallery && galleryPanelColors.keyText]}>{label}</Text>
+      panel?.key, erase && panel?.erase, pressed && common.pressed]}>
+    <Text style={[styles.keyText, panel?.keyText, erase && panel?.eraseText]}>{label}</Text>
   </Pressable>;
 }
 
@@ -420,7 +423,40 @@ const galleryPanelColors = StyleSheet.create({
   key: { backgroundColor: '#FAFCFF', borderBottomColor: '#A7BED1' },
   erase: { backgroundColor: '#BED7EB' },
   keyText: { color: '#182A3E' },
+  eraseText: { color: '#182A3E' },
 });
+
+const galleryTheme = {
+  grid: galleryGridColors,
+  progress: galleryProgressColors,
+  panel: galleryPanelColors,
+  arrowColor: colors.ink,
+};
+
+const weeklyTheme = {
+  grid: StyleSheet.create({
+    ...starterGridColors,
+    board: { backgroundColor: '#222833' },
+    block: { backgroundColor: '#3F4856' },
+    cell: { backgroundColor: '#FFFAF3' },
+    activeWord: { backgroundColor: '#FFC8A2' },
+    number: { color: '#202833' },
+    letter: { color: '#202833' },
+  }),
+  progress: { filledColor: '#E56724', emptyColor: '#E8DDD4' },
+  panel: StyleSheet.create({
+    clue: { backgroundColor: '#323B49' },
+    clueButton: { backgroundColor: '#4B5666', borderColor: '#4B5666' },
+    direction: { color: '#FFB581' },
+    clueText: { color: '#FFFCF5' },
+    keyboard: { backgroundColor: '#272F3A' },
+    key: { backgroundColor: '#454F5F', borderBottomColor: '#151D28' },
+    erase: { backgroundColor: '#FF9658' },
+    keyText: { color: '#FFFCF7' },
+    eraseText: { color: '#312315' },
+  }),
+  arrowColor: '#FFFFFF',
+};
 
 const styles = StyleSheet.create({
   main: { flex: 1 },
