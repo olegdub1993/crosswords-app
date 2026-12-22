@@ -7,6 +7,7 @@ export const streakLength = 3;
 export const streakReward = 30;
 export const startingChips = 50;
 export const rewardedAdChips = 20;
+export const weeklyCrosswordChipReward = 40;
 
 const millisecondsPerDay = 24 * 60 * 60 * 1000;
 

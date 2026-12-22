@@ -2,6 +2,8 @@ import { SymbolView } from 'expo-symbols';
 import { useEffect, useRef, useState } from 'react';
 import { AccessibilityInfo, Animated, Easing, Modal, Platform, Pressable, ScrollView, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 
+import { formatChips } from './chip-economy';
+import { ChipIcon } from './chip-wallet';
 import { BadgeArtwork, badgeTiers, colors, common, MedalIcon, tones } from './design';
 import { MockInterstitial, mockInterstitialDuration } from './mock-interstitial';
 import type { PuzzleAwards } from './progress';
@@ -259,6 +261,10 @@ export function PuzzleResult({ awards, continueLabel, reduceMotion, onClose, onC
             </View>
             <Text accessibilityRole="header" accessibilityLiveRegion="polite" style={styles.title}>Розгадано!</Text>
             {awards?.points !== undefined && <Text style={styles.points}>+{awards.points} до майстерності</Text>}
+            {awards?.chips !== undefined && <View style={styles.chipReward}>
+              <ChipIcon />
+              <Text style={styles.chipRewardText}>+{formatChips(awards.chips)} до балансу</Text>
+            </View>}
           </View>}
           {showUnlockCard && unlockedLeagues.map(league => {
             const tone = tones[league.tone];
@@ -327,6 +333,11 @@ const styles = StyleSheet.create({
   awardName: { color: colors.ink, fontSize: 21, fontWeight: '900', textAlign: 'center' },
   medalDescription: { color: colors.muted, fontSize: 14, fontWeight: '600', textAlign: 'center' },
   points: { color: tones.mint.dark, backgroundColor: tones.mint.paper, paddingHorizontal: 10, paddingVertical: 4, borderRadius: 9, fontSize: 13, fontWeight: '800' },
+  chipReward: {
+    flexDirection: 'row', alignItems: 'center', gap: 6,
+    paddingHorizontal: 10, paddingVertical: 5, borderRadius: 9, backgroundColor: tones.yellow.paper,
+  },
+  chipRewardText: { color: tones.yellow.dark, fontSize: 13, fontWeight: '800', flexShrink: 1 },
   unlockCard: { gap: 10, padding: 11, borderRadius: 16, borderWidth: 1 },
   unlockHeader: { flexDirection: 'row', alignItems: 'center', gap: 9 },
   unlockIcon: { width: 39, height: 39, borderRadius: 11, alignItems: 'center', justifyContent: 'center' },

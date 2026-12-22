@@ -16,6 +16,7 @@ import { getNewWorkshopRank, type WorkshopRank } from './word-workshop';
 
 export type PuzzleAwards = {
   points?: number;
+  chips?: number;
   badge?: EarnedBadge;
   medal?: EarnedMedal;
   unlockedLeagues?: League[];
@@ -186,14 +187,23 @@ export function ProgressProvider({ children }: PropsWithChildren) {
     updated.cursor = complete ? undefined : { wordId: activeWord.id, key: selected };
     const next = { ...previous, [puzzle.id]: updated };
     const wallet = hintWallet ?? current.chipWallet;
-    const chipWallet = complete && 'leagueId' in puzzle ? recordSolvedDay(wallet, Date.now()) : wallet;
+    const chips = complete && 'chipReward' in puzzle ? puzzle.chipReward : undefined;
+    let chipWallet = wallet;
+    if (chips !== undefined) {
+      const balance = wallet.balance + chips;
+      if (!Number.isSafeInteger(balance)) return false;
+      chipWallet = { ...wallet, balance };
+    } else if (complete && 'leagueId' in puzzle) {
+      chipWallet = recordSolvedDay(wallet, Date.now());
+    }
     const nextPlayer = { ...current, progress: next, chipWallet };
     const workshopRank = complete ? getNewWorkshopRank(current, nextPlayer) : undefined;
-    const requireSave = hintWallet !== undefined || (complete && exhibitByVowelPuzzle.has(puzzle.id)) || !!workshopRank;
+    const requireSave = chips !== undefined || hintWallet !== undefined
+      || (complete && exhibitByVowelPuzzle.has(puzzle.id)) || !!workshopRank;
     if (!persist(nextPlayer, requireSave)) return false;
 
     if (complete) {
-      if (!('leagueId' in puzzle)) return { workshopRank };
+      if (!('leagueId' in puzzle)) return { chips, workshopRank };
       const league = leagues.find(item => item.id === puzzle.leagueId);
       const collection = league?.collections.find(item => item.id === puzzle.collectionId);
       const badge = collection && !earnedBadge(collection, previous) ? earnedBadge(collection, next) : undefined;

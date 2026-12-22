@@ -16,6 +16,7 @@ import {
 import { getExhibitionProgress } from "@/vowels/gallery";
 import { vowelExhibitions } from "@/vowels/gallery-catalog";
 
+import { formatChips } from "./chip-economy";
 import { colors, common, Frame, IconButton, Mark, tones } from "./design";
 import { LeagueRow } from "./league-ui";
 import { useProgress } from "./progress";
@@ -134,6 +135,9 @@ export function Library({ archive = false }: { archive?: boolean }) {
               <Text style={styles.heroSubtitle}>
                 {weeklyPuzzle ? `${weeklyPuzzle.title} · ${won ? "Розв’язано" : weeklyPuzzle.difficulty.label}` : "Добірка завершилась"}
               </Text>
+              {weeklyPuzzle && !won && (
+                <Text style={styles.heroSubtitle}>+{formatChips(weeklyPuzzle.chipReward)} за розв’язання</Text>
+              )}
               <Pressable
                 accessibilityRole="button"
                 onPress={() => weeklyPuzzle

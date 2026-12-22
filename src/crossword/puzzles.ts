@@ -1,5 +1,7 @@
 import { galleryVowelGrids } from '../vowels/gallery-catalog';
 
+import { weeklyCrosswordChipReward } from './chip-economy';
+
 import source from './puzzles.json';
 import silverSource from './silver-puzzles.json';
 import goldSource from './gold-puzzles.json';
@@ -163,7 +165,7 @@ export function findVowelPuzzle(id: string): VowelPuzzle | undefined {
 }
 
 export const weeklyPuzzles = weeklySource.map(({ id, title, entries }) => ({
-  id, title, difficulty: difficulties.medium,
+  id, title, difficulty: difficulties.medium, chipReward: weeklyCrosswordChipReward,
   ...makeGrid(id, entries, 10, 10),
 }));
 
