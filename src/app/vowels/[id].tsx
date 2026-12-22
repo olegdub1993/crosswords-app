@@ -9,7 +9,7 @@ import { exhibitByVowelPuzzle, exhibitionByExhibit, getExhibitionProgress } from
 import { ExhibitPopup } from '@/vowels/gallery-ui';
 
 export default function VowelPuzzleScreen() {
-  const { id } = useLocalSearchParams<{ id: string }>();
+  const { id, returnTo } = useLocalSearchParams<{ id: string; returnTo?: string }>();
   const puzzle = findVowelPuzzle(id);
 
   const { ready, progress } = useProgress();
@@ -22,7 +22,7 @@ export default function VowelPuzzleScreen() {
   </Frame>;
 
   if (puzzle && exhibition && section) {
-    const backToExhibit = () => router.dismissTo({ pathname: '/vowels/exhibit/[id]', params: { id: section.id } });
+    const backToExhibit = () => returnTo && router.canGoBack() ? router.back() : router.dismissTo({ pathname: '/vowels/exhibit/[id]', params: { id: section.id } });
     if (section.lock) return <Frame>
       <View style={styles.content}>
         <IconButton label="До експоната" icon="‹" onPress={backToExhibit} />

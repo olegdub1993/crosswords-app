@@ -3,6 +3,7 @@ import { SymbolView } from 'expo-symbols';
 import { Modal, Pressable, ScrollView, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 
 import { formatChips, type ChipWallet } from './chip-economy';
+import { ChipOptions } from './chip-options';
 import { ChipBalance, ChipWalletPanel } from './chip-wallet';
 import { colors, common } from './design';
 import { getHintOffer, type HintKind } from './hints';
@@ -32,6 +33,8 @@ export function HintMenu({ dialog, progress, wallet, revealable, selected, onClo
 }) {
   const { height } = useWindowDimensions();
   const wordOffer = getHintOffer('word', progress, wallet);
+  const needsChips = hintOptions.some(({ kind }) =>
+    (kind === 'cell' ? revealable.includes(selected) : revealable.length > 0) && getHintOffer(kind, progress, wallet).cost > wallet.balance);
   const confirmLabel = wordOffer.usesStock ? 'Застосувати ключ' : 'Відкрити за ' + formatChips(wordOffer.cost);
 
   return <Modal transparent animationType="fade" onRequestClose={dialog === 'menu' ? onClose : onBack}>
@@ -74,11 +77,12 @@ export function HintMenu({ dialog, progress, wallet, revealable, selected, onClo
                   <View style={styles.optionText}>
                     <Text style={styles.optionTitle}>{title}</Text>
                     <Text style={styles.detail}>{description}</Text>
-                    {wallet.hints[kind] > 0 && <Text style={styles.stock}>У запасі · {wallet.hints[kind]}</Text>}
+                    {!free && wallet.hints[kind] > 0 && <Text style={styles.stock}>У запасі · {wallet.hints[kind]}</Text>}
                   </View>
                   <Text style={[styles.price, free && styles.free]}>{action}</Text>
                 </Pressable>;
               })}
+              {needsChips && <ChipOptions onLeave={onClose} />}
               {!revealable.length && <Text style={styles.detail}>Поточне слово вже розгадано.</Text>}
             </>}
           </>}

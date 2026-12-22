@@ -1,6 +1,8 @@
 import { type ReactNode, useRef, useState } from 'react';
 import { Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 
+import { ModeTutorial } from '@/crossword/mode-tutorial';
+import { ChipOptions } from '@/crossword/chip-options';
 import { formatChips } from '@/crossword/chip-economy';
 import { ChipIcon } from '@/crossword/chip-wallet';
 import { useProgress, type AnagramWordResult } from '@/crossword/progress';
@@ -37,16 +39,27 @@ function getTiles(word: AnagramWord | undefined, filled: ReadonlyMap<string, str
   return tiles;
 }
 
-export function AnagramGame({ anagram, section, heading, onBack, onContinue, hasNext }: {
-  anagram: Anagram; section: AlbumSection; heading: ReactNode; onBack: () => void; onContinue: () => void; hasNext: boolean;
+export function AnagramGame({ anagram, section, heading, onBack, onContinue, hasNext, returnToGame }: {
+  anagram: Anagram; section: AlbumSection; heading: ReactNode; onBack: () => void; onContinue: () => void; hasNext: boolean; returnToGame: boolean;
 }) {
-  const { anagramWords, anagramHints, completeAnagramWord, revealAnagramHint } = useProgress();
+  const { anagramWords, anagramHints, drafts, saveDraft, tutorials, chipWallet, completeAnagramWord, revealAnagramHint } = useProgress();
   const solved = new Set(anagramWords[anagram.id]);
   const [reward, setReward] = useState<AnagramWordResult>();
   const [resultStep, setResultStep] = useState<'result' | 'stamp' | 'rank' | 'closed'>('result');
   const reduceMotion = useReduceMotion();
   const openWords = anagram.words.filter(word => !solved.has(word.id));
-  const [attempt, setAttempt] = useState(() => startAttempt(openWords[0]?.id));
+  const filled = new Map<string, string>();
+  for (const item of anagram.words) {
+    if (solved.has(item.id)) item.cells.forEach((key, index) => filled.set(key, item.answer[index]));
+  }
+  const [attempt, setAttempt] = useState(() => {
+    const draft = drafts[anagram.id];
+    const active = openWords.find(item => item.id === draft?.wordId);
+    if (!active || !draft) return startAttempt(openWords[0]?.id);
+    const available = getTiles(active, filled);
+    const selected = draft.tiles.flatMap(id => available.filter(tile => tile.id === id));
+    return { ...startAttempt(active.id), selected };
+  });
   const currentAttempt = useRef(attempt);
   const word = openWords.find(item => item.id === attempt.wordId);
   const won = openWords.length === 0;
@@ -54,23 +67,20 @@ export function AnagramGame({ anagram, section, heading, onBack, onContinue, has
   const rank = resultStep === 'rank' ? reward?.workshopRank : undefined;
   const nextStep = section.earned && resultStep === 'result' ? 'stamp'
     : (resultStep === 'result' || showingStamp) && reward?.workshopRank ? 'rank' : undefined;
-  const continueLabel = hasNext ? 'Наступна сторінка' : 'До розділу';
+  const continueLabel = returnToGame ? 'До гри' : hasNext ? 'Наступна сторінка' : 'До розділу';
   const resultAction = nextStep ? {
     label: nextStep === 'stamp' ? 'Переглянути марку' : 'Переглянути звання →', onPress: closeResult,
-  } : showingStamp || (rank && section.earned) ? { label: 'До розділу', onPress: onBack }
+  } : showingStamp || (rank && section.earned) ? { label: returnToGame ? 'До гри' : 'До розділу', onPress: onBack }
     : { label: continueLabel, onPress: onContinue };
   const hintPurchased = !!word && anagramHints[anagram.id]?.includes(word.id);
 
-  const filled = new Map<string, string>();
-  for (const item of anagram.words) {
-    if (solved.has(item.id)) item.cells.forEach((key, index) => filled.set(key, item.answer[index]));
-  }
   const emptyCells = word?.cells.filter(key => !filled.has(key)) ?? [];
   const placed = new Map(emptyCells.map((key, index) => [key, attempt.selected[index]]));
   const tiles = getTiles(word, filled);
   const incorrect = tiles.length > 0 && attempt.selected.length === tiles.length && !attempt.saveFailed;
 
-  function updateAttempt(next: Attempt) {
+  function updateAttempt(next: Attempt, persist = true) {
+    if (persist && next.wordId && !next.saveFailed) saveDraft(anagram.id, next.wordId, next.selected.map(tile => tile.id));
     currentAttempt.current = next;
     setAttempt(next);
   }
@@ -83,7 +93,7 @@ export function AnagramGame({ anagram, section, heading, onBack, onContinue, has
     }
     if (completed.chips > 0) setReward(completed);
     const nextWord = openWords.find(item => item.id !== answered.id);
-    updateAttempt(startAttempt(nextWord?.id));
+    updateAttempt(startAttempt(nextWord?.id), false);
   }
 
   function selectTile(tile: Tile) {
@@ -126,7 +136,7 @@ export function AnagramGame({ anagram, section, heading, onBack, onContinue, has
   }
 
   return <>
-    <AlbumFrame backLabel="До розділу" onBack={onBack} toolbarAction={word && <HintButton
+    <AlbumFrame backLabel={returnToGame ? 'До гри' : 'Назад'} onBack={onBack} toolbarAction={word && <HintButton
       expanded={attempt.hintVisible} price={hintPurchased ? undefined : anagramHintPrice} onPress={toggleHint} />}>
       {heading}
       <WordProgress completed={anagram.words.length - openWords.length} total={anagram.words.length}
@@ -149,7 +159,8 @@ export function AnagramGame({ anagram, section, heading, onBack, onContinue, has
           })}
         </View>
         {hintPurchased && attempt.hintVisible && <Text accessibilityLiveRegion="polite" style={styles.hint}>{word.clue}</Text>}
-        {attempt.hintError && <Text accessibilityRole="alert" style={styles.error}>
+        {attempt.hintError === 'no-chips' && chipWallet.balance < anagramHintPrice && <ChipOptions />}
+        {attempt.hintError && (attempt.hintError !== 'no-chips' || chipWallet.balance < anagramHintPrice) && <Text accessibilityRole="alert" style={styles.error}>
           {attempt.hintError === 'no-chips' ? `Для підказки потрібно ${formatChips(anagramHintPrice)}.`
             : 'Не вдалося зберегти підказку. Спробуй ще раз.'}
         </Text>}
@@ -171,6 +182,7 @@ export function AnagramGame({ anagram, section, heading, onBack, onContinue, has
         </Pressable>
       </>}
     </AlbumFrame>
+    {!won && !tutorials.anagrams && <ModeTutorial mode="anagrams" />}
     {won && reward && resultStep !== 'closed' && <AlbumPopup
       title={rank ? workshopRankRewardTitle : showingStamp ? 'Марку здобуто!' : 'Розв’язано!'}
       artwork={rank ? <WorkshopRankArtwork rank={rank} reduceMotion={reduceMotion} />

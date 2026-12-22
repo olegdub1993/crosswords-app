@@ -4,7 +4,7 @@ import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from
 import { AwardBadge, badgeTiers, colors, common, Frame, IconButton, ThemePictogram, tones } from '@/crossword/design';
 import { LockedLeague } from '@/crossword/league-ui';
 import { useProgress } from '@/crossword/progress';
-import { getBadgeProgress, getCollectionProgress, isPuzzleComplete } from '@/crossword/puzzles';
+import { getBadgeProgress, getCollectionProgress, hasStarted, isPuzzleComplete } from '@/crossword/puzzles';
 
 export default function CollectionScreen() {
   const { id, league: leagueId = 'bronze' } = useLocalSearchParams<{ id: string; league?: string }>();
@@ -52,14 +52,14 @@ export default function CollectionScreen() {
       </View>
       {resume && <Pressable accessibilityRole="button" onPress={() => openPuzzle(resume.id)}
         style={({ pressed }) => [common.button, pressed && common.pressed]}>
-        <Text style={common.buttonText}>Продовжити</Text>
+        <Text style={common.buttonText}>{hasStarted(progress[resume.id]) ? 'Продовжити' : completed ? 'Наступний кросворд' : 'Почати'}</Text>
         <Text aria-hidden style={common.buttonText}>→</Text>
       </Pressable>}
       <View style={styles.list}>
         {collection.puzzles.map((puzzle, index) => {
           const saved = progress[puzzle.id];
           const complete = isPuzzleComplete(puzzle, saved);
-          const status = saved?.lastPlayed ? 'Розпочато' : `${puzzle.words.length} слів`;
+          const status = hasStarted(saved) ? 'Розпочато' : `${puzzle.words.length} слів`;
           const points = complete ? saved?.earnedPoints ?? puzzle.points : puzzle.points;
           const details = [
             puzzle.difficulty.label,

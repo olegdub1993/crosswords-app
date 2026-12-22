@@ -6,6 +6,23 @@ export const anagramHintPrice = 10;
 
 const anagramsById = new Map(anagrams.map(puzzle => [puzzle.id, puzzle]));
 
+export type AnagramDraft = { wordId: string; tiles: number[]; lastPlayed: number };
+export type AnagramDrafts = Partial<Record<string, AnagramDraft>>;
+
+export function readDrafts(raw: unknown): AnagramDrafts {
+  const drafts: AnagramDrafts = {};
+  if (!raw || typeof raw !== 'object') return drafts;
+  for (const [id, draft] of Object.entries(raw as AnagramDrafts)) {
+    const word = anagramsById.get(id)?.words.find(item => item.id === draft?.wordId);
+    if (!word || !draft || !Number.isSafeInteger(draft.lastPlayed) || draft.lastPlayed < 1) continue;
+    const tiles = draft.tiles;
+    if (!Array.isArray(tiles) || tiles.length > word.letters.length || new Set(tiles).size !== tiles.length ||
+      !tiles.every(index => Number.isInteger(index) && index >= 0 && index < word.letters.length)) continue;
+    drafts[id] = { wordId: word.id, tiles, lastPlayed: draft.lastPlayed };
+  }
+  return drafts;
+}
+
 export function readAnagramWords(value: unknown): AnagramWords {
   if (!value || typeof value !== 'object') return {};
   const record = value as Record<string, unknown>;

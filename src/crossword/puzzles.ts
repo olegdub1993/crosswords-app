@@ -197,10 +197,20 @@ export function findBadgeCollection(league: League, id: CollectionId) {
     ?? (league.id === 'bronze' ? archivedCollections.find(collection => collection.id === id) : undefined);
 }
 
-export function dailyPuzzle(date: Date, leagueProgress: LeagueProgress[]) {
+export type DailyChoice = { day: number; id: string };
+
+export function localDay(date: Date) {
+  return Date.UTC(date.getFullYear(), date.getMonth(), date.getDate()) / 86_400_000;
+}
+
+export function dailyPuzzle(date: Date, leagueProgress: LeagueProgress[], progress: SavedProgress = {}, pinned?: DailyChoice) {
   const available = new Set(leagueProgress.filter(standing => standing.unlocked).map(standing => standing.league.id));
-  const candidates = puzzles.filter(puzzle => available.has(puzzle.leagueId));
-  const day = Date.UTC(date.getFullYear(), date.getMonth(), date.getDate()) / 86_400_000;
+  const day = localDay(date);
+  const unlocked = puzzles.filter(puzzle => available.has(puzzle.leagueId));
+  const current = pinned?.day === day && unlocked.find(puzzle => puzzle.id === pinned.id);
+  if (current) return current;
+  const remaining = unlocked.filter(puzzle => !isPuzzleComplete(puzzle, progress[puzzle.id]));
+  const candidates = remaining.length ? remaining : unlocked;
   return candidates[((day % candidates.length) + candidates.length) % candidates.length];
 }
 
@@ -209,6 +219,7 @@ export type Progress = {
   revealed: string[];
   freeRandomHintUsed?: boolean;
   lastPlayed?: number;
+  cursor?: { wordId: string; key: string };
   complete?: boolean;
   earnedPoints?: number;
 };
@@ -268,6 +279,10 @@ export function getLeaguesProgress(progress: SavedProgress, retainedAccess: read
 
 export type LeagueProgress = ReturnType<typeof getLeaguesProgress>[number];
 
+export function hasStarted(saved?: Progress) {
+  return !!saved && Object.keys(saved.letters).length > 0;
+}
+
 export function getCollectionProgress(collection: LeagueCollection, progress: SavedProgress) {
   let completed = 0;
   let firstUnsolved: Puzzle | undefined;
@@ -281,7 +296,7 @@ export function getCollectionProgress(collection: LeagueCollection, progress: Sa
       continue;
     }
     firstUnsolved ??= puzzle;
-    const order = saved?.lastPlayed ?? 0;
+    const order = hasStarted(saved) ? saved.lastPlayed ?? 1 : 0;
     if (order > lastPlayed) {
       mostRecent = puzzle;
       lastPlayed = order;
@@ -313,6 +328,9 @@ export function readSavedPuzzles(value: unknown) {
       : Object.keys(letters).length > 0 ? legacyOrder.get(puzzle.id) : undefined;
     const freeRandomHintUsed = typeof entry.freeRandomHintUsed === 'boolean' ? entry.freeRandomHintUsed : revealed.length > 0;
     const progress: Progress = { letters, revealed, freeRandomHintUsed, lastPlayed, complete: entry.complete === true };
+    if (entry.cursor && puzzle.words.some(word => word.id === entry.cursor?.wordId && word.cells.includes(entry.cursor.key))) {
+      progress.cursor = { wordId: entry.cursor.wordId, key: entry.cursor.key };
+    }
     progress.complete = isPuzzleComplete(puzzle, progress);
     if (progress.complete && typeof entry.earnedPoints === 'number' && Number.isSafeInteger(entry.earnedPoints) && entry.earnedPoints > 0) {
       progress.earnedPoints = entry.earnedPoints;

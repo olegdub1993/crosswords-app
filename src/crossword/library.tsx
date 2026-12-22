@@ -1,6 +1,7 @@
 import { router, useFocusEffect } from "expo-router";
 import { useCallback, useState } from "react";
 import {
+  AppState,
   Pressable,
   ScrollView,
   StyleSheet,
@@ -18,11 +19,13 @@ import { getExhibitionProgress } from "@/vowels/gallery";
 import { vowelExhibitions } from "@/vowels/gallery-catalog";
 
 import { colors, common, Frame, IconButton, Mark, tones } from "./design";
+import { ResumeCard } from "./resume-card";
 import { LeagueRow } from "./league-ui";
 import { useProgress } from "./progress";
 import { formatPuzzleProgress } from "./puzzle-collections";
 import {
   dailyPuzzle,
+  hasStarted,
   isPuzzleComplete,
   puzzles,
   vowelModeTitle,
@@ -33,17 +36,35 @@ export function Library({ archive = false }: { archive?: boolean }) {
   const { width } = useWindowDimensions();
   const compactHeader = width < 400;
   const compactHero = width <= 375;
-  const { progress, error, ready, leagueProgress, totalPoints, previewTitle } =
+  const { progress, error, ready, leagueProgress, totalPoints, previewTitle, daily: pinned, pinDaily } =
     useProgress();
+  const daily = dailyPuzzle(date, leagueProgress, progress, pinned);
   useFocusEffect(
     useCallback(() => {
-      setDate(new Date());
-    }, []),
+      if (!ready || archive) return;
+      let timer: ReturnType<typeof setTimeout>;
+      function refresh() {
+        const now = new Date();
+        setDate(now);
+        const choice = dailyPuzzle(now, leagueProgress, progress, pinned);
+        pinDaily(now, choice.id);
+        clearTimeout(timer);
+        const midnight = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1);
+        timer = setTimeout(refresh, midnight.getTime() - now.getTime() + 50);
+      }
+      refresh();
+      const subscription = AppState.addEventListener("change", state => {
+        if (state === "active") refresh();
+      });
+      return () => {
+        clearTimeout(timer);
+        subscription.remove();
+      };
+    }, [ready, archive, leagueProgress, progress, pinned, pinDaily]),
   );
-  const daily = dailyPuzzle(date, leagueProgress);
   const dailyProgress = progress[daily.id];
   const won = isPuzzleComplete(daily, dailyProgress);
-  const played = !!dailyProgress?.lastPlayed;
+  const played = hasStarted(dailyProgress);
   const done = leagueProgress.reduce(
     (total, item) => total + item.completed,
     0,
@@ -134,6 +155,7 @@ export function Library({ archive = false }: { archive?: boolean }) {
             </Text>
           </Pressable>
         )}
+        {!archive && ready && <ResumeCard dailyId={daily.id} />}
         {!archive && (
           <View style={[styles.hero, compactHero && styles.compactHero]}>
             <HeroArt compact={compactHero} />

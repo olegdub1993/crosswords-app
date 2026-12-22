@@ -4,7 +4,7 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { AlbumFrame } from '@/anagrams/album-ui';
 import { colors, common, tones } from '@/crossword/design';
 import { useProgress } from '@/crossword/progress';
-import { isPuzzleComplete } from '@/crossword/puzzles';
+import { hasStarted, isPuzzleComplete } from '@/crossword/puzzles';
 import { exhibitUnlockCount, exhibitionByExhibit, getExhibitionProgress } from '@/vowels/gallery';
 import type { ExhibitId } from '@/vowels/gallery-catalog';
 import { ExhibitCard, galleryStyles } from '@/vowels/gallery-ui';
@@ -15,7 +15,11 @@ export default function ExhibitScreen() {
   const { progress, error } = useProgress();
   const section = exhibition && getExhibitionProgress(exhibition, progress).sections.find(item => item.id === id);
   const next = section?.puzzles.filter(puzzle => !isPuzzleComplete(puzzle, progress[puzzle.id]))
-    .sort((a, b) => (progress[b.id]?.lastPlayed ?? 0) - (progress[a.id]?.lastPlayed ?? 0))[0];
+    .sort((a, b) => order(b.id) - order(a.id))[0];
+
+  function order(id: string) {
+    return hasStarted(progress[id]) ? progress[id].lastPlayed ?? 1 : 0;
+  }
 
   function back() {
     if (exhibition) router.dismissTo({ pathname: '/vowels/exhibition/[id]', params: { id: exhibition.id } });
@@ -33,17 +37,18 @@ export default function ExhibitScreen() {
       {section.puzzles.map(puzzle => {
         const saved = progress[puzzle.id];
         const solved = isPuzzleComplete(puzzle, saved);
-        const status = solved ? 'Розв’язано' : section.lock ? 'Закрито' : saved?.lastPlayed ? 'Розпочато' : '';
+        const status = solved ? 'Розв’язано' : section.lock ? 'Закрито' : hasStarted(saved) ? 'Розпочато' : '';
         const featured = !section.lock && puzzle.id === next?.id;
+        const action = hasStarted(saved) ? 'Продовжити' : section.completed ? 'Далі' : 'Почати';
         return <Pressable key={puzzle.id} accessibilityRole="button" disabled={!!section.lock}
-          accessibilityLabel={[puzzle.title, status, featured && 'Продовжити'].filter(Boolean).join('. ')}
+          accessibilityLabel={[puzzle.title, status, featured && action].filter(Boolean).join('. ')}
           onPress={() => router.push({ pathname: '/vowels/[id]', params: { id: puzzle.id } })}
           style={({ pressed }) => [styles.row, solved && styles.solved, featured && styles.featured, pressed && common.pressed]}>
           <View style={styles.copy}>
             <Text accessibilityRole="header" style={styles.name}>{puzzle.title}</Text>
             <Text style={styles.meta}>{puzzle.rows} × {puzzle.cols}{status ? ` · ${status}` : ''}</Text>
           </View>
-          <Text aria-hidden style={styles.action}>{solved ? '✓' : featured ? 'Продовжити →' : section.lock ? 'Закрито' : '›'}</Text>
+          <Text aria-hidden style={styles.action}>{solved ? '✓' : featured ? action + ' →' : section.lock ? 'Закрито' : '›'}</Text>
         </Pressable>;
       })}
     </> : <Text accessibilityRole="header" style={galleryStyles.title}>Розділ не знайдено</Text>}

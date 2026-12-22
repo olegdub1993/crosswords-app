@@ -1,11 +1,11 @@
 import type { AnagramWords } from '@/anagrams/album';
-import { readAnagramWords } from '@/anagrams/progress';
+import { readAnagramWords, readDrafts, type AnagramDrafts } from '@/anagrams/progress';
 
 import { migrateChipWallet, newChipWallet, readChipWallet, type ChipWallet } from './chip-economy';
 import { readInterstitialHistory, type InterstitialHistory } from './interstitial-policy';
 import legacyStarterIds from './league-starters.json';
 import previousPoints from './previous-crossword-points.json';
-import { allCrosswords, collections, getLeaguesProgress, leagues, readSavedPuzzles, type CollectionId, type LeagueId, type SavedProgress } from './puzzles';
+import { allCrosswords, collections, getLeaguesProgress, leagues, readSavedPuzzles, type CollectionId, type DailyChoice, type LeagueId, type SavedProgress } from './puzzles';
 
 const legacyUnlockCount = 15;
 const historicalPoints: Readonly<Partial<Record<string, number>>> = previousPoints;
@@ -15,6 +15,9 @@ const versionSevenThresholds: Record<LeagueId, number> = { bronze: 0, silver: 22
 
 export type PlayerProgress = {
   version: 10;
+  daily?: DailyChoice;
+  drafts: AnagramDrafts;
+  tutorials: { anagrams: boolean; vowels: boolean };
   anagramWords: AnagramWords;
   anagramHints: AnagramWords;
   progress: SavedProgress;
@@ -27,7 +30,7 @@ export type PlayerProgress = {
 };
 
 export function newPlayerProgress(progress: SavedProgress = {}): PlayerProgress {
-  return { version: 10, progress, anagramWords: {}, anagramHints: {}, retainedAccess: [], retainedMedals: [], legacyBadges: [], chipWallet: newChipWallet(), mockNoAdsPurchased: false, interstitialHistory: readInterstitialHistory() };
+  return { version: 10, progress, drafts: {}, tutorials: { anagrams: false, vowels: false }, anagramWords: {}, anagramHints: {}, retainedAccess: [], retainedMedals: [], legacyBadges: [], chipWallet: newChipWallet(), mockNoAdsPurchased: false, interstitialHistory: readInterstitialHistory() };
 }
 
 function readLegacyScores(value: unknown): SavedProgress {
@@ -102,5 +105,8 @@ export function readPlayerProgress(raw: string | null): PlayerProgress {
   const anagramHints = readAnagramWords(document?.anagramHints);
   const mockNoAdsPurchased = version === 10 && document.mockNoAdsPurchased === true;
   const interstitialHistory = readInterstitialHistory(version === 10 ? document.interstitialHistory : undefined);
-  return { version: 10, progress, retainedAccess, retainedMedals, legacyBadges, chipWallet, anagramWords, anagramHints, mockNoAdsPurchased, interstitialHistory };
+  const daily = Number.isSafeInteger(document?.daily?.day) && typeof document.daily.id === 'string'
+    ? { day: document.daily.day, id: document.daily.id } : undefined;
+  const tutorials = { anagrams: document?.tutorials?.anagrams === true, vowels: document?.tutorials?.vowels === true };
+  return { version: 10, daily, tutorials, drafts: readDrafts(document?.drafts), progress, retainedAccess, retainedMedals, legacyBadges, chipWallet, anagramWords, anagramHints, mockNoAdsPurchased, interstitialHistory };
 }

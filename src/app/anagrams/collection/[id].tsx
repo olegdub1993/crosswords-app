@@ -32,7 +32,10 @@ export default function AnagramCollectionScreen() {
 
 function SectionContent({ section, anagramWords }: { section: AlbumSection; anagramWords: AnagramWords }) {
   const { collection, completed, total, earned, lock } = section;
-  const next = lock ? undefined : collection.puzzles.find(puzzle => !isAnagramComplete(puzzle, anagramWords));
+  const { drafts } = useProgress();
+  const order = (id: string) => drafts[id]?.lastPlayed ?? (anagramWords[id]?.length ? 1 : 0);
+  const next = lock ? undefined : collection.puzzles.filter(puzzle => !isAnagramComplete(puzzle, anagramWords))
+    .sort((a, b) => order(b.id) - order(a.id))[0];
   return <>
     <View style={[styles.hero, lock && styles.lockedHero]}>
       <View style={styles.heroHeader}>
@@ -63,7 +66,8 @@ function SectionContent({ section, anagramWords }: { section: AlbumSection; anag
         const label = `Сторінка ${index + 1}`;
         const count = anagram.words.length;
         const detail = `${anagramGridSize(anagram)} · ${count} ${count === 1 ? 'слово' : count <= 4 ? 'слова' : 'слів'}`;
-        const status = solved ? 'Пройдено' : isNext ? 'Продовжити' : '';
+        const action = order(anagram.id) ? 'Продовжити' : completed ? 'Далі' : 'Почати';
+        const status = solved ? 'Пройдено' : isNext ? action : '';
         return <Pressable key={anagram.id} accessibilityRole="button" disabled={!!lock}
           accessibilityLabel={[label, detail, status, lock && 'Розділ закрито'].filter(Boolean).join('. ')}
           onPress={() => router.push({ pathname: '/anagrams/[id]', params: { id: anagram.id } })}
@@ -74,7 +78,7 @@ function SectionContent({ section, anagramWords }: { section: AlbumSection; anag
             <Text style={styles.rowDetail}>{detail}</Text>
           </View>
           {lock ? <SectionLockIcon /> : <Text aria-hidden style={[styles.rowStatus, solved && styles.doneStatus, isNext && styles.nextStatus]}>
-            {solved ? '✓ Пройдено' : isNext ? 'Продовжити →' : '›'}
+            {solved ? '✓ Пройдено' : isNext ? action + ' →' : '›'}
           </Text>}
         </Pressable>;
       })}

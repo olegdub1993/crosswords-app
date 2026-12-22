@@ -5,6 +5,8 @@ import { exhibitByVowelPuzzle } from '@/vowels/gallery';
 import { anagramHintPrice, findPlayableAnagram, recordAnagramWord, restoreLegacyAnagramWords } from '@/anagrams/progress';
 
 import { claimChipReward, creditRewardedAd, recordSolvedDay, type ChipReward, type ChipWallet } from './chip-economy';
+import { resolveCursor } from './cursor';
+import { localDay } from './puzzles';
 import { getHintOffer, prepareHint, type HintKind } from './hints';
 import { readInterstitialHistory, recordInterstitial, type InterstitialHistory } from './interstitial-policy';
 import { newPlayerProgress, readPlayerProgress, type PlayerProgress } from './player-progress';
@@ -64,7 +66,13 @@ const ProgressContext = createContext<{
   buyMockNoAds: () => 'purchased' | 'unavailable' | 'storage-error';
   previewTitle: string | null;
   setPreview: (scenario: Preview | null) => void;
-  visit: (puzzle: PlayablePuzzle) => void;
+  daily: PlayerProgress['daily'];
+  pinDaily: (date: Date, id: string) => void;
+  drafts: PlayerProgress['drafts'];
+  saveDraft: (id: string, wordId: string, tiles: number[]) => void;
+  tutorials: PlayerProgress['tutorials'];
+  finishTutorial: (mode: keyof PlayerProgress['tutorials']) => void;
+  moveCursor: (puzzle: PlayablePuzzle, wordId: string, key: string) => void;
   updateLetter: (puzzle: PlayablePuzzle, key: string, letter?: string) => PuzzleAwards | undefined;
   reveal: (puzzle: PlayablePuzzle, kind: HintKind, wordId: string, selected: string) => RevealResult;
 } | null>(null);
@@ -91,7 +99,8 @@ export function ProgressProvider({ children }: PropsWithChildren) {
       setAnagramLoadFailed(anagramLoadFailed);
       didLoadPlayer.current = true;
       const lastPlayed = Object.values(value.progress).reduce((latest, puzzle) => Math.max(latest, puzzle.lastPlayed ?? 0), 0);
-      live.current = { player: value, lastPlayed };
+      const draftOrder = Object.values(value.drafts).reduce((max, draft) => Math.max(max, draft?.lastPlayed ?? 0), 0);
+      live.current = { player: value, lastPlayed: Math.max(lastPlayed, draftOrder) };
       if (!preview.current) setPlayer(value);
     }).catch(() => {
       if (active) setError(true);
@@ -107,6 +116,7 @@ export function ProgressProvider({ children }: PropsWithChildren) {
     preview.current = scenario ? {
       player: {
         ...newPlayerProgress(scenario.progress),
+        tutorials: { anagrams: true, vowels: true },
         anagramWords: scenario.anagramWords ?? {},
         mockNoAdsPurchased: scenario.mockNoAdsPurchased ?? false,
         interstitialHistory: readInterstitialHistory(scenario.interstitialHistory),
@@ -133,23 +143,48 @@ export function ProgressProvider({ children }: PropsWithChildren) {
     return true;
   }, []);
 
-  const visit = useCallback((puzzle: PlayablePuzzle) => {
-    const session = preview.current ?? live.current;
-    const { progress } = session.player;
-    const saved = progress[puzzle.id] ?? emptyProgress;
-    if (isPuzzleComplete(puzzle, saved)) return;
-    session.lastPlayed += 1;
-    persist({ ...session.player, progress: { ...progress, [puzzle.id]: { ...saved, lastPlayed: session.lastPlayed } } });
+  const pinDaily = useCallback((date: Date, id: string) => {
+    if (!didLoadPlayer.current && !preview.current) return;
+    const current = (preview.current ?? live.current).player;
+    const day = localDay(date);
+    if (current.daily?.day === day && current.daily.id === id) return;
+    persist({ ...current, daily: { day, id } });
   }, [persist]);
 
-  function applyChange(puzzle: PlayablePuzzle, value: Pick<Progress, 'letters' | 'revealed' | 'freeRandomHintUsed'>, hintWallet?: ChipWallet) {
+  function finishTutorial(mode: keyof PlayerProgress['tutorials']) {
     const current = (preview.current ?? live.current).player;
+    persist({ ...current, tutorials: { ...current.tutorials, [mode]: true } });
+  }
+
+  function saveDraft(id: string, wordId: string, tiles: number[]) {
+    const session = preview.current ?? live.current;
+    const current = session.player;
+    const draft = { wordId, tiles, lastPlayed: ++session.lastPlayed };
+    persist({ ...current, drafts: { ...current.drafts, [id]: draft } });
+  }
+
+  function moveCursor(puzzle: PlayablePuzzle, wordId: string, key: string) {
+    const session = preview.current ?? live.current;
+    const current = session.player;
+    const saved = current.progress[puzzle.id] ?? emptyProgress;
+    if (saved.complete || (saved.cursor?.key === key && saved.cursor.wordId === wordId)) return;
+    const next = { ...saved, cursor: { wordId, key }, lastPlayed: ++session.lastPlayed };
+    persist({ ...current, progress: { ...current.progress, [puzzle.id]: next } });
+  }
+
+  function applyChange(puzzle: PlayablePuzzle, value: Pick<Progress, 'letters' | 'revealed' | 'freeRandomHintUsed'>,
+    cursor: Progress['cursor'], advance: boolean, hintWallet?: ChipWallet) {
+    const session = preview.current ?? live.current;
+    const current = session.player;
     const previous = current.progress;
     const saved = previous[puzzle.id] ?? emptyProgress;
     if (isPuzzleComplete(puzzle, saved)) return;
     const complete = isPuzzleComplete(puzzle, value);
     const earnedPoints = complete && 'points' in puzzle ? puzzle.points : undefined;
-    const next = { ...previous, [puzzle.id]: { ...saved, ...value, complete, earnedPoints } };
+    const updated = { ...saved, ...value, cursor, complete, earnedPoints, lastPlayed: ++session.lastPlayed };
+    const { activeWord, selected } = resolveCursor(puzzle, updated, advance);
+    updated.cursor = complete ? undefined : { wordId: activeWord.id, key: selected };
+    const next = { ...previous, [puzzle.id]: updated };
     const wallet = hintWallet ?? current.chipWallet;
     const chipWallet = complete && 'leagueId' in puzzle ? recordSolvedDay(wallet, Date.now()) : wallet;
     const nextPlayer = { ...current, progress: next, chipWallet };
@@ -174,13 +209,15 @@ export function ProgressProvider({ children }: PropsWithChildren) {
   function updateLetter(puzzle: PlayablePuzzle, key: string, letter?: string) {
     const current = (preview.current ?? live.current).player;
     const saved = current.progress[puzzle.id] ?? emptyProgress;
-    if (!puzzle.cells[key] || saved.letters[key] === letter || saved.revealed.includes(key)) return;
+    if (!puzzle.cells[key] || saved.revealed.includes(key)) return;
     if (findSolvedWords(puzzle, saved).some(word => word.cells.includes(key))) return;
 
     const letters = { ...saved.letters };
     if (letter === undefined) delete letters[key];
     else letters[key] = letter;
-    return applyChange(puzzle, { letters, revealed: saved.revealed }) || undefined;
+    const { activeWord } = resolveCursor(puzzle, saved);
+    return applyChange(puzzle, { letters, revealed: saved.revealed },
+      { wordId: activeWord.id, key }, letter !== undefined) || undefined;
   }
 
   function reveal(puzzle: PlayablePuzzle, kind: HintKind, wordId: string, selected: string): RevealResult {
@@ -195,7 +232,7 @@ export function ProgressProvider({ children }: PropsWithChildren) {
       ...chipWallet, balance: chipWallet.balance - cost,
       hints: usesStock ? { ...chipWallet.hints, [kind]: chipWallet.hints[kind] - 1 } : chipWallet.hints,
     };
-    const awards = applyChange(puzzle, hint.value, wallet);
+    const awards = applyChange(puzzle, hint.value, { wordId, key: selected }, false, wallet);
     return awards === false ? { status: 'storage-error' } : { status: 'revealed', keys: hint.keys, awards };
   }
 
@@ -209,7 +246,11 @@ export function ProgressProvider({ children }: PropsWithChildren) {
     const balance = current.chipWallet.balance + result.chips;
     if (!Number.isSafeInteger(balance)) return false;
     const chipWallet = result.chips ? { ...current.chipWallet, balance } : current.chipWallet;
-    const nextPlayer = { ...current, anagramWords: result.solvedWords, chipWallet };
+    const drafts = { ...current.drafts };
+    const nextWord = findPlayableAnagram(current.anagramWords, id, wordId)?.words.find(word => !result.solvedWords[id]?.includes(word.id));
+    if (nextWord) drafts[id] = { wordId: nextWord.id, tiles: [], lastPlayed: ++(preview.current ?? live.current).lastPlayed };
+    else delete drafts[id];
+    const nextPlayer = { ...current, anagramWords: result.solvedWords, drafts, chipWallet };
     if (!persist(nextPlayer, true)) return false;
     const workshopRank = result.chips > 0 ? getNewWorkshopRank(current, nextPlayer) : undefined;
     return { chips: result.chips, workshopRank };
@@ -291,7 +332,8 @@ export function ProgressProvider({ children }: PropsWithChildren) {
     ready, error: previewTitle === null && error, progress, leagueProgress, legacyBadges, totalPoints, chipWallet, claimChips, mockNoAdsPurchased, beginMockRewardedAd, tryShowMockInterstitial, buyMockNoAds,
     anagramWords: player.anagramWords, anagramHints: player.anagramHints, anagramLoadFailed: previewTitle === null && anagramLoadFailed,
     completeAnagramWord, revealAnagramHint,
-    previewTitle, setPreview, visit, updateLetter, reveal,
+    daily: player.daily, pinDaily, drafts: player.drafts, saveDraft, tutorials: player.tutorials, finishTutorial,
+    previewTitle, setPreview, moveCursor, updateLetter, reveal,
   }}>{children}</ProgressContext.Provider>;
 }
 

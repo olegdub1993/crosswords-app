@@ -1,5 +1,5 @@
 import { router } from 'expo-router';
-import { useState } from 'react';
+import { type ComponentRef, useRef, useState } from 'react';
 import { ActivityIndicator, Modal, Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View, type LayoutChangeEvent } from 'react-native';
 
 import { albumProgress, stampAlbums, type StampAlbum } from '@/anagrams/album';
@@ -16,10 +16,16 @@ import { galleryTitle, vowelExhibitions } from '@/vowels/gallery-catalog';
 import { ExhibitionCover } from '@/vowels/gallery-ui';
 
 const albumCoverPadding = 15;
+const categories = ['Медалі', 'Бейджі', 'Марки', 'Експонати'] as const;
 const minimumCoverHeight = 128;
 
 export default function AchievementsScreen() {
   const { progress, ready, error, leagueProgress, legacyBadges, anagramWords } = useProgress();
+  const scroll = useRef<ComponentRef<typeof ScrollView>>(null);
+  const anchors = useRef<Partial<Record<typeof categories[number], number>>>({});
+  const measure = (category: typeof categories[number], event: LayoutChangeEvent) => {
+    anchors.current[category] = event.nativeEvent.layout.y;
+  };
   const [selectedMedal, setSelectedMedal] = useState<LeagueId | null>(null);
   const [coverContentHeights, setCoverContentHeights] = useState<Record<string, number>>({});
   const coverHeight = Math.max(minimumCoverHeight, ...Object.values(coverContentHeights));
@@ -32,7 +38,7 @@ export default function AchievementsScreen() {
   }
 
   return <Frame>
-    <ScrollView contentContainerStyle={styles.content}>
+    <ScrollView ref={scroll} contentContainerStyle={styles.content}>
       <View style={styles.header}>
         <IconButton label="Назад" icon="‹" onPress={() => router.dismissTo('/profile')} />
         <Text accessibilityRole="header" style={styles.title}>Досягнення</Text>
@@ -40,7 +46,17 @@ export default function AchievementsScreen() {
       {error && <Text accessibilityRole="alert" style={styles.error}>Не вдалося відновити прогрес на цьому пристрої.</Text>}
       {ready ? <>
         <WordWorkshopCard />
-        <View style={styles.section}>
+        <View style={styles.shortcuts}>
+          {categories.map(category => <Pressable key={category} accessibilityRole="button"
+            onPress={() => {
+              const y = anchors.current[category];
+              if (y !== undefined) scroll.current?.scrollTo({ y: Math.max(0, y - 12), animated: true });
+            }}
+            style={({ pressed }) => [styles.shortcut, pressed && common.pressed]}>
+            <Text style={styles.shortcutText}>{category} ↓</Text>
+          </Pressable>)}
+        </View>
+        <View onLayout={event => measure('Медалі', event)} style={styles.section}>
           <Text accessibilityRole="header" style={styles.sectionTitle}>Медалі за ліги</Text>
           {leagueProgress.map(({ league, medal }) => {
             const tone = tones[league.tone];
@@ -61,14 +77,16 @@ export default function AchievementsScreen() {
             </Pressable>;
           })}
         </View>
-        <ThemeBadgeCollection progress={progress} legacyBadges={legacyBadges} />
-        <View style={styles.section}>
+        <View onLayout={event => measure('Бейджі', event)}>
+          <ThemeBadgeCollection progress={progress} legacyBadges={legacyBadges} />
+        </View>
+        <View onLayout={event => measure('Марки', event)} style={styles.section}>
           <Text accessibilityRole="header" style={styles.sectionTitle}>Альбоми марок</Text>
           {stampAlbums.map(album => <StampAlbumCard key={album.id} album={album}
             earned={albumProgress(anagramWords, album.collections).earned} minHeight={coverHeight}
             onCopyLayout={event => measureCover(album.id, event.nativeEvent.layout.height + albumCoverPadding * 2)} />)}
         </View>
-        <View style={styles.section}>
+        <View onLayout={event => measure('Експонати', event)} style={styles.section}>
           <Text accessibilityRole="header" style={styles.sectionTitle}>{galleryTitle}</Text>
           {vowelExhibitions.map(exhibition => <ExhibitionCover key={exhibition.id} exhibition={exhibition}
             earned={getExhibitionProgress(exhibition, progress).earned} minHeight={coverHeight}
@@ -161,6 +179,9 @@ const styles = StyleSheet.create({
   content: { padding: 18, gap: 20 },
   header: { flexDirection: 'row', alignItems: 'center', gap: 12 },
   title: { flex: 1, color: colors.ink, fontSize: 30, fontWeight: '900', letterSpacing: -0.8 },
+  shortcuts: { flexDirection: 'row', flexWrap: 'wrap', gap: 7 },
+  shortcut: { flexBasis: '47%', flexGrow: 1, backgroundColor: colors.primarySoft, minHeight: 44, borderRadius: 12, justifyContent: 'center', alignItems: 'center' },
+  shortcutText: { fontSize: 14, color: colors.primaryDark, fontWeight: '800' },
   section: { gap: 9 },
   sectionTitle: { color: colors.ink, fontSize: 21, fontWeight: '900', letterSpacing: -0.35 },
   albumCard: { borderRadius: 18, overflow: 'hidden' },

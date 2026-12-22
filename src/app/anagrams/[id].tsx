@@ -8,12 +8,13 @@ import { colors } from '@/crossword/design';
 import { useProgress } from '@/crossword/progress';
 
 export default function AnagramScreen() {
-  const { id } = useLocalSearchParams<{ id: string }>();
+  const { id, returnTo } = useLocalSearchParams<{ id: string; returnTo?: string }>();
   const entry = findAnagramInAlbum(id);
   const { anagramWords, ready } = useProgress();
   const section = entry && albumSections(anagramWords, entry.album.collections)[entry.collection.order - 1];
 
   function backToCollection() {
+    if (returnTo && router.canGoBack()) return router.back();
     if (entry) router.dismissTo({ pathname: '/anagrams/collection/[id]', params: { id: entry.collection.id } });
     else router.dismissTo('/anagrams');
   }
@@ -21,6 +22,7 @@ export default function AnagramScreen() {
   const next = entry?.collection.puzzles.find(puzzle => puzzle.id !== id && !isAnagramComplete(puzzle, anagramWords));
 
   function continuePlaying() {
+    if (returnTo === 'game') return backToCollection();
     if (next) router.replace({ pathname: '/anagrams/[id]', params: { id: next.id } });
     else backToCollection();
   }
@@ -32,7 +34,7 @@ export default function AnagramScreen() {
 
   if (ready && entry && section && !section.lock) {
     return <AnagramGame key={entry.anagram.id} anagram={entry.anagram} section={section} heading={heading} onBack={backToCollection}
-      hasNext={!!next} onContinue={continuePlaying} />;
+      hasNext={!!next} returnToGame={returnTo === 'game'} onContinue={continuePlaying} />;
   }
 
   return <AlbumFrame backLabel={entry ? 'До розділу' : 'До колекцій анаграм'} onBack={backToCollection}>

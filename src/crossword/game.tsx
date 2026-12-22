@@ -2,6 +2,8 @@ import { router, useFocusEffect } from 'expo-router';
 import { type ComponentRef, type ReactNode, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Animated, Platform, Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 
+import { resolveCursor } from './cursor';
+import { ModeTutorial } from './mode-tutorial';
 import { formatChips } from './chip-economy';
 import { ChipBalance } from './chip-wallet';
 import { colors, common, Frame, HintButton, IconButton, SolvedBadge, WordProgress } from './design';
@@ -10,7 +12,7 @@ import { getRevealableCells, type HintKind } from './hints';
 import { type PuzzleAwards, useProgress } from './progress';
 import { PuzzleResult, useReduceMotion } from './puzzle-result';
 import type { WorkshopRank } from './word-workshop';
-import { cellKey, emptyProgress, findSolvedWords, formatLetterCount, isLetter, isPuzzleComplete, keyboard, type Cell, type Collection, type League, type Puzzle, type VowelPuzzle, vowelModeTitle, vowelPuzzles, type Word } from './puzzles';
+import { cellKey, emptyProgress, formatLetterCount, isLetter, isPuzzleComplete, keyboard, type Cell, type Collection, type League, type Puzzle, type VowelPuzzle, vowelModeTitle, vowelPuzzles, type Word } from './puzzles';
 
 const boardPadding = 8;
 const cellGap = 3;
@@ -33,16 +35,14 @@ type PuzzleGameProps =
   } };
 
 export function PuzzleGame({ puzzle, collection, league, exhibit }: PuzzleGameProps) {
-  const { progress, visit, updateLetter, reveal, error, chipWallet, tryShowMockInterstitial } = useProgress();
+  const { progress, moveCursor, tutorials, updateLetter, reveal, error, chipWallet, tryShowMockInterstitial } = useProgress();
   const { width, height } = useWindowDimensions();
   const gridColors = exhibit ? galleryGridColors : league ? classicGridColors : starterGridColors;
   const panelColors = exhibit ? galleryPanelColors : undefined;
   const saved = progress[puzzle.id] ?? emptyProgress;
-  const solvedWords = useMemo(() => findSolvedWords(puzzle, saved), [puzzle, saved]);
+  const { activeWord, selected, solved: solvedWords, locked: lockedCells } = useMemo(
+    () => resolveCursor(puzzle, saved), [puzzle, saved]);
   const solvedCells = new Set(solvedWords.flatMap(word => word.cells));
-  const lockedCells = new Set([...saved.revealed, ...solvedCells]);
-  const [activeWord, setActiveWord] = useState(puzzle.words[0]);
-  const [selected, setSelected] = useState(() => firstEditableCell(puzzle.words[0]));
   const [message, setMessage] = useState('');
   const [hintDialog, setHintDialog] = useState<HintDialog | null>(null);
   const hintApplied = useRef(false);
@@ -61,7 +61,7 @@ export function PuzzleGame({ puzzle, collection, league, exhibit }: PuzzleGamePr
   const scrollOffset = useRef(0);
   const done = solvedWords.length;
   const won = isPuzzleComplete(puzzle, saved);
-  useFocusEffect(useCallback(() => { visit(puzzle); }, [puzzle, visit]));
+  const teach = !league && !won && !tutorials.vowels;
   const compact = height < 740;
   const viewportWidth = Math.min(width, 520) - 28;
   const widthCellSize = Math.min(48, Math.floor((viewportWidth - boardInset) / puzzle.cols));
@@ -139,8 +139,7 @@ export function PuzzleGame({ puzzle, collection, league, exhibit }: PuzzleGamePr
   }
 
   function activate(word: Word, key = firstEditableCell(word)) {
-    setActiveWord(word);
-    setSelected(key);
+    moveCursor(puzzle, word.id, key);
     setMessage('');
   }
 
@@ -151,6 +150,7 @@ export function PuzzleGame({ puzzle, collection, league, exhibit }: PuzzleGamePr
         activate(crossing);
         return;
       }
+      return;
     }
     const alternate = cell.words.find(word => word.id !== activeWord.id);
     if (selected === cell.key && alternate) {
@@ -162,38 +162,34 @@ export function PuzzleGame({ puzzle, collection, league, exhibit }: PuzzleGamePr
   }
 
   function page(step: number) {
-    const index = puzzle.words.indexOf(activeWord);
-    activate(puzzle.words[(index + step + puzzle.words.length) % puzzle.words.length]);
+    const pending = puzzle.words.filter(word => !solvedWords.includes(word));
+    const index = pending.indexOf(activeWord);
+    if (pending.length) activate(pending[(index + step + pending.length) % pending.length]);
   }
 
-  function finish(completedAwards: PuzzleAwards) {
+  const finish = useCallback((completedAwards: PuzzleAwards) => {
     setAwards(completedAwards);
     vertical.current?.scrollTo({ y: 0, animated: false });
-  }
+  }, []);
 
-  function enter(key: string, letter: string) {
+  const enter = useCallback((key: string, letter: string) => {
     if (won) return;
     if (!lockedCells.has(key)) {
       const completedAwards = updateLetter(puzzle, key, letter);
       if (completedAwards) finish(completedAwards);
     }
-    const index = activeWord.cells.indexOf(key);
-    const next = activeWord.cells.slice(index + 1).find(cell => !lockedCells.has(cell));
-    const blank = activeWord.cells.find(cell => cell !== key && !lockedCells.has(cell) && !saved.letters[cell]);
-    setSelected(next ?? blank ?? key);
     setMessage('');
-  }
+  }, [won, lockedCells, updateLetter, puzzle, finish]);
 
-  function erase() {
+  const erase = useCallback(() => {
     if (won) return;
     const index = activeWord.cells.indexOf(selected);
     const before = activeWord.cells.slice(0, index).reverse().find(key => !lockedCells.has(key));
     const key = saved.letters[selected] && !lockedCells.has(selected) ? selected : before;
     if (!key) return;
     updateLetter(puzzle, key);
-    setSelected(key);
     setMessage('');
-  }
+  }, [won, activeWord, selected, lockedCells, saved, updateLetter, puzzle]);
 
   function openHints() {
     hintApplied.current = false;
@@ -208,10 +204,6 @@ export function PuzzleGame({ puzzle, collection, league, exhibit }: PuzzleGamePr
     switch (result.status) {
       case 'revealed':
         if (result.awards) finish(result.awards);
-        if (result.keys.includes(selected)) {
-          const blank = activeWord.cells.find(key => !saved.letters[key] && !result.keys.includes(key));
-          setSelected(blank ?? selected);
-        }
         setMessage(kind === 'word' ? 'Слово відкрито.' : 'Літеру відкрито.');
         break;
       case 'no-chips':
@@ -225,8 +217,8 @@ export function PuzzleGame({ puzzle, collection, league, exhibit }: PuzzleGamePr
     }
   }
 
-  useEffect(() => {
-    if (Platform.OS !== 'web' || won || hintDialog) return;
+  useFocusEffect(useCallback(() => {
+    if (Platform.OS !== 'web' || won || hintDialog || teach) return;
     function onKey(event: KeyboardEvent) {
       if (event.altKey || event.ctrlKey || event.metaKey) return;
       const letter = event.key.toUpperCase();
@@ -240,7 +232,7 @@ export function PuzzleGame({ puzzle, collection, league, exhibit }: PuzzleGamePr
     }
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  });
+  }, [won, hintDialog, teach, selected, enter, erase]));
 
   useEffect(() => {
     if (won) return;
@@ -355,6 +347,7 @@ export function PuzzleGame({ puzzle, collection, league, exhibit }: PuzzleGamePr
         setShowResult(false);
         router.replace({ pathname: '/league/[id]', params: { id } });
       }} />)}
+    {teach && <ModeTutorial mode="vowels" />}
     {hintDialog && !won && <HintMenu dialog={hintDialog} progress={saved} wallet={chipWallet}
       revealable={getRevealableCells(puzzle, activeWord, saved)} selected={selected}
       onClose={() => setHintDialog(null)}
