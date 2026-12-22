@@ -2,18 +2,14 @@ import { router, type Href } from 'expo-router';
 import type { ReactNode } from 'react';
 import { Image, Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 
-import { albumProgress, allStampCollections } from '@/anagrams/album';
+import { allStampCollections } from '@/anagrams/album';
 import { AchievementPage } from '@/crossword/achievement-page';
+import { badgeCount, exhibitCount, useAchievementSummary } from '@/crossword/achievement-summary';
 import { BadgeArtwork, colors, common, MedalIcon } from '@/crossword/design';
-import { useProgress } from '@/crossword/progress';
-import { getBadgeProgress, leagues } from '@/crossword/puzzles';
-import { getWorkshopStanding, workshopRanks, workshopTitle } from '@/crossword/word-workshop';
+import { leagues } from '@/crossword/puzzles';
+import { workshopRanks, workshopTitle } from '@/crossword/word-workshop';
 import { RankIcon } from '@/crossword/word-workshop-card';
-import { getExhibitionProgress } from '@/vowels/gallery';
-import { vowelExhibitions } from '@/vowels/gallery-catalog';
 
-const themes = leagues.flatMap(league => league.collections);
-const exhibitCount = vowelExhibitions.reduce((sum, exhibition) => sum + exhibition.exhibits.length, 0);
 const categories = {
   medals: { title: 'Медалі', unit: 'медалей', paper: '#FFDFAD', ink: '#67411C', href: '/achievements/medals' },
   badges: { title: 'Бейджі', unit: 'бейджів', paper: '#C9EAD5', ink: '#194C3A', href: '/achievements/badges' },
@@ -30,16 +26,11 @@ export default function AchievementsScreen() {
 }
 
 function Showcase() {
-  const { progress, leagueProgress, anagramWords, anagramLoadFailed } = useProgress();
+  const { current, earned, medals, badges, stamps, exhibits, anagramLoadFailed } = useAchievementSummary();
   const { width } = useWindowDimensions();
   const compact = width < 350;
-  const { current, earned } = getWorkshopStanding(progress, anagramWords);
   const rankCount = `${earned} із ${workshopRanks.length} звань`;
   const rankLabel = current?.title ?? 'Ще без звання';
-  const medals = leagueProgress.filter(item => item.medal).length;
-  const badges = themes.filter(theme => getBadgeProgress(theme, progress).earned).length;
-  const stamps = albumProgress(anagramWords, allStampCollections).earned;
-  const exhibits = vowelExhibitions.reduce((sum, exhibition) => sum + getExhibitionProgress(exhibition, progress).earned, 0);
 
   return <>
     <Pressable accessibilityRole="button" accessibilityLabel={`${workshopTitle}. ${rankLabel}. ${rankCount}`}
@@ -64,7 +55,7 @@ function Showcase() {
       <Text accessibilityRole="header" style={styles.heading}>Мої колекції</Text>
       <View style={styles.row}>
         <CollectionTile category="medals" earned={medals} total={leagues.length} />
-        <CollectionTile category="badges" earned={badges} total={themes.length} />
+        <CollectionTile category="badges" earned={badges} total={badgeCount} />
       </View>
       <View style={styles.row}>
         <CollectionTile category="stamps" earned={stamps} total={allStampCollections.length} />

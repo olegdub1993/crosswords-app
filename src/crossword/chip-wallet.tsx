@@ -25,7 +25,7 @@ export function formatCountdown(milliseconds: number) {
     .map(part => String(part).padStart(2, '0')).join(':');
 }
 
-export function ChipWalletPanel({ onOpenShop }: { onOpenShop: () => void }) {
+export function ChipWalletPanel({ onOpenShop, streakFirst = false }: { onOpenShop: () => void; streakFirst?: boolean }) {
   const { chipWallet, claimChips, ready } = useProgress();
   const [now, setNow] = useState(Date.now);
   const [message, setMessage] = useState('');
@@ -49,11 +49,37 @@ export function ChipWalletPanel({ onOpenShop }: { onOpenShop: () => void }) {
     }
   }
 
+  const streakPanel = <View style={styles.block}>
+    <View style={styles.heading}>
+      <Text accessibilityRole="header" style={styles.sectionTitle}>Серія днів</Text>
+      <Text style={styles.streakCount}>{days} із {streakLength} днів</Text>
+    </View>
+    <View style={styles.days}>
+      {Array.from({ length: streakLength }, (_, index) => {
+        const done = index < days;
+        const target = index + 1 === streakLength;
+        return <View key={index} style={[styles.day, done ? styles.dayDone : target ? styles.dayTarget : undefined]}>
+          <Text aria-hidden style={styles.dayMark}>{done ? '✓' : target ? '✦' : '·'}</Text>
+          <Text style={styles.dayLabel}>День {index + 1}</Text>
+        </View>;
+      })}
+    </View>
+    <View style={styles.heading}>
+      <Text style={styles.reward}>Нагорода · +{formatChips(streakReward)}</Text>
+      {canClaimStreak ? <Pressable accessibilityRole="button" accessibilityLabel={'Забрати ' + formatChips(streakReward) + ' за серію'}
+        onPress={() => claim('streak')} style={({ pressed }) => [styles.streakButton, pressed && common.pressed]}>
+        <Text style={styles.streakButtonText}>Забрати +{streakReward}</Text>
+      </Pressable> : <Text style={styles.detail}>{days === streakLength ? 'Забрано ✓' : (streakLength - days === 1 ? 'Ще 1 день' : 'Ще ' + (streakLength - days) + ' дні')}</Text>}
+    </View>
+    <Text style={styles.detail}>Розв’яжи хоча б один кросворд за день, щоб продовжити серію.</Text>
+  </View>;
+
   return <View style={styles.content}>
     <View style={styles.heading}>
       <Text accessibilityRole="header" style={styles.title}>Фішки</Text>
       <ChipBalance balance={chipWallet.balance} />
     </View>
+    {streakFirst && streakPanel}
     <View style={[styles.block, styles.recharge]}>
       <View style={styles.rechargeHeader}>
         <ChipIcon large />
@@ -72,30 +98,7 @@ export function ChipWalletPanel({ onOpenShop }: { onOpenShop: () => void }) {
       </Pressable>}
       <Text style={styles.detail}>{remaining > 0 ? 'До наступного поповнення' : 'Можна забирати раз на 6 годин.'}</Text>
     </View>
-    <View style={styles.block}>
-      <View style={styles.heading}>
-        <Text accessibilityRole="header" style={styles.sectionTitle}>Серія днів</Text>
-        <Text style={styles.streakCount}>{days} із {streakLength} днів</Text>
-      </View>
-      <View style={styles.days}>
-        {Array.from({ length: streakLength }, (_, index) => {
-          const done = index < days;
-          const target = index + 1 === streakLength;
-          return <View key={index} style={[styles.day, done ? styles.dayDone : target ? styles.dayTarget : undefined]}>
-            <Text aria-hidden style={styles.dayMark}>{done ? '✓' : target ? '✦' : '·'}</Text>
-            <Text style={styles.dayLabel}>День {index + 1}</Text>
-          </View>;
-        })}
-      </View>
-      <View style={styles.heading}>
-        <Text style={styles.reward}>Нагорода · +{formatChips(streakReward)}</Text>
-        {canClaimStreak ? <Pressable accessibilityRole="button" accessibilityLabel={'Забрати ' + formatChips(streakReward) + ' за серію'}
-          onPress={() => claim('streak')} style={({ pressed }) => [styles.streakButton, pressed && common.pressed]}>
-          <Text style={styles.streakButtonText}>Забрати +{streakReward}</Text>
-        </Pressable> : <Text style={styles.detail}>{days === streakLength ? 'Забрано ✓' : (streakLength - days === 1 ? 'Ще 1 день' : 'Ще ' + (streakLength - days) + ' дні')}</Text>}
-      </View>
-      <Text style={styles.detail}>Розв’яжи хоча б один кросворд за день, щоб продовжити серію.</Text>
-    </View>
+    {!streakFirst && streakPanel}
     <Pressable accessibilityRole="button" onPress={onOpenShop}
       style={({ pressed }) => [styles.shopLink, pressed && common.pressed]}>
       <View style={styles.shopCopy}>
