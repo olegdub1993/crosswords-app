@@ -17,7 +17,7 @@ export default function CollectedExhibitionScreen() {
   const selected = gallery?.sections.find(section => section.id === selectedId);
 
   return <>
-    <AlbumFrame backLabel="До досягнень" onBack={() => router.dismissTo('/achievements')}>
+    <AlbumFrame backLabel="До галереї слів" onBack={() => router.dismissTo('/achievements/exhibits')}>
       {exhibition && gallery ? <>
         <ExhibitionCover exhibition={exhibition} earned={gallery.earned} />
         {gallery.completed === gallery.total ? <ExhibitionHall exhibition={exhibition} />

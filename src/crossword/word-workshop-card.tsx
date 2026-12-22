@@ -7,7 +7,7 @@ import { AlbumPopup, StampMeter } from '@/anagrams/album-ui';
 import { colors, common } from './design';
 import { useProgress } from './progress';
 import { vowelModeTitle } from './puzzles';
-import { getWorkshopStanding, workshopRanks, workshopTitle, type WorkshopCounts, type WorkshopRank } from './word-workshop';
+import { getWorkshopStanding, workshopRanks, type WorkshopCounts, type WorkshopRank } from './word-workshop';
 
 const rankIcons = {
   reader: require('../../assets/workshop-ranks/reader.png'),
@@ -64,7 +64,6 @@ function rankStatus(index: number, earned: number) {
 
 export function WordWorkshopCard() {
   const { progress, anagramWords, anagramLoadFailed } = useProgress();
-  const [expanded, setExpanded] = useState(false);
   const [selectedIndex, setSelectedIndex] = useState<number | null>(null);
   const { counts, earned, current, next } = getWorkshopStanding(progress, anagramWords);
   const details = selectedIndex === null ? undefined : {
@@ -77,7 +76,7 @@ export function WordWorkshopCard() {
   return <View style={styles.card}>
     <View style={styles.header}>
       <View style={styles.headerCopy}>
-        <Text accessibilityRole="header" style={styles.heading}>{workshopTitle}</Text>
+        <Text accessibilityRole="header" style={styles.heading}>Поточне звання</Text>
         <Text style={styles.rank}>{current?.title ?? noRank}</Text>
       </View>
       {current && <RankIcon rank={current} size={62} />}
@@ -93,14 +92,11 @@ export function WordWorkshopCard() {
       {anagramLoadFailed && <Text accessibilityRole="alert" style={styles.warning}>
         Частину прогресу анаграм не вдалося відновити.
       </Text>}
-      <Pressable accessibilityRole="button" aria-expanded={expanded} accessibilityLabel="Усі звання"
-        onPress={() => setExpanded(open => !open)}
-        style={({ pressed }) => [styles.toggle, pressed && common.pressed]}>
-        <Text style={styles.toggleLabel}>Усі звання</Text>
-        <Text style={styles.toggleCount}>{earned} із {workshopRanks.length}</Text>
-        <Text aria-hidden style={styles.chevron}>{expanded ? '⌃' : '⌄'}</Text>
-      </Pressable>
-      {expanded && <View style={styles.rankGrid}>
+      <View style={styles.ranksHeader}>
+        <Text accessibilityRole="header" style={styles.ranksHeaderLabel}>Усі звання</Text>
+        <Text style={styles.ranksHeaderCount}>{earned} із {workshopRanks.length}</Text>
+      </View>
+      <View style={styles.rankGrid}>
         {workshopRanks.map((rank, index) => {
           const isEarned = index < earned;
           const status = rankStatus(index, earned);
@@ -120,7 +116,7 @@ export function WordWorkshopCard() {
             </Text>
           </Pressable>;
         })}
-      </View>}
+      </View>
     </View>
     {details && <AlbumPopup
       title={details.rank.title}
@@ -153,11 +149,10 @@ const styles = StyleSheet.create({
   metricLabel: { flexShrink: 1, color: colors.ink, fontSize: 13, fontWeight: '700' },
   metricValue: { color: colors.primaryDark, fontSize: 13, fontWeight: '800', fontVariant: ['tabular-nums'] },
   complete: { color: colors.primaryDark, fontSize: 15, fontWeight: '800' },
-  toggle: { minHeight: 44, flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 9,
+  ranksHeader: { minHeight: 44, flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 9,
     borderRadius: 9, backgroundColor: colors.primarySoft },
-  toggleLabel: { flex: 1, color: colors.primaryDark, fontSize: 14, fontWeight: '800' },
-  toggleCount: { color: colors.primaryDark, fontSize: 12, fontWeight: '800', fontVariant: ['tabular-nums'] },
-  chevron: { color: colors.primaryDark, fontSize: 18, fontWeight: '700' },
+  ranksHeaderLabel: { flex: 1, color: colors.primaryDark, fontSize: 14, fontWeight: '800' },
+  ranksHeaderCount: { color: colors.primaryDark, fontSize: 12, fontWeight: '800', fontVariant: ['tabular-nums'] },
   rankGrid: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', rowGap: 8 },
   rankCard: { width: '49%', minHeight: 108, alignItems: 'center', justifyContent: 'center', gap: 4,
     paddingHorizontal: 6, paddingVertical: 8, borderRadius: 12, borderWidth: 1,

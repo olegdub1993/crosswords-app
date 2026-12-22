@@ -26,8 +26,11 @@ const allStarters = leagues.flatMap(league => league.starterIds);
 const adPuzzle = students.puzzles[0];
 const adScenarioCompleted = students.puzzles.filter(puzzle => puzzle.collectionId !== adPuzzle.collectionId).map(puzzle => puzzle.id);
 
-const achievementScenario = (title: string, completed: readonly string[]): Scenario =>
-  ({ title, destination: '/achievements', completed });
+const badgeScenario = (title: string, completed: readonly string[]): Scenario =>
+  ({ title, destination: '/achievements/badges', completed });
+
+const medalScenario = (title: string, completed: readonly string[]): Scenario =>
+  ({ title, destination: '/achievements/medals', completed });
 
 const leagueScenario = (title: string, id: LeagueId, completed: readonly string[]): Scenario =>
   ({ title, destination: { pathname: '/league/[id]', params: { id } }, completed });
@@ -191,6 +194,17 @@ function workshopScenarios(): Scenario[] {
 
   return [
     {
+      title: 'Вітрина · Оглядач і чотири колекції', destination: '/achievements',
+      completed: [...students.starterIds, ...apprentices.collections.slice(0, 3).flatMap(item => item.badgePuzzleIds),
+        ...apprentices.collections[3].badgePuzzleIds.slice(0, 4), ...vowelIds.slice(0, 29),
+        ...vowelExhibitions[1].exhibits.flatMap(exhibit => exhibit.puzzles.map(({ id }) => id)).slice(0, 14)],
+      anagramWords: completedAnagramWords([...pages.slice(0, 39), ...atticAlbum.collections[0].puzzles]),
+    },
+    {
+      title: 'Вітрина · усі нагороди', destination: '/achievements',
+      completed: [...classicIds, ...vowelIds], anagramWords: completedAnagramWords(pages),
+    },
+    {
       ...finishScenario('Читач · одна літера в класичному кросворді', [...classicIds.slice(0, 2), ...vowelIds.slice(0, 2)], classicIds[2]),
       anagramWords: completedAnagramWords(pages.slice(0, 2)),
     },
@@ -241,13 +255,13 @@ export const scenarioGroups: { title: string; scenarios: Scenario[] }[] = [
   {
     title: 'Бейджі в досягненнях',
     scenarios: [
-      achievementScenario('Без бейджів', []),
-      ...[1, 2, 3, 4, 8].map(count => achievementScenario(
+      badgeScenario('Без бейджів', []),
+      ...[1, 2, 3, 4, 8].map(count => badgeScenario(
         count === 1 ? '1 бейдж' : count < 5 ? `${count} бейджі` : `${count} бейджів`,
         longestTitlesFirst.slice(0, count).flatMap(collection => collection.badgePuzzleIds),
       )),
-      achievementScenario('Відзнака Натураліста в Лізі підмайстрів', [...justUnlockedApprentices, ...apprenticeNature.badgePuzzleIds]),
-      achievementScenario('Усі відзнаки Натураліста', [
+      badgeScenario('Відзнака Натураліста в Лізі підмайстрів', [...justUnlockedApprentices, ...apprenticeNature.badgePuzzleIds]),
+      badgeScenario('Усі відзнаки Натураліста', [
         ...leagues.slice(0, -1).flatMap(league => league.starterIds),
         ...leagues[leagues.length - 1].collections[0].badgePuzzleIds,
       ]),
@@ -258,9 +272,9 @@ export const scenarioGroups: { title: string; scenarios: Scenario[] }[] = [
   {
     title: 'Медалі в досягненнях',
     scenarios: [
-      achievementScenario(students.medal, students.starterIds),
-      achievementScenario('Перші дві медалі', [...students.starterIds, ...apprentices.starterIds]),
-      achievementScenario('Усі п’ять медалей', allStarters),
+      medalScenario(students.medal, students.starterIds),
+      medalScenario('Перші дві медалі', [...students.starterIds, ...apprentices.starterIds]),
+      medalScenario('Усі п’ять медалей', allStarters),
     ],
   },
   {

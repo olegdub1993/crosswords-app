@@ -31,7 +31,6 @@ export function ThemeBadgeCollection({ progress, legacyBadges }: {
   }
 
   return <View style={styles.section}>
-    <Text accessibilityRole="header" style={styles.heading}>Бейджі за теми</Text>
     <Text style={styles.instructions}>Розв’яжи всі кросворди теми в лізі, щоб здобути її бейдж.</Text>
     <View style={styles.grid}>
       {badges.map(({ collection, tiers, highest, legacy }) => {
@@ -40,7 +39,7 @@ export function ThemeBadgeCollection({ progress, legacyBadges }: {
         const status = highest?.tier ?? (legacy ? 'Здобуто раніше' : 'Ще не здобуто');
         const count = tiers.filter(tier => tier.status?.earned).length;
         return <Pressable key={collection.id} accessibilityRole="button"
-          accessibilityLabel={`${collection.badge.title}. ${status}. ${count} із ${tiers.length} рівнів.`}
+          accessibilityLabel={`${collection.badge.title}. ${status}. ${count} із ${tiers.filter(tier => tier.status).length} рівнів.`}
           accessibilityHint="Переглянути прогрес за лігами" onPress={() => setSelectedId(collection.id)}
           style={({ pressed }) => [styles.card, compact && styles.compactCard, earned && { backgroundColor: tone.detail, borderColor: tone.paper },
             pressed && common.pressed]}>
@@ -50,7 +49,7 @@ export function ThemeBadgeCollection({ progress, legacyBadges }: {
           </View>
           <Text style={[styles.status, earned && { color: tone.dark }]}>{status}</Text>
           <View aria-hidden style={styles.levels}>
-            {tiers.map(({ league, status }) => <View key={league.id}
+            {tiers.filter(tier => tier.status).map(({ league, status }) => <View key={league.id}
               style={[styles.segment, status?.earned && { backgroundColor: badgeTiers[league.id].dark }]} />)}
           </View>
         </Pressable>;
@@ -81,7 +80,6 @@ export function ThemeBadgeCollection({ progress, legacyBadges }: {
 
 const styles = StyleSheet.create({
   section: { gap: 9 },
-  heading: { color: colors.ink, fontSize: 21, fontWeight: '900', letterSpacing: -0.35 },
   instructions: { color: colors.muted, fontSize: 13, lineHeight: 18 },
   grid: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', rowGap: 9 },
   card: { width: '49%', minHeight: 132, alignItems: 'center', gap: 5, borderRadius: 13, borderWidth: 1,
