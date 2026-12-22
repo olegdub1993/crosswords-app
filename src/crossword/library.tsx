@@ -19,7 +19,6 @@ import { getExhibitionProgress } from "@/vowels/gallery";
 import { vowelExhibitions } from "@/vowels/gallery-catalog";
 
 import { colors, common, Frame, IconButton, Mark, tones } from "./design";
-import { ResumeCard } from "./resume-card";
 import { LeagueRow } from "./league-ui";
 import { useProgress } from "./progress";
 import { formatPuzzleProgress } from "./puzzle-collections";
@@ -155,7 +154,6 @@ export function Library({ archive = false }: { archive?: boolean }) {
             </Text>
           </Pressable>
         )}
-        {!archive && ready && <ResumeCard dailyId={daily.id} />}
         {!archive && (
           <View style={[styles.hero, compactHero && styles.compactHero]}>
             <HeroArt compact={compactHero} />
