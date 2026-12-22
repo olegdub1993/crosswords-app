@@ -99,6 +99,8 @@ function StampAlbumCard({ album, earned, minHeight, onCopyLayout }: {
   minHeight: number;
   onCopyLayout: (event: LayoutChangeEvent) => void;
 }) {
+  const { width } = useWindowDimensions();
+  const compact = width <= 340;
   const count = `${earned} із ${album.collections.length} марок`;
   return <Pressable accessibilityRole="button"
     accessibilityLabel={`${album.title}. ${count}`} accessibilityHint="Відкрити альбом"
@@ -106,8 +108,8 @@ function StampAlbumCard({ album, earned, minHeight, onCopyLayout }: {
     style={({ pressed }) => [styles.albumCard, pressed && common.pressed]}>
     <View aria-hidden style={[styles.albumFace, { minHeight, backgroundColor: albumCoverColors[album.id] }]}>
       <AlbumCoverArt id={album.id} />
-      <View onLayout={onCopyLayout} style={styles.albumCopy}>
-        <Text style={styles.albumTitle}>{album.title}</Text>
+      <View onLayout={onCopyLayout} style={[styles.albumCopy, compact && styles.compactAlbumCopy]}>
+        <Text style={[styles.albumTitle, compact && styles.compactAlbumTitle]}>{album.title}</Text>
         <View style={styles.albumMeta}>
           <Text style={styles.albumCount}>{count}</Text>
           <Text style={styles.albumArrow}>→</Text>
@@ -165,6 +167,8 @@ const styles = StyleSheet.create({
   albumFace: { justifyContent: 'center', padding: albumCoverPadding },
   albumCopy: { width: '58%', gap: 8 },
   albumTitle: { color: stampColors.ivory, fontSize: 23, fontWeight: '900', letterSpacing: -0.4 },
+  compactAlbumCopy: { width: '53%', gap: 6 },
+  compactAlbumTitle: { fontSize: 20, lineHeight: 24 },
   albumMeta: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 8 },
   albumCount: { color: stampColors.forest, backgroundColor: '#F9E4A2', paddingHorizontal: 8, paddingVertical: 4, borderRadius: 8, fontSize: 12, fontWeight: '800' },
   albumArrow: { color: stampColors.ivory, fontSize: 17, fontWeight: '800' },

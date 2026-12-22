@@ -1,6 +1,6 @@
 import { Image } from 'expo-image';
 import { useState } from 'react';
-import { Pressable, StyleSheet, Text, View, type LayoutChangeEvent } from 'react-native';
+import { Pressable, StyleSheet, Text, useWindowDimensions, View, type LayoutChangeEvent } from 'react-native';
 
 import { AlbumPopup, SectionLockIcon, StampMeter } from '@/anagrams/album-ui';
 import { colors, common, tones } from '@/crossword/design';
@@ -77,14 +77,16 @@ export function ExhibitionCover({ exhibition, earned = 0, minHeight, onCopyLayou
   onCopyLayout?: (event: LayoutChangeEvent) => void;
   onPress?: () => void;
 }) {
+  const { width } = useWindowDimensions();
+  const compact = width <= 340;
   const { title, id } = exhibition;
   const artwork = exhibitionArt[id];
   const status = `${earned} із ${exhibition.exhibits.length} експонатів`;
   const face = <>
-    <View onLayout={onCopyLayout} style={styles.coverCopy}>
-      <Text accessibilityRole={onPress ? undefined : 'header'} style={styles.coverTitle}>{title}</Text>
-      <View style={styles.coverMeta}>
-        <Text style={styles.coverCount}>{status}</Text>
+    <View onLayout={onCopyLayout} style={[styles.coverCopy, compact && styles.compactCoverCopy]}>
+      <Text accessibilityRole={onPress ? undefined : 'header'} style={[styles.coverTitle, compact && styles.compactCoverTitle]}>{title}</Text>
+      <View style={[styles.coverMeta, compact && styles.compactCoverMeta]}>
+        <Text style={[styles.coverCount, compact && styles.compactCoverCount]}>{status}</Text>
         {onPress && <Text aria-hidden style={styles.coverArrow}>→</Text>}
       </View>
     </View>
@@ -102,22 +104,26 @@ export function ExhibitCard({ section, onPress, viewing = false }: {
   onPress?: () => void;
   viewing?: boolean;
 }) {
+  const { width } = useWindowDimensions();
+  const compact = viewing && width < 400;
   const { id, title, lock, earned, completed, total } = section;
   const tone = tones[earned ? 'mint' : section.color];
   const status = earned ? (viewing ? '✓ Здобуто' : '✓ Пройдено')
     : viewing ? 'Ще не здобуто' : lock ? 'Розділ закрито' : `${completed} із ${total}`;
   const caption = lock && !viewing ? `До відкриття · ${lock.completed} із ${exhibitUnlockCount}` : undefined;
   const cardStyle = [styles.card, { backgroundColor: tone.paper, borderColor: tone.art },
-    viewing && styles.collectedCard, viewing && earned && styles.collectedEarned];
+    viewing && styles.collectedCard, compact && styles.compactCollectedCard, viewing && earned && styles.collectedEarned];
   const content = <>
-    <View style={[styles.cardArtStrip, { backgroundColor: tone.art }, viewing && styles.collectedArt]}>
-      <Image accessible={false} source={art[id]} style={[styles.thumbnail, viewing && styles.collectedThumbnail, !earned && (viewing || lock) && styles.lockedArt]} />
+    <View style={[styles.cardArtStrip, { backgroundColor: tone.art }, viewing && styles.collectedArt, compact && styles.compactCollectedArt]}>
+      <Image accessible={false} source={art[id]} style={[styles.thumbnail, viewing && styles.collectedThumbnail, compact && styles.compactCollectedArt, !earned && (viewing || lock) && styles.lockedArt]} />
       {!earned && (viewing || lock) && <View aria-hidden style={[styles.lock, { backgroundColor: tone.dark }, viewing && styles.collectedLock]}>
         <SectionLockIcon size={13} color={colors.white} />
       </View>}
     </View>
     <View style={viewing ? styles.collectedCopy : styles.cardCopy}>
-      <Text style={[styles.cardTitle, viewing && styles.collectedTitle]}>{title}</Text>
+      <View style={compact && styles.compactCollectedTitleSlot}>
+        <Text style={[styles.cardTitle, viewing && styles.collectedTitle, compact && styles.compactCollectedTitle]}>{title}</Text>
+      </View>
       <Text style={[styles.cardStatus, { color: tone.dark }, viewing && styles.collectedStatus]}>{status}</Text>
       {caption && <Text style={[styles.cardStatus, { color: tone.dark }]}>{caption}</Text>}
       {(!viewing || !earned) && <View style={[styles.cardMeter, viewing && styles.collectedMeter]}>
@@ -185,6 +191,10 @@ const styles = StyleSheet.create({
   coverMeta: { flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', gap: 6 },
   coverCount: { color: '#38254A', backgroundColor: '#FFE8A5', borderRadius: 8, paddingHorizontal: 7, paddingVertical: 4, fontSize: 12, fontWeight: '900' },
   coverArrow: { color: '#FFF3DA', fontSize: 18, fontWeight: '900' },
+  compactCoverCopy: { padding: 12, gap: 6 },
+  compactCoverTitle: { fontSize: 20, lineHeight: 24 },
+  compactCoverMeta: { gap: 4 },
+  compactCoverCount: { fontSize: 11 },
   coverArt: { width: '40%', alignSelf: 'stretch', minHeight: 128, borderRadius: 14 },
   card: { flexDirection: 'row', minHeight: 86, borderRadius: 12, borderWidth: 1, overflow: 'hidden' },
   cardArtStrip: { width: 78, justifyContent: 'center', alignItems: 'center' },
@@ -198,6 +208,10 @@ const styles = StyleSheet.create({
   cardMeter: { marginTop: 5 },
   collectedCard: { width: '49%', minHeight: 142, flexDirection: 'column', alignItems: 'center',
     gap: 6, padding: 9, borderRadius: 13, borderColor: colors.border, backgroundColor: colors.white },
+  compactCollectedCard: { gap: 4, paddingHorizontal: 6, paddingVertical: 8 },
+  compactCollectedArt: { width: 60, height: 60 },
+  compactCollectedTitleSlot: { alignSelf: 'stretch', minHeight: 32, justifyContent: 'center' },
+  compactCollectedTitle: { fontSize: 13, lineHeight: 16 },
   collectedEarned: { borderColor: '#C7E1D1', backgroundColor: '#F2F8F1' },
   collectedArt: { width: 66, height: 66, backgroundColor: 'transparent' },
   collectedThumbnail: { width: 66, height: 66 },

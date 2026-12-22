@@ -1,6 +1,6 @@
 import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
-import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 
 import { stampAlbums, stampProgress, stampSketchPages, type StampCollection, type StampId } from '@/anagrams/album';
 import { AlbumCoverArt, albumCoverColors, AlbumReward, Stamp, stampColors, StampPopup } from '@/anagrams/album-ui';
@@ -11,6 +11,8 @@ type StampEntry = ReturnType<typeof stampProgress> & { collection: StampCollecti
 
 export default function StampAlbumScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
+  const { width } = useWindowDimensions();
+  const compact = width < 400;
   const { anagramWords, anagramLoadFailed, ready } = useProgress();
   const [selectedId, setSelectedId] = useState<StampId>();
   const album = stampAlbums.find(item => item.id === id);
@@ -32,7 +34,7 @@ export default function StampAlbumScreen() {
           <View style={[styles.cover, { backgroundColor: albumCoverColors[album.id] }]}>
             <AlbumCoverArt id={album.id} />
             <View style={styles.coverCopy}>
-              <Text accessibilityRole="header" style={styles.title}>{album.title}</Text>
+              <Text accessibilityRole="header" style={[styles.title, compact && styles.compactCoverTitle]}>{album.title}</Text>
               <Text style={styles.count}>{earnedCount} із {entries.length} марок</Text>
             </View>
           </View>
@@ -44,9 +46,11 @@ export default function StampAlbumScreen() {
               return <Pressable key={collection.id} accessibilityRole="button"
                 accessibilityLabel={`${collection.title}. ${label}`} accessibilityHint="Збільшити марку"
                 onPress={() => setSelectedId(collection.id)}
-                style={({ pressed }) => [styles.card, earned && styles.earnedCard, pressed && common.pressed]}>
-                <Stamp id={collection.id} completed={completed} total={total} size={66} />
-                <Text style={styles.stampTitle}>{collection.title}</Text>
+                style={({ pressed }) => [styles.card, compact && styles.compactCard, earned && styles.earnedCard, pressed && common.pressed]}>
+                <Stamp id={collection.id} completed={completed} total={total} size={compact ? 60 : 66} />
+                <View style={compact && styles.compactTitleSlot}>
+                  <Text style={[styles.stampTitle, compact && styles.compactTitle]}>{collection.title}</Text>
+                </View>
                 <Text style={[styles.stampStatus, earned && styles.earnedStatus]}>{label}</Text>
               </Pressable>;
             })}
@@ -77,6 +81,10 @@ const styles = StyleSheet.create({
   count: { color: stampColors.forest, backgroundColor: '#F9E4A2', paddingHorizontal: 9, paddingVertical: 5, borderRadius: 8, fontSize: 12, fontWeight: '800' },
   grid: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', rowGap: 9 },
   card: { width: '49%', minHeight: 146, justifyContent: 'center', alignItems: 'center', gap: 5, padding: 9, borderRadius: 13, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.white },
+  compactCoverTitle: { fontSize: 23, lineHeight: 28 },
+  compactCard: { paddingHorizontal: 6, paddingVertical: 8, gap: 4 },
+  compactTitleSlot: { alignSelf: 'stretch', justifyContent: 'center', minHeight: 32 },
+  compactTitle: { fontSize: 13, lineHeight: 16 },
   earnedCard: { borderColor: '#C7E1D1', backgroundColor: '#F2F8F1' },
   stampTitle: { color: colors.ink, fontSize: 14, fontWeight: '800', textAlign: 'center' },
   stampStatus: { color: colors.muted, fontSize: 12, fontWeight: '700', textAlign: 'center' },

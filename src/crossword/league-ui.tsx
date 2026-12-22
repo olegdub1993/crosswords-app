@@ -1,20 +1,23 @@
 import { router } from 'expo-router';
 import { SymbolView } from 'expo-symbols';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 
 import { AwardBadge, badgeTiers, colors, common, Frame, MedalIcon, ThemePictogram, tones } from './design';
 import { getCollectionProgress, leagues, type CollectionId, type LeagueCollection, type LeagueId, type LeagueProgress, type SavedProgress } from './puzzles';
 
-function lockLabel({ league, prerequisite }: LeagueProgress) {
-  return `До ліги ${league.name} · ${Math.min(prerequisite, league.pointsToUnlock)} із ${league.pointsToUnlock} балів`;
+function lockLabel({ league, prerequisite }: LeagueProgress, compact = false) {
+  const label = compact ? 'До відкриття' : `До ліги ${league.name}`;
+  return `${label} · ${Math.min(prerequisite, league.pointsToUnlock)} із ${league.pointsToUnlock} балів`;
 }
 
 export function LeagueRow({ standing }: { standing: LeagueProgress }) {
+  const { width } = useWindowDimensions();
+  const compact = width <= 340;
   const { league, unlocked, starterCompleted, medal } = standing;
   const tone = tones[league.tone];
   const detail = unlocked
     ? `Розв’язано ${starterCompleted} із ${league.starterIds.length}`
-    : lockLabel(standing);
+    : lockLabel(standing, compact);
 
   return <Pressable accessibilityRole="button" accessibilityLabel={`${league.title}. ${detail}${medal ? '. ' + medal.title : ''}`}
     onPress={() => router.push({ pathname: '/league/[id]', params: { id: league.id } })}
@@ -23,7 +26,7 @@ export function LeagueRow({ standing }: { standing: LeagueProgress }) {
       {medal ? <MedalIcon leagueId={league.id} size={34} /> : <Text aria-hidden style={styles.emblemText}>{unlocked ? '✦' : '🔒'}</Text>}
     </View>
     <View style={[styles.copy, styles.leagueCopy]}>
-      <Text style={[styles.leagueTitle, { color: tone.dark }]}>{league.title}</Text>
+      <Text style={[styles.leagueTitle, compact && styles.compactLeagueTitle, { color: tone.dark }]}>{league.title}</Text>
       <Text style={[styles.leagueDetail, { color: tone.dark }]}>
         {unlocked ? `${league.size} × ${league.size} · ${detail}` : detail}
       </Text>
@@ -114,6 +117,7 @@ const styles = StyleSheet.create({
   track: { height: 6, borderRadius: 3, overflow: 'hidden', marginTop: 2 },
   fill: { height: '100%', borderRadius: 3 },
   leagueTitle: { fontSize: 18, fontWeight: '900' },
+  compactLeagueTitle: { fontSize: 17 },
   leagueDetail: { fontSize: 12, fontWeight: '700' },
   arrow: { marginLeft: 'auto', paddingHorizontal: 4, fontSize: 28, fontWeight: '800' },
   locked: { flex: 1, justifyContent: 'center', alignItems: 'center', padding: 24, gap: 13 },

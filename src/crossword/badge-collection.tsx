@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 
 import { AlbumPopup } from '@/anagrams/album-ui';
 
@@ -11,6 +11,8 @@ export function ThemeBadgeCollection({ progress, legacyBadges }: {
   progress: SavedProgress;
   legacyBadges: readonly CollectionId[];
 }) {
+  const { width } = useWindowDimensions();
+  const compact = width < 400;
   const [selectedId, setSelectedId] = useState<CollectionId>();
   const badges = collections.map(collection => {
     const tiers = leagues.map(league => {
@@ -40,10 +42,12 @@ export function ThemeBadgeCollection({ progress, legacyBadges }: {
         return <Pressable key={collection.id} accessibilityRole="button"
           accessibilityLabel={`${collection.badge.title}. ${status}. ${count} із ${tiers.length} рівнів.`}
           accessibilityHint="Переглянути прогрес за лігами" onPress={() => setSelectedId(collection.id)}
-          style={({ pressed }) => [styles.card, earned && { backgroundColor: tone.detail, borderColor: tone.paper },
+          style={({ pressed }) => [styles.card, compact && styles.compactCard, earned && { backgroundColor: tone.detail, borderColor: tone.paper },
             pressed && common.pressed]}>
-          <BadgeArtwork collectionId={collection.id} size={64} muted={!earned} />
-          <Text style={styles.title}>{collection.badge.title}</Text>
+          <BadgeArtwork collectionId={collection.id} size={compact ? 56 : 64} muted={!earned} />
+          <View style={compact && styles.compactTitleSlot}>
+            <Text style={[styles.title, compact && styles.compactTitle]}>{collection.badge.title}</Text>
+          </View>
           <Text style={[styles.status, earned && { color: tone.dark }]}>{status}</Text>
           <View aria-hidden style={styles.levels}>
             {tiers.map(({ league, status }) => <View key={league.id}
@@ -82,6 +86,9 @@ const styles = StyleSheet.create({
   grid: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', rowGap: 9 },
   card: { width: '49%', minHeight: 132, alignItems: 'center', gap: 5, borderRadius: 13, borderWidth: 1,
     borderColor: colors.border, backgroundColor: colors.white, padding: 10 },
+  compactCard: { minHeight: 140, gap: 4, paddingHorizontal: 6, paddingVertical: 8 },
+  compactTitleSlot: { alignSelf: 'stretch', justifyContent: 'center', minHeight: 32 },
+  compactTitle: { fontSize: 13, lineHeight: 16 },
   title: { color: colors.ink, fontSize: 14, fontWeight: '900', textAlign: 'center' },
   status: { color: colors.muted, fontSize: 12, fontWeight: '700', textAlign: 'center' },
   levels: { flexDirection: 'row', gap: 4, marginTop: 'auto', paddingTop: 3 },

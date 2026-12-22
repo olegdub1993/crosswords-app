@@ -32,6 +32,7 @@ export function Library({ archive = false }: { archive?: boolean }) {
   const [date, setDate] = useState(() => new Date());
   const { width } = useWindowDimensions();
   const compactHeader = width < 400;
+  const compactHero = width <= 375;
   const { progress, error, ready, leagueProgress, totalPoints, previewTitle } =
     useProgress();
   useFocusEffect(
@@ -72,6 +73,7 @@ export function Library({ archive = false }: { archive?: boolean }) {
                 style={[
                   styles.brandText,
                   compactHeader && styles.compactBrandText,
+                  width <= 340 && styles.narrowBrandText,
                 ]}
               >
                 Кросвордик
@@ -133,13 +135,13 @@ export function Library({ archive = false }: { archive?: boolean }) {
           </Pressable>
         )}
         {!archive && (
-          <View style={styles.hero}>
-            <HeroArt />
-            <View style={styles.heroCopy}>
+          <View style={[styles.hero, compactHero && styles.compactHero]}>
+            <HeroArt compact={compactHero} />
+            <View style={[styles.heroCopy, compactHero && styles.compactHeroCopy]}>
               <View style={styles.date}>
                 <Text style={styles.dateText}>{dateLabel}</Text>
               </View>
-              <Text style={styles.heroTitle}>Кросворд{"\n"}дня</Text>
+              <Text style={[styles.heroTitle, compactHero && styles.compactHeroTitle]}>Кросворд{"\n"}дня</Text>
               <Text style={styles.heroSubtitle}>
                 {daily.title} · {daily.words.length} слів
               </Text>
@@ -285,14 +287,14 @@ function ModeCard({
   );
 }
 
-function HeroArt() {
+function HeroArt({ compact }: { compact: boolean }) {
   return (
-    <View pointerEvents="none" accessible={false} style={styles.canvas}>
+    <View pointerEvents="none" accessible={false} style={[styles.canvas, compact && styles.compactCanvas]}>
       <View style={styles.orbit} />
       <View style={[styles.orbit, styles.orbitInner]} />
       <Text style={styles.artStar}>✦</Text>
       <Text style={styles.artStarSmall}>✧</Text>
-      <View style={styles.tiles}>
+      <View style={[styles.tiles, compact && styles.compactTiles]}>
         {[
           { value: "С", x: 0, y: 0, color: "#FFF7EB" },
           { value: "Л", x: 1, y: 0, color: tones.sky.paper },
@@ -341,6 +343,7 @@ const styles = StyleSheet.create({
     letterSpacing: -1.5,
   },
   compactBrandText: { fontSize: 20 },
+  narrowBrandText: { fontSize: 19 },
   progressChip: {
     flexDirection: "row",
     alignItems: "center",
@@ -386,7 +389,9 @@ const styles = StyleSheet.create({
     padding: 18,
     justifyContent: "center",
   },
+  compactHero: { padding: 16, minHeight: 220 },
   heroCopy: { alignItems: "flex-start", gap: 9, width: "66%" },
+  compactHeroCopy: { width: "auto", marginRight: 104 },
   date: {
     paddingHorizontal: 10,
     paddingVertical: 5,
@@ -401,6 +406,7 @@ const styles = StyleSheet.create({
     lineHeight: 37,
     letterSpacing: -1.6,
   },
+  compactHeroTitle: { fontSize: 30, lineHeight: 32, letterSpacing: -1 },
   heroSubtitle: { color: "#FFF6DF", fontSize: 13, fontWeight: "600" },
   heroButton: { backgroundColor: colors.yellow, marginTop: 4 },
   heroButtonText: { fontSize: 15, fontWeight: "900", color: "#2E251B" },
@@ -411,6 +417,7 @@ const styles = StyleSheet.create({
     right: 0,
     bottom: -4,
   },
+  compactCanvas: { width: 132 },
   orbit: {
     width: 224,
     height: 224,
@@ -436,6 +443,7 @@ const styles = StyleSheet.create({
     height: 118,
     transform: [{ rotate: "-12deg" }],
   },
+  compactTiles: { right: 8, transform: [{ rotate: "-12deg" }, { scale: 0.8 }] },
   tile: {
     position: "absolute",
     width: 37,
