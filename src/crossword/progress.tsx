@@ -6,11 +6,10 @@ import { anagramHintPrice, findPlayableAnagram, recordAnagramWord, restoreLegacy
 
 import { claimChipReward, creditRewardedAd, recordSolvedDay, type ChipReward, type ChipWallet } from './chip-economy';
 import { resolveCursor } from './cursor';
-import { localDay } from './puzzles';
 import { getHintOffer, prepareHint, type HintKind } from './hints';
 import { readInterstitialHistory, recordInterstitial, type InterstitialHistory } from './interstitial-policy';
 import { newPlayerProgress, readPlayerProgress, type PlayerProgress } from './player-progress';
-import { archivedPuzzles, earnedBadge, earnedMedal, emptyProgress, findSolvedWords, getLeaguesProgress, isPuzzleComplete, leagues, puzzles, type CollectionId, type EarnedBadge, type EarnedMedal, type League, type LeagueProgress, type PlayablePuzzle, type Progress, type SavedProgress } from './puzzles';
+import { archivedPuzzles, earnedBadge, earnedMedal, emptyProgress, findSolvedWords, getLeaguesProgress, isPuzzleComplete, leagues, localDay, puzzles, type CollectionId, type EarnedBadge, type EarnedMedal, type League, type LeagueProgress, type PlayablePuzzle, type Progress, type SavedProgress } from './puzzles';
 import { loadAnagramWordCompletion, loadLegacyAnagramCompletion, loadProgress, saveProgress } from './storage';
 
 import { getNewWorkshopRank, type WorkshopRank } from './word-workshop';
@@ -29,6 +28,7 @@ type ProgressSession = { player: PlayerProgress; lastPlayed: number };
 type Preview = {
   title: string;
   progress: SavedProgress;
+  weeklyStartDay?: number;
   anagramWords?: AnagramWords;
   mockNoAdsPurchased?: boolean;
   interstitialHistory?: InterstitialHistory;
@@ -66,8 +66,7 @@ const ProgressContext = createContext<{
   buyMockNoAds: () => 'purchased' | 'unavailable' | 'storage-error';
   previewTitle: string | null;
   setPreview: (scenario: Preview | null) => void;
-  daily: PlayerProgress['daily'];
-  pinDaily: (date: Date, id: string) => void;
+  weeklyStartDay?: number;
   drafts: PlayerProgress['drafts'];
   saveDraft: (id: string, wordId: string, tiles: number[]) => void;
   tutorials: PlayerProgress['tutorials'];
@@ -90,12 +89,20 @@ export function ProgressProvider({ children }: PropsWithChildren) {
 
   useEffect(() => {
     let active = true;
+    const openedDay = localDay(new Date());
     loadProgress().then(readPlayerProgress).then(async saved => {
       const { anagramWords, anagramLoadFailed } = await restoreLegacyAnagramWords(
         saved.anagramWords, loadLegacyAnagramCompletion, loadAnagramWordCompletion,
       );
       if (!active) return;
-      const value = { ...saved, anagramWords };
+      const value = { ...saved, anagramWords, weeklyStartDay: saved.weeklyStartDay ?? openedDay };
+      if (saved.weeklyStartDay === undefined) {
+        try {
+          saveProgress(JSON.stringify(value));
+        } catch {
+          setError(true);
+        }
+      }
       setAnagramLoadFailed(anagramLoadFailed);
       didLoadPlayer.current = true;
       const lastPlayed = Object.values(value.progress).reduce((latest, puzzle) => Math.max(latest, puzzle.lastPlayed ?? 0), 0);
@@ -116,6 +123,7 @@ export function ProgressProvider({ children }: PropsWithChildren) {
     preview.current = scenario ? {
       player: {
         ...newPlayerProgress(scenario.progress),
+        weeklyStartDay: scenario.weeklyStartDay ?? localDay(new Date()),
         tutorials: { anagrams: true, vowels: true },
         anagramWords: scenario.anagramWords ?? {},
         mockNoAdsPurchased: scenario.mockNoAdsPurchased ?? false,
@@ -142,14 +150,6 @@ export function ProgressProvider({ children }: PropsWithChildren) {
     setPlayer(next);
     return true;
   }, []);
-
-  const pinDaily = useCallback((date: Date, id: string) => {
-    if (!didLoadPlayer.current && !preview.current) return;
-    const current = (preview.current ?? live.current).player;
-    const day = localDay(date);
-    if (current.daily?.day === day && current.daily.id === id) return;
-    persist({ ...current, daily: { day, id } });
-  }, [persist]);
 
   function finishTutorial(mode: keyof PlayerProgress['tutorials']) {
     const current = (preview.current ?? live.current).player;
@@ -332,7 +332,7 @@ export function ProgressProvider({ children }: PropsWithChildren) {
     ready, error: previewTitle === null && error, progress, leagueProgress, legacyBadges, totalPoints, chipWallet, claimChips, mockNoAdsPurchased, beginMockRewardedAd, tryShowMockInterstitial, buyMockNoAds,
     anagramWords: player.anagramWords, anagramHints: player.anagramHints, anagramLoadFailed: previewTitle === null && anagramLoadFailed,
     completeAnagramWord, revealAnagramHint,
-    daily: player.daily, pinDaily, drafts: player.drafts, saveDraft, tutorials: player.tutorials, finishTutorial,
+    weeklyStartDay: player.weeklyStartDay, drafts: player.drafts, saveDraft, tutorials: player.tutorials, finishTutorial,
     previewTitle, setPreview, moveCursor, updateLetter, reveal,
   }}>{children}</ProgressContext.Provider>;
 }

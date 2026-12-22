@@ -1,7 +1,5 @@
-import { router, useFocusEffect } from "expo-router";
-import { useCallback, useState } from "react";
+import { router } from "expo-router";
 import {
-  AppState,
   Pressable,
   ScrollView,
   StyleSheet,
@@ -22,57 +20,24 @@ import { colors, common, Frame, IconButton, Mark, tones } from "./design";
 import { LeagueRow } from "./league-ui";
 import { useProgress } from "./progress";
 import { formatPuzzleProgress } from "./puzzle-collections";
-import {
-  dailyPuzzle,
-  hasStarted,
-  isPuzzleComplete,
-  puzzles,
-  vowelModeTitle,
-} from "./puzzles";
+import { hasStarted, isPuzzleComplete, puzzles, vowelModeTitle } from "./puzzles";
+import { useWeeklySchedule } from "./use-weekly-schedule";
+import { weeklyPuzzleTitle } from "./weekly";
 
 export function Library({ archive = false }: { archive?: boolean }) {
-  const [date, setDate] = useState(() => new Date());
   const { width } = useWindowDimensions();
   const compactHeader = width < 400;
   const compactHero = width <= 375;
-  const { progress, error, ready, leagueProgress, totalPoints, previewTitle, daily: pinned, pinDaily } =
-    useProgress();
-  const daily = dailyPuzzle(date, leagueProgress, progress, pinned);
-  useFocusEffect(
-    useCallback(() => {
-      if (!ready || archive) return;
-      let timer: ReturnType<typeof setTimeout>;
-      function refresh() {
-        const now = new Date();
-        setDate(now);
-        const choice = dailyPuzzle(now, leagueProgress, progress, pinned);
-        pinDaily(now, choice.id);
-        clearTimeout(timer);
-        const midnight = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1);
-        timer = setTimeout(refresh, midnight.getTime() - now.getTime() + 50);
-      }
-      refresh();
-      const subscription = AppState.addEventListener("change", state => {
-        if (state === "active") refresh();
-      });
-      return () => {
-        clearTimeout(timer);
-        subscription.remove();
-      };
-    }, [ready, archive, leagueProgress, progress, pinned, pinDaily]),
-  );
-  const dailyProgress = progress[daily.id];
-  const won = isPuzzleComplete(daily, dailyProgress);
-  const played = hasStarted(dailyProgress);
+  const { progress, error, ready, leagueProgress, totalPoints, previewTitle, weeklyStartDay } = useProgress();
+  const { week, current: weeklyPuzzle, archived } = useWeeklySchedule(weeklyStartDay, !archive);
+  const savedWeekly = weeklyPuzzle && progress[weeklyPuzzle.id];
+  const won = weeklyPuzzle && isPuzzleComplete(weeklyPuzzle, savedWeekly);
+  const played = hasStarted(savedWeekly);
   const done = leagueProgress.reduce(
     (total, item) => total + item.completed,
     0,
   );
   const pointsLabel = `${totalPoints} балів`;
-  const dateLabel = new Intl.DateTimeFormat("uk-UA", {
-    day: "numeric",
-    month: "long",
-  }).format(date);
 
   return (
     <Frame>
@@ -154,36 +119,38 @@ export function Library({ archive = false }: { archive?: boolean }) {
             </Text>
           </Pressable>
         )}
-        {!archive && (
+        {!archive && ready && (
           <View style={[styles.hero, compactHero && styles.compactHero]}>
             <HeroArt compact={compactHero} />
             <View style={[styles.heroCopy, compactHero && styles.compactHeroCopy]}>
-              <View style={styles.date}>
-                <Text style={styles.dateText}>{dateLabel}</Text>
-              </View>
-              <Text style={[styles.heroTitle, compactHero && styles.compactHeroTitle]}>Кросворд{"\n"}дня</Text>
+              {weeklyPuzzle && (
+                <View style={styles.date}>
+                  <Text style={styles.dateText}>Тиждень {week}</Text>
+                </View>
+              )}
+              <Text accessibilityRole="header" style={[styles.heroTitle, compactHero && styles.compactHeroTitle]}>
+                {weeklyPuzzleTitle}
+              </Text>
               <Text style={styles.heroSubtitle}>
-                {daily.title} · {daily.words.length} слів
+                {weeklyPuzzle ? `${weeklyPuzzle.title} · ${won ? "Розв’язано" : weeklyPuzzle.difficulty.label}` : "Добірка завершилась"}
               </Text>
               <Pressable
                 accessibilityRole="button"
-                onPress={() =>
-                  router.push({
-                    pathname: "/puzzle/[id]",
-                    params: { id: daily.id },
-                  })
-                }
-                style={({ pressed }) => [
-                  common.button,
-                  styles.heroButton,
-                  pressed && common.pressed,
-                ]}
+                onPress={() => weeklyPuzzle
+                  ? router.push({ pathname: "/weekly/[id]", params: { id: weeklyPuzzle.id, from: "home" } })
+                  : router.push("/weekly/archive")}
+                style={({ pressed }) => [common.button, styles.heroButton, pressed && common.pressed]}
               >
                 <Text style={styles.heroButtonText}>
-                  {won ? "Переглянути" : played ? "Продовжити" : "Грати"}
+                  {weeklyPuzzle ? (won ? "Переглянути" : played ? "Продовжити" : "Грати") : "Відкрити архів"}
                 </Text>
-                <Text style={styles.heroButtonText}>→</Text>
               </Pressable>
+              {weeklyPuzzle && archived.length > 0 && (
+                <Pressable accessibilityRole="button" onPress={() => router.push("/weekly/archive")}
+                  style={({ pressed }) => [styles.weeklyArchiveButton, pressed && common.pressed]}>
+                  <Text style={styles.weeklyArchiveText}>Архів тижнів · {archived.length} →</Text>
+                </Pressable>
+              )}
             </View>
           </View>
         )}
@@ -430,6 +397,8 @@ const styles = StyleSheet.create({
   heroSubtitle: { color: "#FFF6DF", fontSize: 13, fontWeight: "600" },
   heroButton: { backgroundColor: colors.yellow, marginTop: 4 },
   heroButtonText: { fontSize: 15, fontWeight: "900", color: "#2E251B" },
+  weeklyArchiveButton: { minHeight: 44, justifyContent: "center" },
+  weeklyArchiveText: { color: colors.white, fontWeight: "800", fontSize: 13 },
   canvas: {
     width: 164,
     height: 221,

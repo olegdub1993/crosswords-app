@@ -7,6 +7,7 @@ import masterSource from './master-puzzles.json';
 import virtuosoSource from './virtuoso-puzzles.json';
 import { currentVowelCollection, getCollectionTasks, getPuzzleCollectionProgress, vowelCollections } from './puzzle-collections';
 import { vowelGrids } from './vowel-grid-data';
+import weeklySource from './weekly-puzzles.json';
 
 export const keyboard = ['ЙЦУКЕНГШЩЗХ', 'ФІВАПРОЛДЖЄ', 'ЯЧСМИТЬБЮЇҐ'] as const;
 const alphabet = new Set(keyboard.join(''));
@@ -161,7 +162,13 @@ export function findVowelPuzzle(id: string): VowelPuzzle | undefined {
   return vowelPuzzlesById.get(id);
 }
 
-export type PlayablePuzzle = Puzzle | VowelPuzzle;
+export const weeklyPuzzles = weeklySource.map(({ id, title, entries }) => ({
+  id, title, difficulty: difficulties.medium,
+  ...makeGrid(id, entries, 10, 10),
+}));
+
+export type WeeklyPuzzle = (typeof weeklyPuzzles)[number];
+export type PlayablePuzzle = Puzzle | VowelPuzzle | WeeklyPuzzle;
 
 function groupCollections(catalog: Puzzle[]) {
   return themes.map(theme => ({
@@ -197,21 +204,8 @@ export function findBadgeCollection(league: League, id: CollectionId) {
     ?? (league.id === 'bronze' ? archivedCollections.find(collection => collection.id === id) : undefined);
 }
 
-export type DailyChoice = { day: number; id: string };
-
 export function localDay(date: Date) {
   return Date.UTC(date.getFullYear(), date.getMonth(), date.getDate()) / 86_400_000;
-}
-
-export function dailyPuzzle(date: Date, leagueProgress: LeagueProgress[], progress: SavedProgress = {}, pinned?: DailyChoice) {
-  const available = new Set(leagueProgress.filter(standing => standing.unlocked).map(standing => standing.league.id));
-  const day = localDay(date);
-  const unlocked = puzzles.filter(puzzle => available.has(puzzle.leagueId));
-  const current = pinned?.day === day && unlocked.find(puzzle => puzzle.id === pinned.id);
-  if (current) return current;
-  const remaining = unlocked.filter(puzzle => !isPuzzleComplete(puzzle, progress[puzzle.id]));
-  const candidates = remaining.length ? remaining : unlocked;
-  return candidates[((day % candidates.length) + candidates.length) % candidates.length];
 }
 
 export type Progress = {
@@ -312,7 +306,7 @@ export function readSavedPuzzles(value: unknown) {
   const saved = value as Record<string, Partial<Progress>>;
   // Legacy saves inserted each puzzle on its first edit and kept that order.
   const legacyOrder = new Map(Object.keys(saved).map((id, index) => [id, index + 1]));
-  for (const puzzle of [...allCrosswords, ...allVowelPuzzles]) {
+  for (const puzzle of [...allCrosswords, ...allVowelPuzzles, ...weeklyPuzzles]) {
     const entry = saved[puzzle.id];
     if (!entry || typeof entry !== 'object') continue;
     const letters: Progress['letters'] = {};

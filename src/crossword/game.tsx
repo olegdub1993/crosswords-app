@@ -12,7 +12,7 @@ import { getRevealableCells, type HintKind } from './hints';
 import { type PuzzleAwards, useProgress } from './progress';
 import { PuzzleResult, useReduceMotion } from './puzzle-result';
 import type { WorkshopRank } from './word-workshop';
-import { cellKey, emptyProgress, formatLetterCount, isLetter, isPuzzleComplete, keyboard, type Cell, type Collection, type League, type Puzzle, type VowelPuzzle, vowelModeTitle, vowelPuzzles, type Word } from './puzzles';
+import { cellKey, emptyProgress, formatLetterCount, isLetter, isPuzzleComplete, keyboard, type Cell, type Collection, type League, type Puzzle, type VowelPuzzle, vowelModeTitle, vowelPuzzles, type WeeklyPuzzle, type Word } from './puzzles';
 
 const boardPadding = 8;
 const cellGap = 3;
@@ -26,18 +26,23 @@ const lastPulseStep = 8;
 const AnimatedCell = Animated.createAnimatedComponent(Pressable);
 
 type PuzzleGameProps =
-  | { puzzle: Puzzle; collection?: Collection; league: League; exhibit?: never }
-  | { puzzle: VowelPuzzle; collection?: never; league?: never; exhibit?: {
+  | { puzzle: Puzzle; collection?: Collection; league: League; exhibit?: never; weekly?: never }
+  | { puzzle: WeeklyPuzzle; collection?: never; league?: never; exhibit?: never; weekly: {
+    onBack: () => void;
+    backLabel: string;
+  } }
+  | { puzzle: VowelPuzzle; collection?: never; league?: never; weekly?: never; exhibit?: {
     title: string;
     puzzles: readonly VowelPuzzle[];
     onBack: () => void;
     renderReward?: (onClose: () => void, workshopRank?: WorkshopRank) => ReactNode;
   } };
 
-export function PuzzleGame({ puzzle, collection, league, exhibit }: PuzzleGameProps) {
+export function PuzzleGame({ puzzle, collection, league, exhibit, weekly }: PuzzleGameProps) {
   const { progress, moveCursor, tutorials, updateLetter, reveal, error, chipWallet, tryShowMockInterstitial } = useProgress();
   const { width, height } = useWindowDimensions();
-  const gridColors = exhibit ? galleryGridColors : league ? classicGridColors : starterGridColors;
+  const classicClues = !!league || !!weekly;
+  const gridColors = exhibit ? galleryGridColors : classicClues ? classicGridColors : starterGridColors;
   const panelColors = exhibit ? galleryPanelColors : undefined;
   const saved = progress[puzzle.id] ?? emptyProgress;
   const { activeWord, selected, solved: solvedWords, locked: lockedCells } = useMemo(
@@ -61,7 +66,7 @@ export function PuzzleGame({ puzzle, collection, league, exhibit }: PuzzleGamePr
   const scrollOffset = useRef(0);
   const done = solvedWords.length;
   const won = isPuzzleComplete(puzzle, saved);
-  const teach = !league && !won && !tutorials.vowels;
+  const teach = !classicClues && !won && !tutorials.vowels;
   const compact = height < 740;
   const viewportWidth = Math.min(width, 520) - 28;
   const widthCellSize = Math.min(48, Math.floor((viewportWidth - boardInset) / puzzle.cols));
@@ -244,14 +249,15 @@ export function PuzzleGame({ puzzle, collection, league, exhibit }: PuzzleGamePr
   }, [boardTop, cellSize, selected, viewportHeight, won]);
 
   function goBack() {
-    if (exhibit) exhibit.onBack();
+    if (weekly) weekly.onBack();
+    else if (exhibit) exhibit.onBack();
     else if (!league) router.dismissTo('/vowels/starter');
     else if (router.canGoBack()) router.back();
     else if (collection) router.replace({ pathname: '/collection/[id]', params: { id: collection.id, league: league.id } });
     else router.replace('/');
   }
 
-  const candidates = collection?.puzzles ?? league?.puzzles ?? exhibit?.puzzles ?? vowelPuzzles;
+  const candidates = collection?.puzzles ?? league?.puzzles ?? exhibit?.puzzles ?? (weekly ? [] : vowelPuzzles);
   const currentIndex = candidates.findIndex(item => item.id === puzzle.id);
   const nextPuzzle = [...candidates.slice(currentIndex + 1), ...candidates].find(next =>
     next.id !== puzzle.id && !isPuzzleComplete(next, progress[next.id]),
@@ -279,7 +285,7 @@ export function PuzzleGame({ puzzle, collection, league, exhibit }: PuzzleGamePr
         <IconButton label="Назад" icon="‹" onPress={goBack} />
         <View style={styles.headerText}>
           <Text accessibilityRole="header" numberOfLines={1} style={styles.title}>{puzzle.title}</Text>
-          <Text style={styles.category}>{'category' in puzzle && league ? `${puzzle.category} · ${league.title}` : exhibit?.title ?? vowelModeTitle}</Text>
+          <Text style={styles.category}>{'category' in puzzle && league ? `${puzzle.category} · ${league.title}` : weekly ? 'Кросворд тижня' : exhibit?.title ?? vowelModeTitle}</Text>
         </View>
         {!won && <Pressable accessibilityRole="button" accessibilityLabel={formatChips(chipWallet.balance)}
           onPress={() => setHintDialog('wallet')} style={({ pressed }) => [styles.balanceButton, pressed && common.pressed]}>
@@ -321,7 +327,7 @@ export function PuzzleGame({ puzzle, collection, league, exhibit }: PuzzleGamePr
       <View style={[styles.clue, panelColors?.clue]}>
         <IconButton label="Попереднє слово" icon="‹" onPress={() => page(-1)} style={[styles.clueButton, panelColors?.clueButton]} />
         <View style={styles.clueBody}>
-          <Text style={[styles.direction, panelColors?.direction]}>{activeWord.number} {activeWord.direction === 'across' ? '→ По горизонталі' : '↓ По вертикалі'}{league && ` · ${letterCount}`}</Text>
+          <Text style={[styles.direction, panelColors?.direction]}>{activeWord.number} {activeWord.direction === 'across' ? '→ По горизонталі' : '↓ По вертикалі'}{classicClues && ` · ${letterCount}`}</Text>
           <Text accessibilityLiveRegion="polite" style={[styles.clueText, panelColors?.clueText]}>{activeWord.clue}</Text>
         </View>
         <IconButton label="Наступне слово" icon="›" onPress={() => page(1)} style={[styles.clueButton, panelColors?.clueButton]} />
@@ -335,7 +341,7 @@ export function PuzzleGame({ puzzle, collection, league, exhibit }: PuzzleGamePr
       </View>
     </View>}
     {won && showResult && (exhibit?.renderReward?.(() => setShowResult(false), awards?.workshopRank) ?? <PuzzleResult awards={awards} reduceMotion={reduceMotion}
-      continueLabel={nextPuzzle ? 'Наступний кросворд →' : collection ? 'До колекції →' : exhibit ? 'До експоната →' : 'До кросвордів →'}
+      continueLabel={weekly?.backLabel ?? (nextPuzzle ? 'Наступний кросворд →' : collection ? 'До колекції →' : exhibit ? 'До експоната →' : 'До кросвордів →')}
       onClose={() => setShowResult(false)} onContinue={continuePlaying}
       onTryShowAd={league && nextPuzzle ? tryShowMockInterstitial : undefined}
       onOpenCollection={() => {

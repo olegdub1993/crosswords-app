@@ -5,7 +5,7 @@ import { migrateChipWallet, newChipWallet, readChipWallet, type ChipWallet } fro
 import { readInterstitialHistory, type InterstitialHistory } from './interstitial-policy';
 import legacyStarterIds from './league-starters.json';
 import previousPoints from './previous-crossword-points.json';
-import { allCrosswords, collections, getLeaguesProgress, leagues, readSavedPuzzles, type CollectionId, type DailyChoice, type LeagueId, type SavedProgress } from './puzzles';
+import { allCrosswords, collections, getLeaguesProgress, leagues, readSavedPuzzles, type CollectionId, type LeagueId, type SavedProgress } from './puzzles';
 
 const legacyUnlockCount = 15;
 const historicalPoints: Readonly<Partial<Record<string, number>>> = previousPoints;
@@ -15,7 +15,7 @@ const versionSevenThresholds: Record<LeagueId, number> = { bronze: 0, silver: 22
 
 export type PlayerProgress = {
   version: 10;
-  daily?: DailyChoice;
+  weeklyStartDay?: number;
   drafts: AnagramDrafts;
   tutorials: { anagrams: boolean; vowels: boolean };
   anagramWords: AnagramWords;
@@ -105,8 +105,7 @@ export function readPlayerProgress(raw: string | null): PlayerProgress {
   const anagramHints = readAnagramWords(document?.anagramHints);
   const mockNoAdsPurchased = version === 10 && document.mockNoAdsPurchased === true;
   const interstitialHistory = readInterstitialHistory(version === 10 ? document.interstitialHistory : undefined);
-  const daily = Number.isSafeInteger(document?.daily?.day) && typeof document.daily.id === 'string'
-    ? { day: document.daily.day, id: document.daily.id } : undefined;
+  const weeklyStartDay = Number.isSafeInteger(document?.weeklyStartDay) ? document.weeklyStartDay : undefined;
   const tutorials = { anagrams: document?.tutorials?.anagrams === true, vowels: document?.tutorials?.vowels === true };
-  return { version: 10, daily, tutorials, drafts: readDrafts(document?.drafts), progress, retainedAccess, retainedMedals, legacyBadges, chipWallet, anagramWords, anagramHints, mockNoAdsPurchased, interstitialHistory };
+  return { version: 10, weeklyStartDay, tutorials, drafts: readDrafts(document?.drafts), progress, retainedAccess, retainedMedals, legacyBadges, chipWallet, anagramWords, anagramHints, mockNoAdsPurchased, interstitialHistory };
 }

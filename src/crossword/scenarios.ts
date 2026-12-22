@@ -4,8 +4,9 @@ import { sectionUnlockPages, stampAlbums, stampSketchPages, type AnagramWords, t
 import type { Anagram } from '@/anagrams/data';
 import { galleryTitle, vowelExhibitions, type VowelExhibition } from '@/vowels/gallery-catalog';
 
-import { allCrosswords, findVowelPuzzle, leagues, puzzles, type League, type LeagueId, type SavedProgress } from './puzzles';
+import { allCrosswords, findVowelPuzzle, leagues, localDay, puzzles, weeklyPuzzles, type League, type LeagueId, type SavedProgress } from './puzzles';
 
+import { weeklyPuzzleTitle } from './weekly';
 import { workshopTitle } from './word-workshop';
 
 type Scenario = {
@@ -13,13 +14,14 @@ type Scenario = {
   destination: Href;
   completed: readonly string[];
   finalPuzzleId?: string;
+  weeklyElapsedDays?: number;
   anagramWords?: AnagramWords;
   mockNoAdsPurchased?: boolean;
   previousAd?: { minutesAgo: number; completedAtLastShow: number };
 };
 
 const [students, apprentices] = leagues;
-const puzzlesById = new Map(allCrosswords.map(puzzle => [puzzle.id, puzzle]));
+const puzzlesById = new Map([...allCrosswords, ...weeklyPuzzles].map(puzzle => [puzzle.id, puzzle]));
 const longestTitlesFirst = [...students.collections].sort((a, b) => b.badge.title.length - a.badge.title.length);
 const [apprenticeNature] = apprentices.collections;
 const allStarters = leagues.flatMap(league => league.starterIds);
@@ -235,7 +237,26 @@ function workshopScenarios(): Scenario[] {
   ];
 }
 
+const [firstWeekly, secondWeekly] = weeklyPuzzles;
+const lastWeekly = weeklyPuzzles[weeklyPuzzles.length - 1];
+const completeWeeklyArchiveDay = weeklyPuzzles.length * 7;
+const weeklyScenarios: Scenario[] = [
+  { title: 'День 1 · перший тиждень', destination: '/', completed: [], weeklyElapsedDays: 0 },
+  { title: 'День 7 · перший кросворд розпочато', destination: '/', completed: [], finalPuzzleId: firstWeekly.id, weeklyElapsedDays: 6 },
+  { title: 'День 8 · другий тиждень і прогрес в архіві', destination: '/', completed: [], finalPuzzleId: firstWeekly.id, weeklyElapsedDays: 7 },
+  { title: 'День 15 · перші два кросворди в архіві', destination: '/weekly/archive', completed: [firstWeekly.id], finalPuzzleId: secondWeekly.id, weeklyElapsedDays: 14 },
+  { title: `Тиждень ${weeklyPuzzles.length} · останній кросворд`, destination: '/', completed: [], weeklyElapsedDays: completeWeeklyArchiveDay - 7 },
+  {
+    title: `День ${completeWeeklyArchiveDay + 1} · усі ${weeklyPuzzles.length} кросворди в архіві`,
+    destination: '/weekly/archive',
+    completed: weeklyPuzzles.slice(0, -1).map(puzzle => puzzle.id),
+    finalPuzzleId: lastWeekly.id,
+    weeklyElapsedDays: completeWeeklyArchiveDay,
+  },
+];
+
 export const scenarioGroups: { title: string; scenarios: Scenario[] }[] = [
+  { title: weeklyPuzzleTitle, scenarios: weeklyScenarios },
   { title: workshopTitle, scenarios: workshopScenarios() },
   { title: 'Реклама й магазин', scenarios: advertisingScenarios },
   {
@@ -287,9 +308,10 @@ export const scenarioGroups: { title: string; scenarios: Scenario[] }[] = [
 ];
 
 export function createScenarioPreview(scenario: Scenario) {
-  const { title, anagramWords, mockNoAdsPurchased, previousAd } = scenario;
+  const { title, anagramWords, mockNoAdsPurchased, previousAd, weeklyElapsedDays } = scenario;
   return {
     title, progress: createScenarioProgress(scenario), anagramWords, mockNoAdsPurchased,
+    weeklyStartDay: weeklyElapsedDays === undefined ? undefined : localDay(new Date()) - weeklyElapsedDays,
     interstitialHistory: previousAd ? {
       lastShownAt: Date.now() - previousAd.minutesAgo * 60_000,
       completedAtLastShow: previousAd.completedAtLastShow,
