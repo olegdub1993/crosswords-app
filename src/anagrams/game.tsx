@@ -192,7 +192,7 @@ export function AnagramGame({ anagram, section, heading, onBack, onContinue, has
       primary={resultAction} dismissLabel={nextStep ? undefined : 'До сітки'} onClose={closeResult}>
       {rank ? <WorkshopRankCaption rank={rank} /> : showingStamp ? <Text style={styles.stampRewardName}>{section.collection.title}</Text> : <>
         <View style={styles.reward}><ChipIcon /><Text style={styles.rewardText}>+{formatChips(reward.chips)} до балансу</Text></View>
-        <FragmentReward count={reward.fragments} />
+        <FragmentReward fragments={reward.fragments} />
         <View style={styles.resultProgress}>
           <Text style={styles.resultProgressText}>У розділі пройдено {section.completed} із {section.total} сторінок</Text>
           <StampMeter completed={section.completed} total={section.total} />

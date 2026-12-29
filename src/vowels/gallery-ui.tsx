@@ -5,6 +5,7 @@ import { Pressable, StyleSheet, Text, useWindowDimensions, View, type LayoutChan
 import { AlbumPopup, SectionLockIcon, StampMeter } from '@/anagrams/album-ui';
 import { colors, common, tones } from '@/crossword/design';
 import { FragmentReward } from '@/crossword/monthly-art';
+import type { FragmentAwards } from '@/crossword/monthly';
 import { useReduceMotion, WorkshopRankArtwork, WorkshopRankCaption, workshopRankRewardTitle } from '@/crossword/puzzle-result';
 import type { WorkshopRank } from '@/crossword/word-workshop';
 
@@ -153,7 +154,7 @@ export function ExhibitPopup({ section, onClose, onOpenExhibition, workshopRank,
   onClose: () => void;
   onOpenExhibition?: () => void;
   workshopRank?: WorkshopRank;
-  fragments?: number;
+  fragments?: FragmentAwards;
 }) {
   const [showRank, setShowRank] = useState(false);
   const reduceMotion = useReduceMotion();
@@ -172,7 +173,7 @@ export function ExhibitPopup({ section, onClose, onOpenExhibition, workshopRank,
     primary={primary} dismissLabel={rank ? 'До сітки' : undefined} onClose={openRank ?? onClose}>
     {rank ? <WorkshopRankCaption rank={rank} /> : <>
       {onOpenExhibition && <Text style={styles.popupName}>{section.title}</Text>}
-      <FragmentReward count={fragments} />
+      <FragmentReward fragments={fragments} />
       {!section.earned && <>
         <Text style={styles.popupStatus}>Ще не здобуто</Text>
         <Text style={styles.popupRequirement}>Розв’яжи всі кросворди цього розділу, щоб здобути експонат.</Text>

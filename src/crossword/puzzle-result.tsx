@@ -266,7 +266,7 @@ export function PuzzleResult({ awards, continueLabel, reduceMotion, onClose, onC
               <ChipIcon />
               <Text style={styles.chipRewardText}>+{formatChips(awards.chips)} до балансу</Text>
             </View>}
-            <FragmentReward count={awards?.fragments} />
+            <FragmentReward fragments={awards?.fragments} />
           </View>}
           {showUnlockCard && unlockedLeagues.map(league => {
             const tone = tones[league.tone];

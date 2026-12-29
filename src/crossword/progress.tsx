@@ -8,7 +8,7 @@ import { claimChipReward, creditRewardedAd, recordSolvedDay, type ChipReward, ty
 import { resolveCursor } from './cursor';
 import { getHintOffer, prepareHint, type HintKind } from './hints';
 import { readInterstitialHistory, recordInterstitial, type InterstitialHistory } from './interstitial-policy';
-import { collectFragment, type IllustrationDays } from './monthly';
+import { collectIllustrations, type FragmentAwards, type IllustrationDays, type WelcomePicture } from './monthly';
 import { newPlayerProgress, readPlayerProgress, type PlayerProgress } from './player-progress';
 import { archivedPuzzles, earnedBadge, earnedMedal, emptyProgress, findSolvedWords, getLeaguesProgress, isPuzzleComplete, leagues, localDay, puzzles, type CollectionId, type EarnedBadge, type EarnedMedal, type League, type LeagueProgress, type PlayablePuzzle, type Progress, type SavedProgress } from './puzzles';
 import { loadAnagramWordCompletion, loadLegacyAnagramCompletion, loadProgress, saveProgress } from './storage';
@@ -18,14 +18,14 @@ import { getNewWorkshopRank, type WorkshopRank } from './word-workshop';
 export type PuzzleAwards = {
   points?: number;
   chips?: number;
-  fragments?: number;
+  fragments?: FragmentAwards;
   badge?: EarnedBadge;
   medal?: EarnedMedal;
   unlockedLeagues?: League[];
   workshopRank?: WorkshopRank;
 };
 
-export type AnagramWordResult = { chips: number; workshopRank?: WorkshopRank; fragments?: number };
+export type AnagramWordResult = { chips: number; workshopRank?: WorkshopRank; fragments?: FragmentAwards };
 
 type ProgressSession = { player: PlayerProgress; lastPlayed: number };
 type Preview = {
@@ -33,6 +33,7 @@ type Preview = {
   progress: SavedProgress;
   weeklyStartDay?: number;
   illustrationDays?: IllustrationDays;
+  welcome?: WelcomePicture;
   anagramWords?: AnagramWords;
   mockNoAdsPurchased?: boolean;
   interstitialHistory?: InterstitialHistory;
@@ -72,6 +73,7 @@ const ProgressContext = createContext<{
   setPreview: (scenario: Preview | null) => void;
   weeklyStartDay?: number;
   illustrationDays: IllustrationDays;
+  welcome?: WelcomePicture;
   drafts: PlayerProgress['drafts'];
   saveDraft: (id: string, wordId: string, tiles: number[]) => void;
   tutorials: PlayerProgress['tutorials'];
@@ -95,7 +97,7 @@ export function ProgressProvider({ children }: PropsWithChildren) {
   useEffect(() => {
     let active = true;
     const openedDay = localDay(new Date());
-    loadProgress().then(readPlayerProgress).then(async saved => {
+    loadProgress().then(raw => readPlayerProgress(raw, openedDay)).then(async saved => {
       const { anagramWords, anagramLoadFailed } = await restoreLegacyAnagramWords(
         saved.anagramWords, loadLegacyAnagramCompletion, loadAnagramWordCompletion,
       );
@@ -130,6 +132,7 @@ export function ProgressProvider({ children }: PropsWithChildren) {
         ...newPlayerProgress(scenario.progress),
         weeklyStartDay: scenario.weeklyStartDay ?? localDay(new Date()),
         illustrationDays: scenario.illustrationDays ?? {},
+        welcome: scenario.welcome,
         tutorials: { anagrams: true, vowels: true },
         anagramWords: scenario.anagramWords ?? {},
         mockNoAdsPurchased: scenario.mockNoAdsPurchased ?? false,
@@ -201,15 +204,15 @@ export function ProgressProvider({ children }: PropsWithChildren) {
     } else if (complete && 'leagueId' in puzzle) {
       chipWallet = recordSolvedDay(wallet, Date.now());
     }
-    const fragment = complete ? collectFragment(current.illustrationDays, new Date()) : undefined;
-    const nextPlayer = { ...current, progress: next, chipWallet, illustrationDays: fragment?.history ?? current.illustrationDays };
+    const fragment = complete ? collectIllustrations(current, new Date()) : undefined;
+    const nextPlayer = { ...current, progress: next, chipWallet, ...fragment?.progress };
     const workshopRank = complete ? getNewWorkshopRank(current, nextPlayer) : undefined;
     const requireSave = !!fragment || chips !== undefined || hintWallet !== undefined
       || (complete && exhibitByVowelPuzzle.has(puzzle.id)) || !!workshopRank;
     if (!persist(nextPlayer, requireSave)) return false;
 
     if (complete) {
-      if (!('leagueId' in puzzle)) return { chips, workshopRank, fragments: fragment?.count };
+      if (!('leagueId' in puzzle)) return { chips, workshopRank, fragments: fragment?.awards };
       const league = leagues.find(item => item.id === puzzle.leagueId);
       const collection = league?.collections.find(item => item.id === puzzle.collectionId);
       const badge = collection && !earnedBadge(collection, previous) ? earnedBadge(collection, next) : undefined;
@@ -218,7 +221,7 @@ export function ProgressProvider({ children }: PropsWithChildren) {
       const unlockedLeagues = getLeaguesProgress(next, current.retainedAccess)
         .filter((standing, index) => standing.unlocked && !previousLeagues[index].unlocked)
         .map(standing => standing.league);
-      return { badge, medal, points: puzzle.points, unlockedLeagues, workshopRank, fragments: fragment?.count };
+      return { badge, medal, points: puzzle.points, unlockedLeagues, workshopRank, fragments: fragment?.awards };
     }
   }
 
@@ -266,12 +269,11 @@ export function ProgressProvider({ children }: PropsWithChildren) {
     const nextWord = findPlayableAnagram(current.anagramWords, id, wordId)?.words.find(word => !result.solvedWords[id]?.includes(word.id));
     if (nextWord) drafts[id] = { wordId: nextWord.id, tiles: [], lastPlayed: ++(preview.current ?? live.current).lastPlayed };
     else delete drafts[id];
-    const fragment = nextWord ? undefined : collectFragment(current.illustrationDays, new Date());
-    const nextPlayer = { ...current, anagramWords: result.solvedWords, drafts, chipWallet,
-      illustrationDays: fragment?.history ?? current.illustrationDays };
+    const fragment = nextWord ? undefined : collectIllustrations(current, new Date());
+    const nextPlayer = { ...current, anagramWords: result.solvedWords, drafts, chipWallet, ...fragment?.progress };
     if (!persist(nextPlayer, true)) return false;
     const workshopRank = result.chips > 0 ? getNewWorkshopRank(current, nextPlayer) : undefined;
-    return { chips: result.chips, workshopRank, fragments: fragment?.count };
+    return { chips: result.chips, workshopRank, fragments: fragment?.awards };
   }
 
   function revealAnagramHint(id: string, wordId: string): AnagramHintResult {
@@ -350,7 +352,7 @@ export function ProgressProvider({ children }: PropsWithChildren) {
     ready, error: previewTitle === null && error, progress, leagueProgress, legacyBadges, totalPoints, chipWallet, claimChips, mockNoAdsPurchased, beginMockRewardedAd, tryShowMockInterstitial, buyMockNoAds,
     anagramWords: player.anagramWords, anagramHints: player.anagramHints, anagramLoadFailed: previewTitle === null && anagramLoadFailed,
     completeAnagramWord, revealAnagramHint,
-    weeklyStartDay: player.weeklyStartDay, illustrationDays: player.illustrationDays,
+    weeklyStartDay: player.weeklyStartDay, illustrationDays: player.illustrationDays, welcome: player.welcome,
     drafts: player.drafts, saveDraft, tutorials: player.tutorials, finishTutorial,
     previewTitle, setPreview, moveCursor, updateLetter, reveal,
   }}>{children}</ProgressContext.Provider>;

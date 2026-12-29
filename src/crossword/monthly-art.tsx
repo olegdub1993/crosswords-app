@@ -3,7 +3,7 @@ import { router } from 'expo-router';
 import { Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 
 import { common } from './design';
-import { fragmentCount, illustrationProgress } from './monthly';
+import { fragmentCount, illustrationProgress, welcomeDuration, welcomeGoal, welcomeProgress, type FragmentAwards } from './monthly';
 import { useProgress } from './progress';
 
 export const illustrations = [
@@ -21,17 +21,24 @@ export const illustrations = [
   { month: 'Грудень', title: 'Святкові вогні', source: require('../../assets/monthly/12.jpg') },
 ] as const;
 
+export const welcomeArt = { title: 'Перший політ', source: require('../../assets/monthly/welcome.jpg') };
+export type PictureId = number | 'welcome';
+const welcomeRows = [[2, 0, 4, 1, 3]];
+
 // Reveal the same scattered pieces on every screen, including after a restart.
 const order = [1, 3, 5, 8, 12, 13, 6, 9, 15, 17, 11, 14, 16, 7, 0, 18, 10, 2, 19, 4];
 const rows = Array.from({ length: 4 }, (_, row) =>
   Array.from({ length: 5 }, (_, col) => order.indexOf(row * 5 + col)));
 
 export function MonthlyPicture({ month, count = fragmentCount, small }: {
-  month: number; count?: number; small?: boolean;
+  month: PictureId; count?: number; small?: boolean;
 }) {
+  const welcome = month === 'welcome';
+  const art = welcome ? welcomeArt : illustrations[month];
+  const layout = welcome ? welcomeRows : rows;
   return <View aria-hidden style={styles.picture}>
-    {count > 0 && <Image source={illustrations[month].source} contentFit="cover" style={StyleSheet.absoluteFill} />}
-    {count < fragmentCount && rows.map((row, i) => <View key={i} style={styles.row}>
+    {count > 0 && <Image source={art.source} contentFit="cover" style={StyleSheet.absoluteFill} />}
+    {count < (welcome ? welcomeGoal : fragmentCount) && layout.map((row, i) => <View key={i} style={styles.row}>
       {row.map((index, j) => index < count ? <View key={index} style={styles.space} /> :
         <View key={index} style={[styles.piece, (i + j) % 2 === 1 && styles.alternate]}>
           <Text allowFontScaling={false} style={[styles.star, small && styles.smallStar]}>✦</Text>
@@ -41,37 +48,53 @@ export function MonthlyPicture({ month, count = fragmentCount, small }: {
 }
 
 export function MonthlyCard({ date, shelf = false }: { date: Date; shelf?: boolean }) {
-  const { illustrationDays } = useProgress();
-  const { count, complete, today } = illustrationProgress(illustrationDays, date);
+  const { illustrationDays, welcome } = useProgress();
+  const intro = welcomeProgress(welcome, date);
+  const monthly = illustrationProgress(illustrationDays, date);
   const compact = useWindowDimensions().width < 360;
   const month = date.getMonth();
-  const title = shelf ? 'Ілюстрації місяця' : 'Ілюстрація місяця';
-  const status = illustrations[month].month + ' · ' + (complete ? '✓ Зібрано' : count + ' із ' + fragmentCount + ' фрагментів');
-  const hint = complete ? 'Переглянути картину' : today ? '✓ Фрагмент дня відкрито' : 'Розв’яжи одну сітку сьогодні';
+  const showIntro = intro?.featured;
+  const waiting = intro?.pending && !showIntro;
+  const { count, complete, today } = showIntro ? intro : monthly;
+  const goal = showIntro ? welcomeGoal : fragmentCount;
+  const title = showIntro ? 'Вітальна ілюстрація' : shelf ? 'Ілюстрації місяця' : 'Ілюстрація місяця';
+  const progress = `${count} із ${goal} фрагментів`;
+  const status = waiting ? 'Старт наступного місяця'
+    : showIntro ? (complete ? '✓ ' + welcomeArt.title : progress)
+    : illustrations[month].month + ' · ' + (complete ? '✓ Зібрано' : progress);
+  const extra = showIntro && !intro.pending ? `${illustrations[month].month} · ${monthly.count} із ${fragmentCount}` : undefined;
+  const hint = waiting ? 'Збери 20 фрагментів за місяць' : complete ? 'Переглянути картину'
+    : showIntro ? `День ${intro.dayNumber} із ${welcomeDuration}${today ? ' · ✓ Зараховано' : ''}`
+    : today ? '✓ Фрагмент дня відкрито' : 'Розв’яжи одну сітку сьогодні';
   const thumb = <View style={[styles.thumb, shelf && styles.print, compact && styles.narrow]}>
-    <MonthlyPicture month={month} count={count} small />
+    <MonthlyPicture month={showIntro ? 'welcome' : month} count={count} small />
   </View>;
-  return <Pressable accessibilityRole="button" accessibilityLabel={[title, status, ...(shelf ? [] : [hint])].join('. ')}
+  return <Pressable accessibilityRole="button" accessibilityLabel={[title, status, !shelf && hint, extra].filter(Boolean).join('. ')}
     onPress={() => router.push({ pathname: '/achievements/illustrations', params: { from: shelf ? 'awards' : 'home' } })}
     style={({ pressed }) => [styles.card, shelf && styles.shelf, compact && styles.compact, pressed && common.pressed]}>
     {!shelf && thumb}
     <View style={styles.copy}>
       <Text style={[styles.title, compact && styles.shortTitle, shelf && styles.ivory]}>{title}</Text>
       <Text style={[styles.caption, shelf && styles.light]}>{status}</Text>
-      <View style={[styles.track, shelf && styles.dim]}>
-        <View style={[styles.fill, shelf && styles.gold, { width: `${count * 100 / fragmentCount}%` }]} />
-      </View>
+      {!waiting && <View style={[styles.track, shelf && styles.dim]}>
+        <View style={[styles.fill, shelf && styles.gold, { width: `${count * 100 / goal}%` }]} />
+      </View>}
       {!shelf && <Text style={styles.hint}>{hint}</Text>}
+      {extra && <Text style={[styles.caption, shelf && styles.light]}>{extra}</Text>}
     </View>
     {shelf && thumb}
     <Text aria-hidden style={[styles.arrow, shelf && styles.ivory]}>›</Text>
   </Pressable>;
 }
 
-export function FragmentReward({ count }: { count?: number }) {
-  if (!count) return null;
-  return <Text style={styles.reward}>{count === fragmentCount
-    ? '✓ Ілюстрацію місяця зібрано!' : `+1 фрагмент ілюстрації · ${count} із ${fragmentCount}`}</Text>;
+export function FragmentReward({ fragments }: { fragments?: FragmentAwards }) {
+  if (!fragments) return null;
+  const { monthly, welcome } = fragments;
+  const lines = [];
+  if (welcome) lines.push(welcome === welcomeGoal ? '✓ Вітальну ілюстрацію зібрано!' : `Вітальна ілюстрація · ${welcome} із ${welcomeGoal}`);
+  if (monthly) lines.push(monthly === fragmentCount ? '✓ Ілюстрацію місяця зібрано!'
+    : `${welcome ? 'Ілюстрація місяця' : '+1 фрагмент ілюстрації'} · ${monthly} із ${fragmentCount}`);
+  return <Text style={styles.reward}>{lines.join('\n')}</Text>;
 }
 
 const styles = StyleSheet.create({

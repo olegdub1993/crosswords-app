@@ -17,6 +17,7 @@ type Scenario = {
   finalPuzzleId?: string;
   weeklyElapsedDays?: number;
   illustration?: 'partial' | 'today' | 'final' | 'complete';
+  welcome?: 'first' | 'final' | 'earned';
   anagramWords?: AnagramWords;
   mockNoAdsPurchased?: boolean;
   previousAd?: { minutesAgo: number; completedAtLastShow: number };
@@ -263,6 +264,9 @@ export const scenarioGroups: { title: string; scenarios: Scenario[] }[] = [
     { title: 'Фрагмент дня вже відкрито', destination: '/achievements', completed: [], illustration: 'today' },
     { ...finishScenario('19 із 20 · одна літера до картини', [], students.puzzles[0].id), illustration: 'final' },
     { title: 'Усі 12 ілюстрацій', destination: '/achievements/illustrations', completed: [], illustration: 'complete' },
+    { title: 'Вітальна ілюстрація · день 1', destination: '/', completed: [], welcome: 'first' },
+    { ...finishScenario('Вітальна ілюстрація · останній фрагмент', [], students.puzzles[0].id), welcome: 'final' },
+    { title: 'Перший політ у колекції', destination: '/achievements/illustrations', completed: [], welcome: 'earned' },
   ] },
   { title: weeklyPuzzleTitle, scenarios: weeklyScenarios },
   { title: workshopTitle, scenarios: workshopScenarios() },
@@ -331,10 +335,14 @@ function previewIllustrations(stage: Scenario['illustration']): IllustrationDays
 
 export function createScenarioPreview(scenario: Scenario) {
   const { title, anagramWords, mockNoAdsPurchased, previousAd, weeklyElapsedDays } = scenario;
+  const today = localDay(new Date());
+  const startDay = today - (scenario.welcome === 'earned' ? 30 : scenario.welcome === 'final' ? 6 : 0);
+  const days = scenario.welcome === 'earned' ? [0, 1, 3, 5, 6] : scenario.welcome === 'final' ? [0, 1, 3, 5] : [];
   return {
     title, progress: createScenarioProgress(scenario), anagramWords, mockNoAdsPurchased,
+    welcome: scenario.welcome && { startDay, days: days.map(offset => startDay + offset) },
     illustrationDays: previewIllustrations(scenario.illustration),
-    weeklyStartDay: weeklyElapsedDays === undefined ? undefined : localDay(new Date()) - weeklyElapsedDays,
+    weeklyStartDay: weeklyElapsedDays === undefined ? undefined : today - weeklyElapsedDays,
     interstitialHistory: previousAd ? {
       lastShownAt: Date.now() - previousAd.minutesAgo * 60_000,
       completedAtLastShow: previousAd.completedAtLastShow,

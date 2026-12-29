@@ -3,10 +3,10 @@ import { readAnagramWords, readDrafts, type AnagramDrafts } from '@/anagrams/pro
 
 import { migrateChipWallet, newChipWallet, readChipWallet, type ChipWallet } from './chip-economy';
 import { readInterstitialHistory, type InterstitialHistory } from './interstitial-policy';
-import { readIllustrationDays, type IllustrationDays } from './monthly';
+import { readIllustrationDays, readWelcomePicture, type IllustrationDays, type WelcomePicture } from './monthly';
 import legacyStarterIds from './league-starters.json';
 import previousPoints from './previous-crossword-points.json';
-import { allCrosswords, collections, getLeaguesProgress, leagues, readSavedPuzzles, type CollectionId, type LeagueId, type SavedProgress } from './puzzles';
+import { allCrosswords, collections, getLeaguesProgress, leagues, localDay, readSavedPuzzles, type CollectionId, type LeagueId, type SavedProgress } from './puzzles';
 
 const legacyUnlockCount = 15;
 const historicalPoints: Readonly<Partial<Record<string, number>>> = previousPoints;
@@ -18,6 +18,7 @@ export type PlayerProgress = {
   version: 10;
   weeklyStartDay?: number;
   illustrationDays: IllustrationDays;
+  welcome?: WelcomePicture;
   drafts: AnagramDrafts;
   tutorials: { anagrams: boolean; vowels: boolean };
   anagramWords: AnagramWords;
@@ -78,8 +79,8 @@ function retainVersionSevenAccess(progress: SavedProgress, access: LeagueId[]) {
   return [...retained];
 }
 
-export function readPlayerProgress(raw: string | null): PlayerProgress {
-  if (!raw) return newPlayerProgress();
+export function readPlayerProgress(raw: string | null, openedDay = localDay(new Date())): PlayerProgress {
+  if (!raw) return { ...newPlayerProgress(), welcome: { startDay: openedDay, days: [] } };
   const document = JSON.parse(raw);
   const version = [2, 3, 4, 5, 6, 7, 8, 9, 10].includes(document?.version) ? document.version : 1;
   const saved = version === 1 ? document : document.progress;
@@ -110,5 +111,6 @@ export function readPlayerProgress(raw: string | null): PlayerProgress {
   const weeklyStartDay = Number.isSafeInteger(document?.weeklyStartDay) ? document.weeklyStartDay : undefined;
   const tutorials = { anagrams: document?.tutorials?.anagrams === true, vowels: document?.tutorials?.vowels === true };
   const illustrationDays = readIllustrationDays(document?.illustrationDays);
-  return { version: 10, weeklyStartDay, illustrationDays, tutorials, drafts: readDrafts(document?.drafts), progress, retainedAccess, retainedMedals, legacyBadges, chipWallet, anagramWords, anagramHints, mockNoAdsPurchased, interstitialHistory };
+  const welcome = readWelcomePicture(document?.welcome);
+  return { version: 10, weeklyStartDay, illustrationDays, welcome, tutorials, drafts: readDrafts(document?.drafts), progress, retainedAccess, retainedMedals, legacyBadges, chipWallet, anagramWords, anagramHints, mockNoAdsPurchased, interstitialHistory };
 }
