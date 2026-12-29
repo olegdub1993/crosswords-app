@@ -3,7 +3,7 @@ import type { Href } from 'expo-router';
 import { sectionUnlockPages, stampAlbums, stampSketchPages, type AnagramWords, type StampAlbum } from '@/anagrams/album';
 import type { Anagram } from '@/anagrams/data';
 import { galleryTitle, vowelExhibitions, type VowelExhibition } from '@/vowels/gallery-catalog';
-import { fragmentCount, monthKey, type IllustrationDays } from './monthly';
+import { fragmentCount, monthKey, welcomeTitle, type IllustrationDays } from './monthly';
 
 import { allCrosswords, findVowelPuzzle, leagues, localDay, puzzles, weeklyPuzzles, type League, type LeagueId, type SavedProgress } from './puzzles';
 
@@ -266,7 +266,7 @@ export const scenarioGroups: { title: string; scenarios: Scenario[] }[] = [
     { title: 'Усі 12 ілюстрацій', destination: '/achievements/illustrations', completed: [], illustration: 'complete' },
     { title: 'Вітальна ілюстрація · день 1', destination: '/', completed: [], welcome: 'first' },
     { ...finishScenario('Вітальна ілюстрація · останній фрагмент', [], students.puzzles[0].id), welcome: 'final' },
-    { title: 'Перший політ у колекції', destination: '/achievements/illustrations', completed: [], welcome: 'earned' },
+    { title: `«${welcomeTitle}» у колекції`, destination: '/achievements/illustrations', completed: [], welcome: 'earned' },
   ] },
   { title: weeklyPuzzleTitle, scenarios: weeklyScenarios },
   { title: workshopTitle, scenarios: workshopScenarios() },

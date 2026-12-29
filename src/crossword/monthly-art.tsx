@@ -3,7 +3,7 @@ import { router } from 'expo-router';
 import { Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 
 import { common } from './design';
-import { fragmentCount, illustrationProgress, welcomeDuration, welcomeGoal, welcomeProgress, type FragmentAwards } from './monthly';
+import { fragmentCount, illustrationProgress, welcomeDuration, welcomeGoal, welcomeProgress, welcomeTitle, type FragmentAwards } from './monthly';
 import { useProgress } from './progress';
 
 export const illustrations = [
@@ -21,7 +21,7 @@ export const illustrations = [
   { month: 'Грудень', title: 'Святкові вогні', source: require('../../assets/monthly/12.jpg') },
 ] as const;
 
-export const welcomeArt = { title: 'Перший політ', source: require('../../assets/monthly/welcome.jpg') };
+export const welcomeArt = { title: welcomeTitle, source: require('../../assets/monthly/welcome.jpg') };
 export type PictureId = number | 'welcome';
 const welcomeRows = [[2, 0, 4, 1, 3]];
 

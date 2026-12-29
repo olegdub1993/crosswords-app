@@ -1,6 +1,7 @@
 import { localDay } from './puzzles';
 
 export const fragmentCount = 20;
+export const welcomeTitle = 'На крилах слів';
 export const welcomeGoal = 5;
 export const welcomeDuration = 7;
 export type WelcomePicture = { startDay: number; days: readonly number[] };

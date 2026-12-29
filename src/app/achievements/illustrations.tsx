@@ -46,7 +46,7 @@ export default function IllustrationsScreen() {
       </View>
       <View style={styles.copy}>
         <Text accessibilityRole="header" style={styles.heading}>Вітальна ілюстрація</Text>
-        <Text style={styles.body}>{intro.complete ? '«Перший політ» тепер у твоїй колекції назавжди.'
+        <Text style={styles.body}>{intro.complete ? `«${welcomeArt.title}» тепер у твоїй колекції назавжди.`
           : 'Збери картину за 5 із перших 7 днів. Щодня перша розв’язана сітка в будь-якому режимі відкриває один фрагмент.'}</Text>
         {!intro.complete && <Text style={styles.event}>{intro.today ? '✓ Фрагмент за сьогодні відкрито.' : 'Розв’яжи сітку сьогодні, щоб відкрити фрагмент.'}</Text>}
       </View>
