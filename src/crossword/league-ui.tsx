@@ -60,6 +60,9 @@ export function LeagueCollections({ leagueId, collections, progress, locked, new
   leagueId: LeagueId; collections: LeagueCollection[]; progress: SavedProgress;
   locked: boolean; newThemes: ReadonlySet<CollectionId>;
 }) {
+  const { width } = useWindowDimensions();
+  const narrow = width <= 350;
+  const titleSize = narrow ? 14 : width <= 390 ? 15 : 18;
   const ordered = [...collections].sort((a, b) => Number(newThemes.has(b.id)) - Number(newThemes.has(a.id)));
   return <View style={styles.cards}>
     {ordered.map(collection => {
@@ -72,7 +75,7 @@ export function LeagueCollections({ leagueId, collections, progress, locked, new
       return <Pressable key={collection.id} accessibilityRole="button" accessibilityLabel={label}
         disabled={locked} accessibilityState={{ disabled: locked }}
         onPress={locked ? undefined : () => router.push({ pathname: '/collection/[id]', params: { id: collection.id, league: leagueId } })}
-        style={({ pressed }) => [styles.card, { backgroundColor: tone.paper }, pressed && common.pressed]}>
+        style={({ pressed }) => [styles.card, narrow && styles.narrowCard, { backgroundColor: tone.paper }, pressed && common.pressed]}>
         <View aria-hidden pointerEvents="none" style={styles.cardArt}>
           <View style={[styles.cardShape, { backgroundColor: tone.art }]} />
           <View style={[styles.cardTile, { backgroundColor: tone.detail }]}>
@@ -90,7 +93,7 @@ export function LeagueCollections({ leagueId, collections, progress, locked, new
             <Text aria-hidden style={styles.newThemeSpark}>✦</Text>
             <Text style={styles.newThemeText}>Нова тема</Text>
           </View>}
-          <Text style={[styles.cardTitle, { color: tone.dark }]}>{collection.title}</Text>
+          <Text style={[styles.cardTitle, { color: tone.dark, fontSize: titleSize }]}>{collection.title}</Text>
           <Text style={[styles.leagueDetail, { color: tone.dark }]}>{status}</Text>
           {!locked && <CardProgressBar completed={completed} total={collection.puzzles.length} tone={tone} />}
         </View>
@@ -126,11 +129,12 @@ const styles = StyleSheet.create({
   lockDescription: { color: colors.muted, fontSize: 14, lineHeight: 20, textAlign: 'center' },
   cards: { flexDirection: 'row', flexWrap: 'wrap', gap: 10 },
   card: { flexBasis: '47%', flexGrow: 1, maxWidth: '50%', minHeight: 113, borderRadius: 18, padding: 12, overflow: 'hidden' },
+  narrowCard: { paddingHorizontal: 8 },
   cardTop: { minHeight: 46, paddingRight: 41, paddingBottom: 5 },
   newTheme: { alignSelf: 'flex-start', flexDirection: 'row', alignItems: 'center', gap: 4, paddingHorizontal: 7, paddingVertical: 3, borderRadius: 7, backgroundColor: colors.primary },
   newThemeSpark: { color: colors.yellow, fontSize: 12, lineHeight: 14 },
   newThemeText: { color: colors.white, fontSize: 11, lineHeight: 14, fontWeight: '800' },
-  cardTitle: { fontSize: 18, fontWeight: '900', letterSpacing: -0.35 },
+  cardTitle: { fontWeight: '900', letterSpacing: -0.35 },
   cardArt: { position: 'absolute', right: 0, top: 0, width: 77, height: 66 },
   cardShape: { position: 'absolute', right: -12, top: -24, width: 81, height: 81, borderRadius: 28, transform: [{ rotate: '24deg' }] },
   cardTile: { position: 'absolute', right: 14, top: 10, width: 36, height: 36, borderRadius: 9, transform: [{ rotate: '12deg' }], alignItems: 'center', justifyContent: 'center' },
