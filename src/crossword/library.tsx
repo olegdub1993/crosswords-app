@@ -29,6 +29,7 @@ import { weeklyPuzzleTitle } from "./weekly";
 export function Library({ archive = false }: { archive?: boolean }) {
   const { width } = useWindowDimensions();
   const compactHeader = width < 400;
+  const narrowHeader = width <= 340;
   const compactHero = width <= 375;
   const { progress, error, ready, leagueProgress, totalPoints, previewTitle, weeklyStartDay } = useProgress();
   const { week, current: weeklyPuzzle, archived, date } = useWeeklySchedule(weeklyStartDay, !archive);
@@ -55,12 +56,13 @@ export function Library({ archive = false }: { archive?: boolean }) {
             />
           ) : (
             <View style={styles.brand}>
-              <Mark />
+              <Mark size={narrowHeader ? 32 : 38} />
               <Text
+                numberOfLines={1}
                 style={[
                   styles.brandText,
                   compactHeader && styles.compactBrandText,
-                  width <= 340 && styles.narrowBrandText,
+                  narrowHeader && styles.narrowBrandText,
                 ]}
               >
                 Кросвордик
@@ -91,9 +93,10 @@ export function Library({ archive = false }: { archive?: boolean }) {
                 pressed && common.pressed,
               ]}
             >
-              <Text style={styles.profileLabel}>Профіль</Text>
+              <Text numberOfLines={1} style={styles.profileLabel}>Профіль</Text>
               {ready && (
                 <Text
+                  numberOfLines={1}
                   style={[
                     styles.progressText,
                     styles.profileCount,
@@ -134,10 +137,11 @@ export function Library({ archive = false }: { archive?: boolean }) {
                 {weeklyPuzzleTitle}
               </Text>
               <Text style={styles.heroSubtitle}>
-                {weeklyPuzzle ? `${weeklyPuzzle.title} · ${won ? "Розв’язано" : weeklyPuzzle.difficulty.label}` : "Добірка завершилась"}
+                {weeklyPuzzle?.title ?? "Добірка завершилась"}
+                {won && " · Розв’язано"}
               </Text>
               {weeklyPuzzle && !won && (
-                <Text style={styles.heroSubtitle}>+{formatChips(weeklyPuzzle.chipReward)} за розв’язання</Text>
+                <Text style={styles.heroSubtitle}>+{formatChips(weeklyPuzzle.chipReward)}</Text>
               )}
               <Pressable
                 accessibilityRole="button"
@@ -323,13 +327,14 @@ const styles = StyleSheet.create({
   },
   header: {
     flexDirection: "row",
-    flexWrap: "wrap",
     alignItems: "center",
     justifyContent: "space-between",
+    gap: 8,
     minHeight: 44,
   },
-  brand: { flexDirection: "row", alignItems: "center", gap: 8 },
+  brand: { flexDirection: "row", alignItems: "center", gap: 8, flexShrink: 1, minWidth: 0 },
   brandText: {
+    flexShrink: 1,
     color: colors.ink,
     fontWeight: "900",
     fontSize: 27,
@@ -349,6 +354,7 @@ const styles = StyleSheet.create({
   progressStar: { color: colors.primary, fontSize: 16 },
   progressText: { color: colors.primaryDark, fontWeight: "900", fontSize: 13 },
   profileButton: {
+    maxWidth: "60%",
     minHeight: 44,
     borderRadius: 14,
     gap: 7,
@@ -357,6 +363,7 @@ const styles = StyleSheet.create({
   compactProfileButton: { gap: 3, paddingHorizontal: 5 },
   profileLabel: { color: colors.primary, fontWeight: "800", fontSize: 14 },
   profileCount: {
+    flexShrink: 1,
     borderRadius: 8,
     backgroundColor: colors.white,
     paddingHorizontal: 5,

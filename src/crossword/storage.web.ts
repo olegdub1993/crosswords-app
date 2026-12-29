@@ -1,31 +1,33 @@
-const key = 'peretyn-progress-v1';
+import { storageKey, storageNames } from './storage-keys';
+
+function readValue(name: string) {
+  return window.localStorage.getItem(storageKey(name));
+}
+
+function saveValue(name: string, value: string) {
+  window.localStorage.setItem(storageKey(name), value);
+}
 
 export async function loadProgress() {
-  return window.localStorage.getItem(key);
+  return readValue(storageNames.progress);
 }
 
 export function saveProgress(value: string) {
-  window.localStorage.setItem(key, value);
+  saveValue(storageNames.progress, value);
 }
 
-const profileKey = 'peretyn-profile-v1';
-
 export async function loadPlayerProfile() {
-  return window.localStorage.getItem(profileKey);
+  return readValue(storageNames.profile);
 }
 
 export function savePlayerProfile(value: string) {
-  window.localStorage.setItem(profileKey, value);
+  saveValue(storageNames.profile, value);
 }
 
 export async function loadLegacyAnagramCompletion(id: string) {
-  return window.localStorage.getItem(`peretyn-anagram-v1-${id}`) === id;
-}
-
-function anagramWordKey(levelId: string, wordId: string) {
-  return `peretyn-anagram-grid-v1-${levelId}-${wordId}`;
+  return readValue(storageNames.anagram(id)) === id;
 }
 
 export async function loadAnagramWordCompletion(levelId: string, wordId: string) {
-  return window.localStorage.getItem(anagramWordKey(levelId, wordId)) === wordId;
+  return readValue(storageNames.anagramWord(levelId, wordId)) === wordId;
 }
