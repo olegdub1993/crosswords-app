@@ -17,6 +17,8 @@ export default function ExhibitionScreen() {
   return <AlbumFrame backLabel="До галереї слів" onBack={() => router.dismissTo('/vowels')}>
     {exhibition && gallery ? <>
       <ExhibitionCover exhibition={exhibition} earned={gallery.earned} />
+      {gallery.earned < gallery.sections.length &&
+        <Text style={styles.description}>Збери всі експонати, щоб завершити виставку.</Text>}
       <View style={styles.progress} accessibilityRole="progressbar" accessibilityLabel="Розв’язано кросвордів"
         aria-valuemin={0} aria-valuenow={gallery.completed} aria-valuemax={gallery.total}>
         <Text style={styles.progressText}>Розв’язано {gallery.completed} із {gallery.total}</Text>
@@ -30,6 +32,7 @@ export default function ExhibitionScreen() {
 }
 
 const styles = StyleSheet.create({
+  description: { color: colors.muted, fontSize: 14, lineHeight: 19 },
   progress: { gap: 6, marginBottom: 2 },
   progressText: { color: colors.ink, fontSize: 15, fontWeight: '900' },
 });
