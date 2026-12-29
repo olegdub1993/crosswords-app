@@ -31,7 +31,7 @@ export function Library({ archive = false }: { archive?: boolean }) {
   const compactHeader = width < 400;
   const narrowHeader = width <= 340;
   const compactHero = width <= 375;
-  const { progress, error, ready, leagueProgress, totalPoints, previewTitle, weeklyStartDay } = useProgress();
+  const { progress, error, ready, leagueProgress, totalPoints, weeklyStartDay } = useProgress();
   const { week, current: weeklyPuzzle, archived, date } = useWeeklySchedule(weeklyStartDay, !archive);
   const savedWeekly = weeklyPuzzle && progress[weeklyPuzzle.id];
   const won = weeklyPuzzle && isPuzzleComplete(weeklyPuzzle, savedWeekly);
@@ -109,21 +109,6 @@ export function Library({ archive = false }: { archive?: boolean }) {
             </Pressable>
           )}
         </View>
-        {__DEV__ && !archive && (
-          <Pressable
-            accessibilityRole="button"
-            onPress={() => router.push("/scenarios")}
-            style={({ pressed }) => [
-              styles.progressChip,
-              styles.scenarioButton,
-              pressed && common.pressed,
-            ]}
-          >
-            <Text style={styles.profileLabel}>
-              Сценарії{previewTitle ? ` · ${previewTitle}` : ""}
-            </Text>
-          </Pressable>
-        )}
         {!archive && ready && (
           <View style={[styles.hero, compactHero && styles.compactHero]}>
             <HeroArt compact={compactHero} />
@@ -371,7 +356,6 @@ const styles = StyleSheet.create({
     fontSize: 12,
   },
   compactProfileCount: { fontSize: 11 },
-  scenarioButton: { alignSelf: "flex-start", minHeight: 44 },
   intro: { gap: 2, marginTop: 2, marginBottom: 1 },
   heading: {
     color: colors.ink,

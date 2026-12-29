@@ -44,7 +44,7 @@ export default function ProfileScreen() {
 }
 
 function PlayerOverview() {
-  const { chipWallet, totalPoints } = useProgress();
+  const { chipWallet, totalPoints, previewTitle } = useProgress();
   const { current, totalEarned, anagramLoadFailed } = useAchievementSummary();
   const [now, setNow] = useState(Date.now);
   const days = streakRewardProgress(chipWallet, now);
@@ -73,6 +73,15 @@ function PlayerOverview() {
         <Shortcut id="shop" detail="Фішки за відео" />
       </View>
     </View>
+    {__DEV__ && (
+      <Pressable
+        accessibilityRole="button"
+        onPress={() => router.push('/scenarios')}
+        style={({ pressed }) => [styles.scenarioButton, pressed && common.pressed]}
+      >
+        <Text style={styles.scenarioLabel}>Сценарії{previewTitle ? ` · ${previewTitle}` : ''}</Text>
+      </Pressable>
+    )}
     {anagramLoadFailed && <Text accessibilityRole="alert" style={styles.error}>Частину прогресу анаграм не вдалося відновити.</Text>}
   </>;
 }
@@ -119,5 +128,15 @@ const styles = StyleSheet.create({
   name: { fontSize: 17, fontWeight: '900', letterSpacing: -0.4 },
   compactName: { fontSize: 15 },
   detail: { fontSize: 12, fontWeight: '700' },
+  scenarioButton: {
+    alignSelf: 'flex-start',
+    justifyContent: 'center',
+    minHeight: 44,
+    backgroundColor: colors.primarySoft,
+    paddingHorizontal: 12,
+    paddingVertical: 7,
+    borderRadius: 20,
+  },
+  scenarioLabel: { color: colors.primary, fontWeight: '800', fontSize: 14 },
   error: { color: '#9A303E', fontSize: 13 },
 });

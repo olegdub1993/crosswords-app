@@ -11,7 +11,7 @@ export default function ScenariosScreen() {
   return <Frame>
     <ScrollView contentContainerStyle={styles.content}>
       <View style={styles.header}>
-        <IconButton label="Назад" icon="‹" onPress={() => router.dismissTo('/')} />
+        <IconButton label="Назад" icon="‹" onPress={() => router.dismissTo('/profile')} />
         <Text accessibilityRole="header" style={styles.title}>Сценарії</Text>
       </View>
       <Text style={styles.description}>
