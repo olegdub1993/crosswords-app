@@ -4,9 +4,6 @@ import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-nati
 import { findStampSection, isAnagramComplete, stampSketchPages, type AlbumSection, type AnagramWords } from '@/anagrams/album';
 import { AlbumFrame, AnagramMiniGrid, SectionLockIcon, SectionLockNotice, Stamp, StampMeter, stampColors } from '@/anagrams/album-ui';
 import { anagramGridSize } from '@/anagrams/data';
-import { anagramChipReward } from '@/anagrams/progress';
-import { formatChips } from '@/crossword/chip-economy';
-import { ChipIcon } from '@/crossword/chip-wallet';
 import { colors, common } from '@/crossword/design';
 import { useProgress } from '@/crossword/progress';
 
@@ -52,13 +49,6 @@ function SectionContent({ section, anagramWords }: { section: AlbumSection; anag
       {lock && <SectionLockNotice section={collection} lock={lock} embedded />}
     </View>
     {!lock && !earned && <Text style={styles.description}>Розв’яжи всі анаграми розділу, щоб здобути його марку.</Text>}
-    {!lock && <View style={styles.reward}>
-      <ChipIcon />
-      <View style={styles.rowCopy}>
-        <Text style={styles.rewardTitle}>+{formatChips(anagramChipReward)} за перше проходження</Text>
-        <Text style={styles.rewardText}>Фішки можна витрачати на підказки в кросвордах.</Text>
-      </View>
-    </View>}
     <View style={styles.list}>
       {collection.puzzles.map((anagram, index) => {
         const solved = isAnagramComplete(anagram, anagramWords);
@@ -95,9 +85,6 @@ const styles = StyleSheet.create({
   title: { color: stampColors.forest, fontSize: 28, fontWeight: '900', letterSpacing: -0.7 },
   progressText: { color: stampColors.forest, fontSize: 13, fontWeight: '800' },
   description: { color: colors.muted, fontSize: 14, lineHeight: 19 },
-  reward: { flexDirection: 'row', alignItems: 'center', gap: 10, padding: 10, borderRadius: 12, borderWidth: 1, borderColor: '#EFDBAB', backgroundColor: '#FFF2CA' },
-  rewardTitle: { fontSize: 13, color: '#60411F', fontWeight: '800' },
-  rewardText: { fontSize: 11, color: '#66513A', fontWeight: '600' },
   list: { gap: 6 },
   row: { minHeight: 52, flexDirection: 'row', alignItems: 'center', gap: 9, paddingHorizontal: 8, paddingVertical: 5, borderWidth: 1, borderRadius: 10, borderColor: colors.border, backgroundColor: colors.white },
   rowCopy: { flex: 1, gap: 3 },
