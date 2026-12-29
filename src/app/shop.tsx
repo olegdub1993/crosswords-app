@@ -48,9 +48,9 @@ export default function ShopScreen() {
       setDialogError('Не вдалося зберегти нагороду. Спробуй зарахувати її ще раз.');
       return;
     }
-    closeAd();
+    setDialogError('');
     setMessage(result === 'claimed' ? 'До балансу додано ' + formatChips(rewardedAdChips) + '.' : 'Нагорода недоступна.');
-  }, [closeAd]);
+  }, []);
 
   useEffect(() => {
     if (dialog !== 'ad') return;
@@ -112,7 +112,7 @@ export default function ShopScreen() {
           <Text style={styles.watchText}>Переглянути рекламу</Text>
         </Pressable>
       </WalletCard>
-      {!!message && <Text accessibilityLiveRegion="polite" style={styles.feedback}>{message}</Text>}
+      {dialog !== 'ad' && !!message && <Text accessibilityLiveRegion="polite" style={styles.feedback}>{message}</Text>}
 
       <View style={[styles.offer, compact && styles.compactOffer]}>
         <View style={styles.offerHeader}>
@@ -136,10 +136,13 @@ export default function ShopScreen() {
     </ScrollView>
 
     {dialog === 'ad' && <Modal animationType="fade" presentationStyle="fullScreen"
-      statusBarTranslucent navigationBarTranslucent onRequestClose={closeAd}>
-      <MockAdScreen onClose={closeAd}>
-        <Text style={styles.adReward}>{rewardLabel} за повний перегляд</Text>
-        {seconds > 0 && <Text style={styles.countdown}>До нагороди · {seconds} с</Text>}
+      statusBarTranslucent navigationBarTranslucent onRequestClose={() => {
+        if (seconds === 0) closeAd();
+      }}>
+      <MockAdScreen onClose={closeAd} closeIn={seconds}>
+        <Text accessibilityLiveRegion="polite" style={styles.adReward}>
+          {message || rewardLabel + ' за повний перегляд'}
+        </Text>
         {!!dialogError && <>
           <Text accessibilityRole="alert" style={styles.adError}>{dialogError}</Text>
           <Pressable accessibilityRole="button" onPress={claimAd}
@@ -203,7 +206,6 @@ const styles = StyleSheet.create({
   dialog: { width: '100%', maxWidth: 388, borderRadius: 23, backgroundColor: colors.background, overflow: 'hidden' },
   dialogContent: { padding: 16, gap: 12 },
   adReward: { color: colors.yellow, marginTop: 7, fontSize: 15, fontWeight: '800' },
-  countdown: { color: colors.white, marginTop: 5, fontSize: 14, fontWeight: '700', fontVariant: ['tabular-nums'] },
   adError: { color: colors.white, marginVertical: 10, fontSize: 14 },
   error: { fontSize: 13, color: '#9A303E' },
 });
