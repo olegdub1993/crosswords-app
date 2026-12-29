@@ -3,6 +3,7 @@ import type { Href } from 'expo-router';
 import { sectionUnlockPages, stampAlbums, stampSketchPages, type AnagramWords, type StampAlbum } from '@/anagrams/album';
 import type { Anagram } from '@/anagrams/data';
 import { galleryTitle, vowelExhibitions, type VowelExhibition } from '@/vowels/gallery-catalog';
+import { fragmentCount, monthKey, type IllustrationDays } from './monthly';
 
 import { allCrosswords, findVowelPuzzle, leagues, localDay, puzzles, weeklyPuzzles, type League, type LeagueId, type SavedProgress } from './puzzles';
 
@@ -15,6 +16,7 @@ type Scenario = {
   completed: readonly string[];
   finalPuzzleId?: string;
   weeklyElapsedDays?: number;
+  illustration?: 'partial' | 'today' | 'final' | 'complete';
   anagramWords?: AnagramWords;
   mockNoAdsPurchased?: boolean;
   previousAd?: { minutesAgo: number; completedAtLastShow: number };
@@ -256,6 +258,12 @@ const weeklyScenarios: Scenario[] = [
 ];
 
 export const scenarioGroups: { title: string; scenarios: Scenario[] }[] = [
+  { title: 'Таємна ілюстрація місяця', scenarios: [
+    { title: '12 із 20 · до гри', destination: '/', completed: [], illustration: 'partial' },
+    { title: 'Фрагмент дня вже відкрито', destination: '/achievements', completed: [], illustration: 'today' },
+    { ...finishScenario('19 із 20 · одна літера до картини', [], students.puzzles[0].id), illustration: 'final' },
+    { title: 'Усі 12 ілюстрацій', destination: '/achievements/illustrations', completed: [], illustration: 'complete' },
+  ] },
   { title: weeklyPuzzleTitle, scenarios: weeklyScenarios },
   { title: workshopTitle, scenarios: workshopScenarios() },
   { title: 'Реклама й магазин', scenarios: advertisingScenarios },
@@ -307,10 +315,25 @@ export const scenarioGroups: { title: string; scenarios: Scenario[] }[] = [
   },
 ];
 
+function previewIllustrations(stage: Scenario['illustration']): IllustrationDays {
+  if (!stage) return {};
+  const date = new Date();
+  const history: IllustrationDays = {};
+  const days = Array.from({ length: fragmentCount }, (_, i) => i + 1);
+  for (let i = 1; i <= (stage === 'complete' ? 11 : 2); i++) {
+    history[monthKey(new Date(date.getFullYear(), date.getMonth() - i, 1))] = days;
+  }
+  const previous = days.filter(day => day !== date.getDate());
+  history[monthKey(date)] = stage === 'complete' ? days : stage === 'final' ? previous.slice(0, fragmentCount - 1)
+    : stage === 'today' ? [...previous.slice(0, 12), date.getDate()] : previous.slice(0, 12);
+  return history;
+}
+
 export function createScenarioPreview(scenario: Scenario) {
   const { title, anagramWords, mockNoAdsPurchased, previousAd, weeklyElapsedDays } = scenario;
   return {
     title, progress: createScenarioProgress(scenario), anagramWords, mockNoAdsPurchased,
+    illustrationDays: previewIllustrations(scenario.illustration),
     weeklyStartDay: weeklyElapsedDays === undefined ? undefined : localDay(new Date()) - weeklyElapsedDays,
     interstitialHistory: previousAd ? {
       lastShownAt: Date.now() - previousAd.minutesAgo * 60_000,

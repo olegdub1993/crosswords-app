@@ -2,6 +2,7 @@ import { type ReactNode, useRef, useState } from 'react';
 import { Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 
 import { ModeTutorial } from '@/crossword/mode-tutorial';
+import { FragmentReward } from '@/crossword/monthly-art';
 import { ChipOptions } from '@/crossword/chip-options';
 import { formatChips } from '@/crossword/chip-economy';
 import { ChipIcon } from '@/crossword/chip-wallet';
@@ -191,6 +192,7 @@ export function AnagramGame({ anagram, section, heading, onBack, onContinue, has
       primary={resultAction} dismissLabel={nextStep ? undefined : 'До сітки'} onClose={closeResult}>
       {rank ? <WorkshopRankCaption rank={rank} /> : showingStamp ? <Text style={styles.stampRewardName}>{section.collection.title}</Text> : <>
         <View style={styles.reward}><ChipIcon /><Text style={styles.rewardText}>+{formatChips(reward.chips)} до балансу</Text></View>
+        <FragmentReward count={reward.fragments} />
         <View style={styles.resultProgress}>
           <Text style={styles.resultProgressText}>У розділі пройдено {section.completed} із {section.total} сторінок</Text>
           <StampMeter completed={section.completed} total={section.total} />

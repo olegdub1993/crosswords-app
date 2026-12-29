@@ -6,6 +6,11 @@ import { localDay } from './puzzles';
 import { getWeeklySchedule } from './weekly';
 
 export function useWeeklySchedule(startDay?: number, enabled = true) {
+  const date = useLocalDate(enabled);
+  return { ...getWeeklySchedule(startDay ?? localDay(date), date), date };
+}
+
+export function useLocalDate(enabled = true) {
   const [date, setDate] = useState(() => new Date());
 
   useFocusEffect(useCallback(() => {
@@ -28,5 +33,5 @@ export function useWeeklySchedule(startDay?: number, enabled = true) {
     };
   }, [enabled]));
 
-  return getWeeklySchedule(startDay ?? localDay(date), date);
+  return date;
 }

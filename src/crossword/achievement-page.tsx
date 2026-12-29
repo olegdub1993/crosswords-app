@@ -5,14 +5,16 @@ import { ActivityIndicator, ScrollView, StyleSheet, Text, View, useWindowDimensi
 import { colors, Frame, IconButton } from './design';
 import { useProgress } from './progress';
 
-export function AchievementPage({ title, overview = false, children }: PropsWithChildren<{ title: string; overview?: boolean }>) {
+export function AchievementPage({ title, overview = false, fromHome = false, children }: PropsWithChildren<{
+  title: string; overview?: boolean; fromHome?: boolean;
+}>) {
   const { ready, error } = useProgress();
   const { width } = useWindowDimensions();
   return <Frame>
     <ScrollView contentContainerStyle={styles.content}>
       <View style={styles.header}>
-        <IconButton label={overview ? 'До профілю' : 'До досягнень'} icon="‹"
-          onPress={() => router.dismissTo(overview ? '/profile' : '/achievements')} />
+        <IconButton label={fromHome ? 'На головну' : overview ? 'До профілю' : 'До досягнень'} icon="‹"
+          onPress={() => router.dismissTo(fromHome ? '/' : overview ? '/profile' : '/achievements')} />
         <Text accessibilityRole="header" style={[styles.title, !overview && styles.category, width < 350 && styles.compact]}>
           {title}
         </Text>

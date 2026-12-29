@@ -11,7 +11,6 @@ import { HintMenu, type HintDialog } from './hint-menu';
 import { getRevealableCells, type HintKind } from './hints';
 import { type PuzzleAwards, useProgress } from './progress';
 import { PuzzleResult, useReduceMotion } from './puzzle-result';
-import type { WorkshopRank } from './word-workshop';
 import { cellKey, emptyProgress, formatLetterCount, isLetter, isPuzzleComplete, keyboard, type Cell, type Collection, type League, type Puzzle, type VowelPuzzle, vowelModeTitle, vowelPuzzles, type WeeklyPuzzle, type Word } from './puzzles';
 
 const boardPadding = 8;
@@ -35,7 +34,7 @@ type PuzzleGameProps =
     title: string;
     puzzles: readonly VowelPuzzle[];
     onBack: () => void;
-    renderReward?: (onClose: () => void, workshopRank?: WorkshopRank) => ReactNode;
+    renderReward?: (onClose: () => void, awards?: PuzzleAwards) => ReactNode;
   } };
 
 export function PuzzleGame({ puzzle, collection, league, exhibit, weekly }: PuzzleGameProps) {
@@ -343,7 +342,7 @@ export function PuzzleGame({ puzzle, collection, league, exhibit, weekly }: Puzz
         </View>)}
       </View>
     </View>}
-    {won && showResult && (exhibit?.renderReward?.(() => setShowResult(false), awards?.workshopRank) ?? <PuzzleResult awards={awards} reduceMotion={reduceMotion}
+    {won && showResult && (exhibit?.renderReward?.(() => setShowResult(false), awards) ?? <PuzzleResult awards={awards} reduceMotion={reduceMotion}
       continueLabel={weekly?.backLabel ?? (nextPuzzle ? 'Наступний кросворд →' : collection ? 'До колекції →' : exhibit ? 'До експоната →' : 'До кросвордів →')}
       onClose={() => setShowResult(false)} onContinue={continuePlaying}
       onTryShowAd={league && nextPuzzle ? tryShowMockInterstitial : undefined}

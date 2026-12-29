@@ -19,6 +19,7 @@ import { vowelExhibitions } from "@/vowels/gallery-catalog";
 import { formatChips } from "./chip-economy";
 import { colors, common, Frame, IconButton, Mark, tones } from "./design";
 import { LeagueRow } from "./league-ui";
+import { MonthlyCard } from "./monthly-art";
 import { useProgress } from "./progress";
 import { formatPuzzleProgress } from "./puzzle-collections";
 import { hasStarted, isPuzzleComplete, puzzles, vowelModeTitle } from "./puzzles";
@@ -30,7 +31,7 @@ export function Library({ archive = false }: { archive?: boolean }) {
   const compactHeader = width < 400;
   const compactHero = width <= 375;
   const { progress, error, ready, leagueProgress, totalPoints, previewTitle, weeklyStartDay } = useProgress();
-  const { week, current: weeklyPuzzle, archived } = useWeeklySchedule(weeklyStartDay, !archive);
+  const { week, current: weeklyPuzzle, archived, date } = useWeeklySchedule(weeklyStartDay, !archive);
   const savedWeekly = weeklyPuzzle && progress[weeklyPuzzle.id];
   const won = weeklyPuzzle && isPuzzleComplete(weeklyPuzzle, savedWeekly);
   const played = hasStarted(savedWeekly);
@@ -158,6 +159,7 @@ export function Library({ archive = false }: { archive?: boolean }) {
             </View>
           </View>
         )}
+        {!archive && ready && <MonthlyCard date={date} />}
         {error && (
           <Text accessibilityRole="alert" style={styles.error}>
             На цьому пристрої не вдалося зберегти або відновити прогрес.

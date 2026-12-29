@@ -6,7 +6,9 @@ import { allStampCollections } from '@/anagrams/album';
 import { AchievementPage } from '@/crossword/achievement-page';
 import { badgeCount, exhibitCount, useAchievementSummary } from '@/crossword/achievement-summary';
 import { BadgeArtwork, colors, common, MedalIcon } from '@/crossword/design';
+import { MonthlyCard } from '@/crossword/monthly-art';
 import { leagues } from '@/crossword/puzzles';
+import { useLocalDate } from '@/crossword/use-weekly-schedule';
 import { workshopRanks, workshopTitle } from '@/crossword/word-workshop';
 import { RankIcon } from '@/crossword/word-workshop-card';
 
@@ -26,6 +28,7 @@ export default function AchievementsScreen() {
 }
 
 function Showcase() {
+  const date = useLocalDate();
   const { current, earned, medals, badges, stamps, exhibits, anagramLoadFailed } = useAchievementSummary();
   const { width } = useWindowDimensions();
   const compact = width < 350;
@@ -53,6 +56,7 @@ function Showcase() {
     {anagramLoadFailed && <Text accessibilityRole="alert" style={styles.error}>Частину прогресу анаграм не вдалося відновити.</Text>}
     <View style={styles.group}>
       <Text accessibilityRole="header" style={styles.heading}>Мої колекції</Text>
+      <MonthlyCard date={date} shelf />
       <View style={styles.row}>
         <CollectionTile category="medals" earned={medals} total={leagues.length} />
         <CollectionTile category="badges" earned={badges} total={badgeCount} />

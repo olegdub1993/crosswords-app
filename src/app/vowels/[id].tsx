@@ -32,7 +32,7 @@ export default function VowelPuzzleScreen() {
 
     return <PuzzleGame key={puzzle.id} puzzle={puzzle} exhibit={{
       title: section.title, puzzles: section.puzzles, onBack: backToExhibit,
-      renderReward: section.earned ? (onClose, workshopRank) => <ExhibitPopup section={section} onClose={onClose} workshopRank={workshopRank}
+      renderReward: section.earned ? (onClose, awards) => <ExhibitPopup section={section} onClose={onClose} workshopRank={awards?.workshopRank} fragments={awards?.fragments}
         onOpenExhibition={() => router.dismissTo({ pathname: '/vowels/exhibition/[id]', params: { id: exhibition.id } })} /> : undefined,
     }} />;
   }

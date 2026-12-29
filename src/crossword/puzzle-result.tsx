@@ -6,6 +6,7 @@ import { formatChips } from './chip-economy';
 import { ChipIcon } from './chip-wallet';
 import { BadgeArtwork, badgeTiers, colors, common, MedalIcon, tones } from './design';
 import { MockInterstitial, mockInterstitialDuration } from './mock-interstitial';
+import { FragmentReward } from './monthly-art';
 import type { PuzzleAwards } from './progress';
 import type { LeagueId } from './puzzles';
 import { RankIcon } from './word-workshop-card';
@@ -265,6 +266,7 @@ export function PuzzleResult({ awards, continueLabel, reduceMotion, onClose, onC
               <ChipIcon />
               <Text style={styles.chipRewardText}>+{formatChips(awards.chips)} до балансу</Text>
             </View>}
+            <FragmentReward count={awards?.fragments} />
           </View>}
           {showUnlockCard && unlockedLeagues.map(league => {
             const tone = tones[league.tone];
