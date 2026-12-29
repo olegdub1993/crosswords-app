@@ -17,7 +17,6 @@ const boardPadding = 8;
 const cellGap = 3;
 const screenBottomPadding = 15;
 const boardInset = 2 * boardPadding - cellGap;
-const minOverviewCellSize = 24;
 const pulseRise = 95;
 const pulseFall = 165;
 const pulseStep = 28;
@@ -69,11 +68,7 @@ export function PuzzleGame({ puzzle, collection, league, exhibit, weekly }: Puzz
   const teach = !classicClues && !won && !tutorials.vowels;
   const compact = height < 740;
   const viewportWidth = Math.min(width, 520) - 28;
-  const widthCellSize = Math.min(48, Math.floor((viewportWidth - boardInset) / puzzle.cols));
-  const heightCellSize = viewportHeight && boardTop
-    ? Math.floor((viewportHeight - boardTop - screenBottomPadding - boardInset) / puzzle.rows)
-    : widthCellSize;
-  const cellSize = Math.min(widthCellSize, Math.max(minOverviewCellSize, heightCellSize));
+  const cellSize = Math.min(48, Math.floor((viewportWidth - boardInset) / puzzle.cols));
   const letterCount = formatLetterCount(activeWord.cells.length);
 
   useEffect(() => () => stopPulse.current?.(), []);
@@ -285,7 +280,7 @@ export function PuzzleGame({ puzzle, collection, league, exhibit, weekly }: Puzz
         <IconButton label="Назад" icon="‹" onPress={goBack} />
         <View style={styles.headerText}>
           <Text accessibilityRole="header" numberOfLines={1} style={styles.title}>{puzzle.title}</Text>
-          <Text style={styles.category}>{'category' in puzzle && league ? `${puzzle.category} · ${league.title}` : weekly ? 'Кросворд тижня' : exhibit?.title ?? vowelModeTitle}</Text>
+          {!league && <Text style={styles.category}>{weekly ? 'Кросворд тижня' : exhibit?.title ?? vowelModeTitle}</Text>}
         </View>
         {!won && <Pressable accessibilityRole="button" accessibilityLabel={formatChips(chipWallet.balance)}
           onPress={() => setHintDialog('wallet')} style={({ pressed }) => [styles.balanceButton, pressed && common.pressed]}>
