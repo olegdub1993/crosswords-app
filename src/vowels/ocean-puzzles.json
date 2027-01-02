@@ -116,8 +116,8 @@
     ]},
     {"size":7,"entries":[
       {"answer":"РОЗЛОМ","row":3,"col":0,"direction":"across"},
-      {"answer":"КОМОК","row":0,"col":1,"direction":"down"},
-      {"answer":"ГОРБИЛЬ","row":1,"col":0,"direction":"across"},
+      {"answer":"МОЛОТ","row":0,"col":1,"direction":"down"},
+      {"answer":"ГОРБАНЬ","row":1,"col":0,"direction":"across"},
       {"answer":"БІЛУГА","row":1,"col":3,"direction":"down"},
       {"answer":"ПАЗУР","row":6,"col":2,"direction":"across"}
     ]},
@@ -188,7 +188,7 @@
       {"answer":"ПІЩИНА","row":3,"col":1,"direction":"across"},
       {"answer":"РАПАН","row":2,"col":6,"direction":"down"},
       {"answer":"КОЛІР","row":0,"col":2,"direction":"down"},
-      {"answer":"КРОМКА","row":1,"col":0,"direction":"across"},
+      {"answer":"КРАЙ","row":5,"col":4,"direction":"across"},
       {"answer":"КРИШКА","row":1,"col":4,"direction":"down"},
       {"answer":"ГЛИНА","row":6,"col":0,"direction":"across"}
     ]},
@@ -311,11 +311,11 @@
     {"size":9,"entries":[
       {"answer":"КОНИК","row":4,"col":2,"direction":"across"},
       {"answer":"УЛОГОВИНА","row":0,"col":3,"direction":"down"},
-      {"answer":"ЛИЧИНКА","row":1,"col":5,"direction":"down"},
-      {"answer":"ІКРИНКА","row":6,"col":0,"direction":"across"},
-      {"answer":"ПОЛИСК","row":2,"col":2,"direction":"across"},
-      {"answer":"СТАЯ","row":8,"col":1,"direction":"across"},
-      {"answer":"ВОДОТІК","row":1,"col":0,"direction":"down"}
+      {"answer":"ЛИЧИНКА","row":6,"col":0,"direction":"across"},
+      {"answer":"ІКРИНКА","row":1,"col":8,"direction":"down"},
+      {"answer":"ПОЛИСК","row":1,"col":5,"direction":"down"},
+      {"answer":"ЗГРАЯ","row":8,"col":0,"direction":"across"},
+      {"answer":"ВОДОТІК","row":2,"col":2,"direction":"across"}
     ]},
     {"size":9,"entries":[
       {"answer":"ЗОСТЕРА","row":4,"col":1,"direction":"across"},
@@ -390,13 +390,13 @@
       {"answer":"СТЕБЛО","row":0,"col":2,"direction":"across"}
     ]},
     {"size":9,"entries":[
-      {"answer":"ЛАМІНАРІЯ","row":4,"col":0,"direction":"across"},
-      {"answer":"ХИТАННЯ","row":1,"col":1,"direction":"down"},
-      {"answer":"ЗАЧІПКА","row":1,"col":7,"direction":"down"},
-      {"answer":"РЯСКА","row":0,"col":5,"direction":"down"},
-      {"answer":"СТАЯ","row":2,"col":5,"direction":"across"},
-      {"answer":"МІКРОБ","row":3,"col":3,"direction":"down"},
-      {"answer":"РАЧОК","row":6,"col":3,"direction":"across"}
+      {"answer":"ЛАМІНАРІЯ","row":6,"col":0,"direction":"across"},
+      {"answer":"ХИТАННЯ","row":8,"col":0,"direction":"across"},
+      {"answer":"ЗАЧІПКА","row":0,"col":1,"direction":"down"},
+      {"answer":"РЯСКА","row":0,"col":4,"direction":"across"},
+      {"answer":"ЗГРАЯ","row":4,"col":6,"direction":"down"},
+      {"answer":"МІКРОБ","row":3,"col":0,"direction":"across"},
+      {"answer":"РАЧОК","row":0,"col":4,"direction":"down"}
     ]}
   ],
   "ocean-jellyfish": [

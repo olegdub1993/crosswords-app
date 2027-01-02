@@ -72,14 +72,14 @@ function shuffleLetters(answer: string, id: string) {
 
 type PuzzleCatalog = {
   clues: Readonly<Record<string, string>>;
-  levels: { id: string; size: number; entries: (string | number)[][] }[];
+  levels: { id: string; size: number; entries: (string | number)[][]; tiles?: Readonly<Record<string, string>> }[];
 };
 
 function catalogLevels({ clues, levels }: PuzzleCatalog): Level[] {
-  return levels.map(({ id, size, entries }) => ({
+  return levels.map(({ id, size, entries, tiles }) => ({
     id, size,
     entries: (entries as [string, number, number, Entry['direction']][]).map(([answer, row, col, direction]) => ({
-      id: `${row}-${col}-${direction}`, answer, row, col, direction, clue: clues[answer], letters: shuffleLetters(answer, id),
+      id: `${row}-${col}-${direction}`, answer, row, col, direction, clue: clues[answer], letters: tiles?.[answer] ?? shuffleLetters(answer, id),
     })),
   }));
 }

@@ -22,11 +22,11 @@
       {"answer":"ЛУК","row":0,"col":0,"direction":"across"}
     ]},
     {"size":7,"entries":[
-      {"answer":"ЦЕГЛА","row":2,"col":0,"direction":"across"},
-      {"answer":"ПОЛИЦЯ","row":0,"col":3,"direction":"down"},
-      {"answer":"ЛИЦАР","row":4,"col":1,"direction":"across"},
-      {"answer":"КРЕСЛО","row":0,"col":1,"direction":"down"},
-      {"answer":"КУПОЛ","row":0,"col":1,"direction":"across"}
+      {"answer":"ЦЕГЛА","row":5,"col":2,"direction":"across"},
+      {"answer":"ПОЛИЦЯ","row":1,"col":2,"direction":"down"},
+      {"answer":"ЛИЦАР","row":3,"col":2,"direction":"across"},
+      {"answer":"КРІСЛО","row":1,"col":0,"direction":"down"},
+      {"answer":"КУПОЛ","row":1,"col":0,"direction":"across"}
     ]},
     {"size":7,"entries":[
       {"answer":"СВІЧКА","row":2,"col":0,"direction":"across"},
@@ -66,7 +66,7 @@
     {"size":7,"entries":[
       {"answer":"СХОДИ","row":3,"col":1,"direction":"across"},
       {"answer":"ЩИТ","row":2,"col":5,"direction":"down"},
-      {"answer":"КРЕСЛО","row":0,"col":1,"direction":"down"},
+      {"answer":"КРІСЛО","row":0,"col":1,"direction":"down"},
       {"answer":"ПОРІГ","row":2,"col":3,"direction":"down"},
       {"answer":"СКРИНЯ","row":0,"col":0,"direction":"across"}
     ]}
@@ -193,12 +193,12 @@
       {"answer":"ГОРА","row":0,"col":6,"direction":"down"}
     ]},
     {"size":8,"entries":[
-      {"answer":"ДОЛИНА","row":3,"col":1,"direction":"across"},
-      {"answer":"КОШИК","row":2,"col":2,"direction":"down"},
-      {"answer":"УРВИЩЕ","row":0,"col":4,"direction":"down"},
-      {"answer":"РОСА","row":1,"col":4,"direction":"across"},
-      {"answer":"СТАЯ","row":1,"col":6,"direction":"down"},
-      {"answer":"БУК","row":6,"col":0,"direction":"across"}
+      {"answer":"ДОЛИНА","row":5,"col":0,"direction":"across"},
+      {"answer":"КОШИК","row":0,"col":1,"direction":"across"},
+      {"answer":"УРВИЩЕ","row":2,"col":3,"direction":"down"},
+      {"answer":"РОСА","row":4,"col":1,"direction":"down"},
+      {"answer":"КОЛИБА","row":0,"col":5,"direction":"down"},
+      {"answer":"БУК","row":4,"col":5,"direction":"across"}
     ]},
     {"size":8,"entries":[
       {"answer":"ВОВНА","row":4,"col":1,"direction":"across"},
@@ -217,12 +217,12 @@
       {"answer":"ТИН","row":0,"col":4,"direction":"down"}
     ]},
     {"size":8,"entries":[
-      {"answer":"СМЕРЕКА","row":3,"col":0,"direction":"across"},
-      {"answer":"ВОДА","row":0,"col":6,"direction":"down"},
-      {"answer":"СТАЯ","row":3,"col":0,"direction":"down"},
-      {"answer":"ДЕРЕВО","row":0,"col":4,"direction":"down"},
-      {"answer":"ДЖЕРЕЛО","row":1,"col":0,"direction":"across"},
-      {"answer":"ПЕРЕВАЛ","row":0,"col":2,"direction":"down"}
+      {"answer":"СМЕРЕКА","row":7,"col":1,"direction":"across"},
+      {"answer":"ВОДА","row":5,"col":2,"direction":"across"},
+      {"answer":"КОЛИБА","row":2,"col":7,"direction":"down"},
+      {"answer":"ДЕРЕВО","row":0,"col":3,"direction":"down"},
+      {"answer":"ДЖЕРЕЛО","row":3,"col":1,"direction":"across"},
+      {"answer":"ПЕРЕВАЛ","row":1,"col":0,"direction":"across"}
     ]}
   ],
   "lighthouse-island": [

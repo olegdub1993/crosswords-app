@@ -864,15 +864,15 @@
       {"answer":"ДУГА","row":6,"col":5,"direction":"down"}
     ]},
     {"size":11,"entries":[
-      {"answer":"МЕРКУРІЙ","row":5,"col":1,"direction":"across"},
-      {"answer":"СИСТЕМА","row":0,"col":1,"direction":"down"},
-      {"answer":"СОНЦЕСТІЙ","row":0,"col":1,"direction":"across"},
-      {"answer":"КРАТЕР","row":4,"col":6,"direction":"down"},
-      {"answer":"ЗЕМЛЯ","row":8,"col":5,"direction":"across"},
-      {"answer":"СУПУТНИК","row":2,"col":1,"direction":"across"},
-      {"answer":"РЕЛЬЄФ","row":5,"col":3,"direction":"down"},
-      {"answer":"ВІСЬ","row":8,"col":0,"direction":"across"},
-      {"answer":"ТЯГА","row":7,"col":9,"direction":"down"}
+      {"answer":"МЕРКУРІЙ","row":0,"col":7,"direction":"down"},
+      {"answer":"СИСТЕМА","row":1,"col":0,"direction":"down"},
+      {"answer":"ПОЛУДЕНЬ","row":3,"col":2,"direction":"down"},
+      {"answer":"КРАТЕР","row":0,"col":4,"direction":"down"},
+      {"answer":"ЗЕМЛЯ","row":1,"col":6,"direction":"across"},
+      {"answer":"СУПУТНИК","row":3,"col":0,"direction":"across"},
+      {"answer":"РЕЛЬЄФ","row":8,"col":1,"direction":"across"},
+      {"answer":"ВІСЬ","row":6,"col":6,"direction":"across"},
+      {"answer":"ТЯГА","row":0,"col":10,"direction":"down"}
     ]},
     {"size":11,"entries":[
       {"answer":"РІВНОДЕННЯ","row":4,"col":0,"direction":"across"},
@@ -897,15 +897,15 @@
       {"answer":"АТМОСФЕРА","row":9,"col":0,"direction":"across"}
     ]},
     {"size":11,"entries":[
-      {"answer":"СОНЦЕСТІЙ","row":5,"col":1,"direction":"across"},
+      {"answer":"ПОЛУДЕНЬ","row":7,"col":1,"direction":"across"},
       {"answer":"СФЕРА","row":5,"col":6,"direction":"down"},
-      {"answer":"НЕПТУН","row":0,"col":3,"direction":"down"},
-      {"answer":"ЦЕНТР","row":8,"col":2,"direction":"across"},
-      {"answer":"ЮПІТЕР","row":3,"col":8,"direction":"down"},
-      {"answer":"СОНЦЕ","row":1,"col":5,"direction":"down"},
-      {"answer":"ПЛУТОН","row":3,"col":0,"direction":"across"},
-      {"answer":"ПОЛЮС","row":1,"col":1,"direction":"down"},
-      {"answer":"СЕЗОН","row":1,"col":5,"direction":"across"}
+      {"answer":"НЕПТУН","row":3,"col":4,"direction":"down"},
+      {"answer":"ЦЕНТР","row":3,"col":10,"direction":"down"},
+      {"answer":"ЮПІТЕР","row":0,"col":0,"direction":"across"},
+      {"answer":"СОНЦЕ","row":4,"col":0,"direction":"across"},
+      {"answer":"ПЛУТОН","row":0,"col":1,"direction":"down"},
+      {"answer":"ПОЛЮС","row":6,"col":2,"direction":"down"},
+      {"answer":"СЕЗОН","row":5,"col":6,"direction":"across"}
     ]},
     {"size":11,"entries":[
       {"answer":"ТРАЄКТОРІЯ","row":5,"col":0,"direction":"across"},
