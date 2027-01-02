@@ -13,6 +13,11 @@
     },
     "android": {
       "package": "com.oleg15.krosvordyk",
+      "blockedPermissions": [
+        "android.permission.SYSTEM_ALERT_WINDOW",
+        "android.permission.READ_EXTERNAL_STORAGE",
+        "android.permission.WRITE_EXTERNAL_STORAGE"
+      ],
       "adaptiveIcon": {
         "backgroundColor": "#A8EBD4",
         "foregroundImage": "./assets/krosvordyk/foreground.png"
