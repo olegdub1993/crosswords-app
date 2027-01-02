@@ -274,6 +274,7 @@ export const scenarioGroups: { title: string; scenarios: Scenario[] }[] = [
   {
     title: 'Колекції анаграм',
     scenarios: [
+      albumScenario('Анаграми · значення слова й Іскра', { pathname: '/anagrams/[id]', params: { id: 'kvitka' } }, []),
       albumScenario('Три колекції · місто 1, горище 5, Карпати 2 марки', '/anagrams', [
         ...cityAlbum.collections[0].puzzles,
         ...atticAlbum.collections.slice(0, 5).flatMap(collection => collection.puzzles),

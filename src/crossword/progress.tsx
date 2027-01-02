@@ -1,8 +1,9 @@
 import { createContext, type PropsWithChildren, useCallback, useContext, useEffect, useRef, useState } from 'react';
 
 import type { AnagramWords } from '@/anagrams/album';
+import type { Anagram } from '@/anagrams/data';
+import { anagramChipReward, anagramHintPrice, findPlayableAnagram, getAnagramFilled, getAnagramSparkCost, prepareAnagramSpark, restoreLegacyAnagramWords } from '@/anagrams/progress';
 import { exhibitByVowelPuzzle } from '@/vowels/gallery';
-import { anagramHintPrice, findPlayableAnagram, recordAnagramWord, restoreLegacyAnagramWords } from '@/anagrams/progress';
 
 import { claimChipReward, creditRewardedAd, recordSolvedDay, type ChipReward, type ChipWallet } from './chip-economy';
 import { resolveCursor } from './cursor';
@@ -25,7 +26,7 @@ export type PuzzleAwards = {
   workshopRank?: WorkshopRank;
 };
 
-export type AnagramWordResult = { chips: number; workshopRank?: WorkshopRank; fragments?: FragmentAwards };
+export type AnagramWordResult = { chips: number; workshopRank?: WorkshopRank; fragments?: FragmentAwards; wordId?: string; tiles: number[] };
 
 type ProgressSession = { player: PlayerProgress; lastPlayed: number };
 type Preview = {
@@ -41,6 +42,7 @@ type Preview = {
 type RevealResult = { status: 'revealed'; keys: string[]; awards?: PuzzleAwards } | { status: 'unchanged' | 'no-chips' | 'storage-error' };
 
 type AnagramHintResult = 'revealed' | 'no-chips' | 'storage-error' | 'unavailable';
+type AnagramSparkResult = { status: 'revealed'; turn: AnagramWordResult } | { status: Exclude<AnagramHintResult, 'revealed'> };
 type ClaimResult = 'claimed' | 'unavailable' | 'storage-error';
 
 export type MockRewardedAd = {
@@ -61,6 +63,8 @@ const ProgressContext = createContext<{
   chipWallet: ChipWallet;
   anagramWords: AnagramWords;
   anagramHints: AnagramWords;
+  anagramReveals: PlayerProgress['anagramReveals'];
+  revealAnagramSpark: (id: string, wordId: string) => AnagramSparkResult;
   revealAnagramHint: (id: string, wordId: string) => AnagramHintResult;
   anagramLoadFailed: boolean;
   completeAnagramWord: (id: string, wordId: string) => AnagramWordResult | false;
@@ -255,25 +259,65 @@ export function ProgressProvider({ children }: PropsWithChildren) {
     return awards === false ? { status: 'storage-error' } : { status: 'revealed', keys: hint.keys, awards };
   }
 
-  function completeAnagramWord(id: string, wordId: string) {
+  function saveAnagramTurn(anagram: Anagram, wordId: string, playerWithHint: PlayerProgress, activeSolved: boolean, tiles: number[] = []): AnagramWordResult | false {
+    const session = preview.current ?? live.current;
+    const current = session.player;
+    const id = anagram.id;
+    const previous = current.anagramWords[id] ?? [];
+    const solved = new Set(previous);
+    if (activeSolved) solved.add(wordId);
+    const filled = getAnagramFilled(anagram, solved, playerWithHint.anagramReveals[id] ?? []);
+    for (const word of anagram.words) {
+      if (word.cells.every(key => filled.has(key))) solved.add(word.id);
+    }
+
+    const nextWordId = solved.has(wordId) ? anagram.words.find(word => !solved.has(word.id))?.id : wordId;
+    const nextTiles = nextWordId === wordId ? tiles : [];
+    const drafts = { ...current.drafts };
+    if (nextWordId) drafts[id] = { wordId: nextWordId, tiles: nextTiles, lastPlayed: session.lastPlayed + 1 };
+    else delete drafts[id];
+
+    const chips = nextWordId || previous.length === anagram.words.length ? 0 : anagramChipReward;
+    const balance = playerWithHint.chipWallet.balance + chips;
+    if (!Number.isSafeInteger(balance)) return false;
+    const chipWallet = chips ? { ...playerWithHint.chipWallet, balance } : playerWithHint.chipWallet;
+    const fragment = chips ? collectIllustrations(current, new Date()) : undefined;
+    const anagramWords = solved.size === previous.length ? current.anagramWords : { ...current.anagramWords, [id]: [...solved] };
+    const nextPlayer = { ...playerWithHint, anagramWords, drafts, chipWallet, ...fragment?.progress };
+    if (!persist(nextPlayer, true)) return false;
+    if (nextWordId) session.lastPlayed++;
+    const workshopRank = chips > 0 ? getNewWorkshopRank(current, nextPlayer) : undefined;
+    return { chips, workshopRank, fragments: fragment?.awards, wordId: nextWordId, tiles: nextTiles };
+  }
+
+  function completeAnagramWord(id: string, wordId: string): AnagramWordResult | false {
     if (!didLoadPlayer.current && !preview.current) return false;
     const current = (preview.current ?? live.current).player;
-    const result = recordAnagramWord(current.anagramWords, id, wordId);
-    if (!result) return false;
-    if (result.solvedWords === current.anagramWords) return { chips: 0 };
+    const anagram = findPlayableAnagram(current.anagramWords, id, wordId);
+    return anagram ? saveAnagramTurn(anagram, wordId, current, true) : false;
+  }
 
-    const balance = current.chipWallet.balance + result.chips;
-    if (!Number.isSafeInteger(balance)) return false;
-    const chipWallet = result.chips ? { ...current.chipWallet, balance } : current.chipWallet;
-    const drafts = { ...current.drafts };
-    const nextWord = findPlayableAnagram(current.anagramWords, id, wordId)?.words.find(word => !result.solvedWords[id]?.includes(word.id));
-    if (nextWord) drafts[id] = { wordId: nextWord.id, tiles: [], lastPlayed: ++(preview.current ?? live.current).lastPlayed };
-    else delete drafts[id];
-    const fragment = nextWord ? undefined : collectIllustrations(current, new Date());
-    const nextPlayer = { ...current, anagramWords: result.solvedWords, drafts, chipWallet, ...fragment?.progress };
-    if (!persist(nextPlayer, true)) return false;
-    const workshopRank = result.chips > 0 ? getNewWorkshopRank(current, nextPlayer) : undefined;
-    return { chips: result.chips, workshopRank, fragments: fragment?.awards };
+  function revealAnagramSpark(id: string, wordId: string): AnagramSparkResult {
+    if (!didLoadPlayer.current && !preview.current) return { status: 'unavailable' };
+    const current = (preview.current ?? live.current).player;
+    const anagram = findPlayableAnagram(current.anagramWords, id, wordId);
+    const word = anagram?.words.find(item => item.id === wordId);
+    const solved = new Set(current.anagramWords[id]);
+    if (!anagram || !word || solved.has(wordId)) return { status: 'unavailable' };
+    const revealed = current.anagramReveals[id] ?? [];
+    const cost = getAnagramSparkCost(revealed);
+    if (current.chipWallet.balance < cost) return { status: 'no-chips' };
+
+    const filled = getAnagramFilled(anagram, solved, revealed);
+    const spark = prepareAnagramSpark(word, filled, current.drafts[id]);
+    if (!spark) return { status: 'unavailable' };
+    const withHint = {
+      ...current,
+      anagramReveals: { ...current.anagramReveals, [id]: [...revealed, spark.key] },
+      chipWallet: { ...current.chipWallet, balance: current.chipWallet.balance - cost },
+    };
+    const turn = saveAnagramTurn(anagram, wordId, withHint, spark.complete, spark.tiles);
+    return turn === false ? { status: 'storage-error' } : { status: 'revealed', turn };
   }
 
   function revealAnagramHint(id: string, wordId: string): AnagramHintResult {
@@ -351,7 +395,7 @@ export function ProgressProvider({ children }: PropsWithChildren) {
   return <ProgressContext.Provider value={{
     ready, error: previewTitle === null && error, progress, leagueProgress, legacyBadges, totalPoints, chipWallet, claimChips, mockNoAdsPurchased, beginMockRewardedAd, tryShowMockInterstitial, buyMockNoAds,
     anagramWords: player.anagramWords, anagramHints: player.anagramHints, anagramLoadFailed: previewTitle === null && anagramLoadFailed,
-    completeAnagramWord, revealAnagramHint,
+    anagramReveals: player.anagramReveals, completeAnagramWord, revealAnagramHint, revealAnagramSpark,
     weeklyStartDay: player.weeklyStartDay, illustrationDays: player.illustrationDays, welcome: player.welcome,
     drafts: player.drafts, saveDraft, tutorials: player.tutorials, finishTutorial,
     previewTitle, setPreview, moveCursor, updateLetter, reveal,

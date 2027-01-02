@@ -1,5 +1,5 @@
 import type { AnagramWords } from '@/anagrams/album';
-import { readAnagramWords, readDrafts, type AnagramDrafts } from '@/anagrams/progress';
+import { readAnagramReveals, readAnagramWords, readDrafts, type AnagramDrafts, type AnagramReveals } from '@/anagrams/progress';
 
 import { migrateChipWallet, newChipWallet, readChipWallet, type ChipWallet } from './chip-economy';
 import { readInterstitialHistory, type InterstitialHistory } from './interstitial-policy';
@@ -23,6 +23,7 @@ export type PlayerProgress = {
   tutorials: { anagrams: boolean; vowels: boolean };
   anagramWords: AnagramWords;
   anagramHints: AnagramWords;
+  anagramReveals: AnagramReveals;
   progress: SavedProgress;
   retainedAccess: LeagueId[];
   retainedMedals: LeagueId[];
@@ -33,7 +34,7 @@ export type PlayerProgress = {
 };
 
 export function newPlayerProgress(progress: SavedProgress = {}): PlayerProgress {
-  return { version: 10, progress, illustrationDays: {}, drafts: {}, tutorials: { anagrams: false, vowels: false }, anagramWords: {}, anagramHints: {}, retainedAccess: [], retainedMedals: [], legacyBadges: [], chipWallet: newChipWallet(), mockNoAdsPurchased: false, interstitialHistory: readInterstitialHistory() };
+  return { version: 10, progress, illustrationDays: {}, drafts: {}, tutorials: { anagrams: false, vowels: false }, anagramWords: {}, anagramHints: {}, anagramReveals: {}, retainedAccess: [], retainedMedals: [], legacyBadges: [], chipWallet: newChipWallet(), mockNoAdsPurchased: false, interstitialHistory: readInterstitialHistory() };
 }
 
 function readLegacyScores(value: unknown): SavedProgress {
@@ -106,11 +107,12 @@ export function readPlayerProgress(raw: string | null, openedDay = localDay(new 
     : version === 1 ? newChipWallet() : migrateChipWallet(document.coins);
   const anagramWords = readAnagramWords(document?.anagramWords);
   const anagramHints = readAnagramWords(document?.anagramHints);
+  const anagramReveals = readAnagramReveals(document?.anagramReveals);
   const mockNoAdsPurchased = version === 10 && document.mockNoAdsPurchased === true;
   const interstitialHistory = readInterstitialHistory(version === 10 ? document.interstitialHistory : undefined);
   const weeklyStartDay = Number.isSafeInteger(document?.weeklyStartDay) ? document.weeklyStartDay : undefined;
   const tutorials = { anagrams: document?.tutorials?.anagrams === true, vowels: document?.tutorials?.vowels === true };
   const illustrationDays = readIllustrationDays(document?.illustrationDays);
   const welcome = readWelcomePicture(document?.welcome);
-  return { version: 10, weeklyStartDay, illustrationDays, welcome, tutorials, drafts: readDrafts(document?.drafts), progress, retainedAccess, retainedMedals, legacyBadges, chipWallet, anagramWords, anagramHints, mockNoAdsPurchased, interstitialHistory };
+  return { version: 10, weeklyStartDay, illustrationDays, welcome, tutorials, drafts: readDrafts(document?.drafts), progress, retainedAccess, retainedMedals, legacyBadges, chipWallet, anagramWords, anagramHints, anagramReveals, mockNoAdsPurchased, interstitialHistory };
 }

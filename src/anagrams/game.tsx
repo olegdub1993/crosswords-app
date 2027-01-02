@@ -3,22 +3,20 @@ import { Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-na
 
 import { ModeTutorial } from '@/crossword/mode-tutorial';
 import { FragmentReward } from '@/crossword/monthly-art';
-import { ChipOptions } from '@/crossword/chip-options';
 import { formatChips } from '@/crossword/chip-economy';
 import { ChipIcon } from '@/crossword/chip-wallet';
 import { useProgress, type AnagramWordResult } from '@/crossword/progress';
 import { useReduceMotion, WorkshopRankArtwork, WorkshopRankCaption, workshopRankRewardTitle } from '@/crossword/puzzle-result';
 import { colors, common, HintButton, SolvedBadge, tones, WordProgress } from '@/crossword/design';
+import { AnagramHintMenu, type HintDialog } from '@/crossword/hint-menu';
 
 import type { AlbumSection } from './album';
 import { AlbumFrame, AlbumPopup, StampMeter, StampPreview, stampColors } from './album-ui';
 import type { Anagram, AnagramWord } from './data';
-import { anagramHintPrice } from './progress';
+import { anagramHintPrice, getAnagramFilled, getAnagramSparkCost, getAnagramTiles, type AnagramTile as Tile } from './progress';
 
-type Tile = { id: number; letter: string };
 type Attempt = {
   wordId?: string; selected: Tile[]; hintVisible: boolean; saveFailed: boolean;
-  hintError?: 'no-chips' | 'storage-error';
 };
 const boardPadding = 8;
 const cellGap = 3;
@@ -27,37 +25,25 @@ function startAttempt(wordId?: string): Attempt {
   return { wordId, selected: [], hintVisible: false, saveFailed: false };
 }
 
-function getTiles(word: AnagramWord | undefined, filled: ReadonlyMap<string, string>) {
-  if (!word) return [];
-  const tiles = Array.from(word.letters, (letter, id) => ({ id, letter }));
-  for (const key of word.cells) {
-    const letter = filled.get(key);
-    if (letter) {
-      const index = tiles.findIndex(tile => tile.letter === letter);
-      if (index >= 0) tiles.splice(index, 1);
-    }
-  }
-  return tiles;
-}
-
 export function AnagramGame({ anagram, section, heading, onBack, onContinue, hasNext, returnToGame }: {
   anagram: Anagram; section: AlbumSection; heading: ReactNode; onBack: () => void; onContinue: () => void; hasNext: boolean; returnToGame: boolean;
 }) {
-  const { anagramWords, anagramHints, drafts, saveDraft, tutorials, chipWallet, completeAnagramWord, revealAnagramHint } = useProgress();
+  const { anagramWords, anagramHints, anagramReveals, drafts, saveDraft, tutorials, chipWallet, completeAnagramWord, revealAnagramHint, revealAnagramSpark } = useProgress();
   const solved = new Set(anagramWords[anagram.id]);
   const [reward, setReward] = useState<AnagramWordResult>();
+  const [hintDialog, setHintDialog] = useState<Exclude<HintDialog, 'confirm-word'> | null>(null);
+  const [hintMessage, setHintMessage] = useState('');
+  const hintApplied = useRef(false);
   const [resultStep, setResultStep] = useState<'result' | 'stamp' | 'rank' | 'closed'>('result');
   const reduceMotion = useReduceMotion();
   const openWords = anagram.words.filter(word => !solved.has(word.id));
-  const filled = new Map<string, string>();
-  for (const item of anagram.words) {
-    if (solved.has(item.id)) item.cells.forEach((key, index) => filled.set(key, item.answer[index]));
-  }
+  const revealed = anagramReveals[anagram.id] ?? [];
+  const filled = getAnagramFilled(anagram, solved, revealed);
   const [attempt, setAttempt] = useState(() => {
     const draft = drafts[anagram.id];
     const active = openWords.find(item => item.id === draft?.wordId);
     if (!active || !draft) return startAttempt(openWords[0]?.id);
-    const available = getTiles(active, filled);
+    const available = getAnagramTiles(active, filled);
     const selected = draft.tiles.flatMap(id => available.filter(tile => tile.id === id));
     return { ...startAttempt(active.id), selected };
   });
@@ -77,7 +63,7 @@ export function AnagramGame({ anagram, section, heading, onBack, onContinue, has
 
   const emptyCells = word?.cells.filter(key => !filled.has(key)) ?? [];
   const placed = new Map(emptyCells.map((key, index) => [key, attempt.selected[index]]));
-  const tiles = getTiles(word, filled);
+  const tiles = getAnagramTiles(word, filled);
   const incorrect = tiles.length > 0 && attempt.selected.length === tiles.length && !attempt.saveFailed;
 
   function updateAttempt(next: Attempt, persist = true) {
@@ -92,14 +78,25 @@ export function AnagramGame({ anagram, section, heading, onBack, onContinue, has
       updateAttempt({ ...completedAttempt, saveFailed: true });
       return;
     }
-    if (completed.chips > 0) setReward(completed);
-    const nextWord = openWords.find(item => item.id !== answered.id);
-    updateAttempt(startAttempt(nextWord?.id), false);
+    applyTurn(completed);
+  }
+
+  function applyTurn(turn: AnagramWordResult) {
+    if (turn.chips > 0) setReward(turn);
+    const next = anagram.words.find(item => item.id === turn.wordId);
+    const selected = next ? turn.tiles.map(id => ({ id, letter: next.letters[id] })) : [];
+    const current = currentAttempt.current;
+    updateAttempt({
+      ...startAttempt(turn.wordId),
+      selected,
+      hintVisible: turn.wordId === current.wordId && current.hintVisible,
+    }, false);
   }
 
   function selectTile(tile: Tile) {
     const current = currentAttempt.current;
     if (!word || current.wordId !== word.id || current.selected.some(item => item.id === tile.id)) return;
+    setHintMessage('');
     const updated = { ...current, selected: [...current.selected, tile] };
     const answer = word.cells.map(key => filled.get(key) ?? updated.selected[emptyCells.indexOf(key)]?.letter).join('');
     if (updated.selected.length === tiles.length && answer === word.answer) saveWord(word, updated);
@@ -115,21 +112,37 @@ export function AnagramGame({ anagram, section, heading, onBack, onContinue, has
       return;
     }
     const nextId = wordIds.find(id => id !== current.wordId && !solved.has(id));
-    if (nextId) updateAttempt(startAttempt(nextId));
+    if (nextId) {
+      setHintMessage('');
+      updateAttempt(startAttempt(nextId));
+    }
   }
 
-  function toggleHint() {
+  function openHints() {
+    hintApplied.current = false;
+    setHintDialog('menu');
+  }
+
+  function showMeaning() {
     const current = currentAttempt.current;
-    if (!word || current.wordId !== word.id) return;
-    if (current.hintVisible) {
-      updateAttempt({ ...current, hintVisible: false });
-      return;
-    }
+    if (!word || current.wordId !== word.id || hintApplied.current) return;
+    hintApplied.current = true;
+    setHintDialog(null);
     const result = revealAnagramHint(anagram.id, word.id);
-    if (result === 'unavailable') return;
-    updateAttempt({
-      ...current, hintVisible: result === 'revealed', hintError: result === 'revealed' ? undefined : result,
-    });
+    if (result === 'revealed') updateAttempt({ ...current, hintVisible: true }, false);
+    setHintMessage(result === 'storage-error' ? 'Не вдалося зберегти підказку.'
+      : result === 'no-chips' ? 'Бракує фішок для підказки.' : '');
+  }
+
+  function useSpark() {
+    if (!word || currentAttempt.current.wordId !== word.id || hintApplied.current) return;
+    hintApplied.current = true;
+    setHintDialog(null);
+    const result = revealAnagramSpark(anagram.id, word.id);
+    if (result.status === 'revealed') applyTurn(result.turn);
+    setHintMessage(result.status === 'revealed' ? 'Іскра відкрила літеру.'
+      : result.status === 'storage-error' ? 'Не вдалося зберегти підказку.'
+      : result.status === 'no-chips' ? 'Бракує фішок для підказки.' : '');
   }
 
   function closeResult() {
@@ -138,11 +151,11 @@ export function AnagramGame({ anagram, section, heading, onBack, onContinue, has
 
   return <>
     <AlbumFrame backLabel={returnToGame ? 'До гри' : 'Назад'} onBack={onBack} toolbarAction={word && <HintButton
-      expanded={attempt.hintVisible} price={hintPurchased ? undefined : anagramHintPrice} onPress={toggleHint} />}>
+      expanded={hintDialog !== null} onPress={openHints} />}>
       {heading}
       <WordProgress completed={anagram.words.length - openWords.length} total={anagram.words.length}
         filledColor={stampColors.green} emptyColor={stampColors.mint} />
-      <AnagramBoard anagram={anagram} filled={filled} placed={placed} word={word} solved={solved}
+      <AnagramBoard anagram={anagram} filled={filled} placed={placed} word={word} solved={solved} revealed={new Set(revealed)}
         incorrect={incorrect} onCellPress={pressCell} />
       {word && <>
         <Text style={styles.wordTitle}>
@@ -160,11 +173,7 @@ export function AnagramGame({ anagram, section, heading, onBack, onContinue, has
           })}
         </View>
         {hintPurchased && attempt.hintVisible && <Text accessibilityLiveRegion="polite" style={styles.hint}>{word.clue}</Text>}
-        {attempt.hintError === 'no-chips' && chipWallet.balance < anagramHintPrice && <ChipOptions />}
-        {attempt.hintError && (attempt.hintError !== 'no-chips' || chipWallet.balance < anagramHintPrice) && <Text accessibilityRole="alert" style={styles.error}>
-          {attempt.hintError === 'no-chips' ? `Для підказки потрібно ${formatChips(anagramHintPrice)}.`
-            : 'Не вдалося зберегти підказку. Спробуй ще раз.'}
-        </Text>}
+        {!!hintMessage && <Text accessibilityLiveRegion="polite" style={styles.feedback}>{hintMessage}</Text>}
         {incorrect && <Text accessibilityRole="alert" style={styles.error}>
           Слово не збігається. Торкнись літери в сітці, щоб повернути її в набір.
         </Text>}
@@ -183,6 +192,10 @@ export function AnagramGame({ anagram, section, heading, onBack, onContinue, has
         </Pressable>
       </>}
     </AlbumFrame>
+    {hintDialog && word && <AnagramHintMenu dialog={hintDialog} wallet={chipWallet}
+      meaningCost={hintPurchased ? 0 : anagramHintPrice} sparkCost={getAnagramSparkCost(revealed)} canSpark={emptyCells.length > 0}
+      onClose={() => setHintDialog(null)} onBack={() => setHintDialog('menu')} onWallet={() => setHintDialog('wallet')}
+      onMeaning={showMeaning} onSpark={useSpark} />}
     {!won && !tutorials.anagrams && <ModeTutorial mode="anagrams" />}
     {won && reward && resultStep !== 'closed' && <AlbumPopup
       title={rank ? workshopRankRewardTitle : showingStamp ? 'Марку здобуто!' : 'Розв’язано!'}
@@ -202,12 +215,13 @@ export function AnagramGame({ anagram, section, heading, onBack, onContinue, has
   </>;
 }
 
-function AnagramBoard({ anagram, filled, placed, word, solved, incorrect, onCellPress }: {
+function AnagramBoard({ anagram, filled, placed, word, solved, revealed, incorrect, onCellPress }: {
   anagram: Anagram;
   filled: ReadonlyMap<string, string>;
   placed: ReadonlyMap<string, Tile | undefined>;
   word?: AnagramWord;
   solved: ReadonlySet<string>;
+  revealed: ReadonlySet<string>;
   incorrect: boolean;
   onCellPress: (key: string, wordIds: string[]) => void;
 }) {
@@ -222,6 +236,7 @@ function AnagramBoard({ anagram, filled, placed, word, solved, incorrect, onCell
         const dimensions = { width: size, height: size };
         if (!cell) return <View key={colIndex} style={[styles.block, dimensions]} />;
         const fixed = filled.get(cell.key);
+        const hinted = revealed.has(cell.key);
         const tile = placed.get(cell.key);
         const letter = fixed ?? tile?.letter;
         const active = word?.cells.includes(cell.key) ?? false;
@@ -229,11 +244,12 @@ function AnagramBoard({ anagram, filled, placed, word, solved, incorrect, onCell
         const label = tile ? `${position}, повернути ${tile.letter}` : `${position}, ${letter ?? 'порожньо'}`;
 
         return <Pressable key={cell.key} accessibilityRole="button" accessibilityLabel={label}
+          accessibilityHint={hinted ? 'Літеру відкрито Іскрою' : undefined}
           accessibilityState={{ selected: active }}
           disabled={cell.wordIds.every(id => solved.has(id))}
           onPress={() => onCellPress(cell.key, cell.wordIds)}
           style={[styles.cell, dimensions, active && styles.activeCell, fixed && styles.fixedCell,
-            active && fixed && styles.activeFixedCell, incorrect && tile && styles.incorrectCell]}>
+            hinted && styles.revealedCell, active && fixed && styles.activeFixedCell, incorrect && tile && styles.incorrectCell]}>
           {cell.number !== undefined && <Text aria-hidden style={styles.cellNumber}>{cell.number}</Text>}
           <Text aria-hidden style={[styles.cellLetter, { fontSize: size * 0.55 }]}>{letter}</Text>
         </Pressable>;
@@ -249,6 +265,7 @@ const styles = StyleSheet.create({
   cell: { borderWidth: 2, borderColor: 'transparent', borderRadius: 5, alignItems: 'center', justifyContent: 'center', backgroundColor: '#FFFBF1' },
   activeCell: { backgroundColor: '#DCF0E5', borderColor: '#70AC90' },
   fixedCell: { backgroundColor: '#A9DEBF' },
+  revealedCell: { backgroundColor: tones.yellow.paper },
   activeFixedCell: { borderColor: stampColors.green },
   incorrectCell: { borderColor: '#A23839', backgroundColor: tones.peach.paper },
   cellNumber: { position: 'absolute', top: 0, left: 2, color: colors.muted, fontSize: 9, fontWeight: '800' },
@@ -259,6 +276,7 @@ const styles = StyleSheet.create({
   tile: { flexBasis: 44, flexGrow: 1, maxWidth: 54, minHeight: 48, paddingVertical: 6, alignItems: 'center', justifyContent: 'center', borderRadius: 10 },
   bankTile: { backgroundColor: tones.yellow.paper, borderColor: tones.yellow.art, borderWidth: 1, borderBottomWidth: 3 },
   tileLetter: { color: colors.ink, fontSize: 24, fontWeight: '900' },
+  feedback: { color: colors.primaryDark, fontSize: 14, fontWeight: '700' },
   error: { color: '#9A303E', fontSize: 15, fontWeight: '600' },
   resultIcon: { width: 46, height: 46, alignItems: 'center', justifyContent: 'center', borderRadius: 14, backgroundColor: stampColors.mint },
   resultCheck: { color: stampColors.forest, fontSize: 27, fontWeight: '900' },
